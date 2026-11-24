@@ -43,11 +43,6 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly SeccionMenu[]> = {
         { titulo: 'Panel de control', ruta: '/panel-control', icono: 'dashboard', exacto: true },
         { titulo: 'Bandeja de tickets', ruta: '/incidentes/bandeja', icono: 'inbox' },
         {
-          titulo: 'Tickets N2',
-          ruta: '/incidentes/escalados',
-          icono: 'trending_up',
-        },
-        {
           titulo: 'Críticos P1',
           ruta: '/incidentes/criticos',
           icono: 'warning',

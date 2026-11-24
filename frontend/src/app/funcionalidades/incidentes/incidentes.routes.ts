@@ -32,16 +32,6 @@ export const INCIDENTES_ROUTES: Routes = [
     title: 'Mis Tickets - Mesa de Ayuda HSMSI',
   },
   {
-    path: 'escalados',
-    loadComponent: () =>
-      import('./paginas/incidente-lista/incidente-lista.component').then(
-        (m) => m.IncidenteListaComponent,
-      ),
-    canActivate: [rolGuard],
-    data: { roles: [RolUsuario.ADMINISTRADOR], modo: 'escalados', miga: 'Tickets Derivados (N2)' },
-    title: 'Tickets Derivados a Soporte Nivel 2 - Mesa de Ayuda HSMSI',
-  },
-  {
     path: 'criticos',
     loadComponent: () =>
       import('./paginas/incidentes-criticos/incidentes-criticos.component').then(
@@ -62,7 +52,10 @@ export const INCIDENTES_ROUTES: Routes = [
       import('./paginas/incidente-detalle/incidente-detalle.component').then(
         (m) => m.IncidenteDetalleComponent,
       ),
-    data: { miga: 'Detalle de Ticket' },
+    data: {
+      migaPadre: { etiqueta: 'Bandeja de Tickets', ruta: '/incidentes/bandeja' },
+      miga: 'Detalle de Ticket',
+    },
     title: 'Detalle de Ticket - Mesa de Ayuda HSMSI',
   },
 ];

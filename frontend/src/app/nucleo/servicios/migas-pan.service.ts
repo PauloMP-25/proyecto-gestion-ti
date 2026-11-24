@@ -69,6 +69,23 @@ export class MigasPanService {
         urlAcumulada += '/' + segmentos.join('/');
       }
 
+      const migaPadre = snapshot.data?.['migaPadre'];
+      if (migaPadre && migaPadre.etiqueta) {
+        const etiquetaPadre = this.limpiarEtiqueta(migaPadre.etiqueta);
+        if (etiquetaPadre) {
+          const ultimaExistente = migasResultado.length > 0 ? migasResultado[migasResultado.length - 1] : null;
+          const yaExiste = ultimaExistente &&
+            ultimaExistente.etiqueta.trim().toLowerCase() === etiquetaPadre.trim().toLowerCase();
+          if (!yaExiste) {
+            migasResultado.push({
+              etiqueta: etiquetaPadre,
+              ruta: migaPadre.ruta,
+              esPadre: true,
+            });
+          }
+        }
+      }
+
       const etiquetaCruda = snapshot.data?.['miga'] || snapshot.title;
       const etiquetaLimpia = this.limpiarEtiqueta(etiquetaCruda);
 

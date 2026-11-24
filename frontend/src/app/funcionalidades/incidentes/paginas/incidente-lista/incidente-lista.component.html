@@ -14,7 +14,6 @@
 
   @if (!modoPropios) {
     <app-incidente-filtros
-      [estadoInicial]="modoEscalados ? EstadoTicket.ESCALADO : ''"
       (alCambiar)="alCambiarFiltros($event)">
     </app-incidente-filtros>
   }

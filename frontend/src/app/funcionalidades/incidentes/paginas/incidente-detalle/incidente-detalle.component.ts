@@ -78,9 +78,6 @@ export class IncidenteDetalleComponent implements OnInit {
     if (rol === RolUsuario.USUARIO_FINAL) {
       return '/incidentes/mis-tickets';
     }
-    if (rol === RolUsuario.ADMINISTRADOR && this.ticket()?.estado === EstadoTicket.ESCALADO) {
-      return '/incidentes/escalados';
-    }
     return '/incidentes/bandeja';
   });
 
