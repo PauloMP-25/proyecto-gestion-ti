@@ -131,13 +131,13 @@
         <section class="tarjeta-detalle" aria-labelledby="detalle-datos">
           <h2 class="tarjeta-detalle__titulo" id="detalle-datos">Datos del ticket</h2>
           <dl class="datos-lista">
-            <div><dt>Solicitante</dt><dd>{{ t.solicitante.nombre }}</dd></div>
-            <div><dt>Área</dt><dd>{{ t.area.nombre }}</dd></div>
-            <div><dt>Categoría</dt><dd>{{ t.categoria.nombre }}</dd></div>
+            <div><dt>Solicitante</dt><dd>{{ t.solicitante?.nombre || 'Personal Asistencial' }}</dd></div>
+            <div><dt>Área</dt><dd>{{ t.area?.nombre || 'Área General' }}</dd></div>
+            <div><dt>Categoría</dt><dd>{{ t.categoria?.nombre || 'Soporte General' }}</dd></div>
             <div><dt>Impacto</dt><dd>{{ impactoTexto(t) }}</dd></div>
             <div><dt>Urgencia</dt><dd>{{ urgenciaTexto(t) }}</dd></div>
-            <div><dt>Anexo de contacto</dt><dd>{{ t.anexoContacto ?? '—' }}</dd></div>
-            <div><dt>Asignado a</dt><dd>{{ t.asignadoA?.nombre ?? 'Sin asignar' }}</dd></div>
+            <div><dt>Anexo de contacto</dt><dd>{{ t.anexoContacto || '—' }}</dd></div>
+            <div><dt>Asignado a</dt><dd>{{ t.asignadoA?.nombre || 'Sin asignar' }}</dd></div>
           </dl>
         </section>
 

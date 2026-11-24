@@ -84,8 +84,8 @@ export class IncidenteDetalleComponent implements OnInit {
     return '/incidentes/bandeja';
   });
 
-  readonly impactoTexto = (t: Ticket) => ETIQUETAS_IMPACTO[t.impacto];
-  readonly urgenciaTexto = (t: Ticket) => ETIQUETAS_URGENCIA[t.urgencia];
+  readonly impactoTexto = (t: Ticket) => (t.impacto ? (ETIQUETAS_IMPACTO[t.impacto] ?? t.impacto) : 'Medio');
+  readonly urgenciaTexto = (t: Ticket) => (t.urgencia ? (ETIQUETAS_URGENCIA[t.urgencia] ?? t.urgencia) : 'Media');
 
   readonly limiteSla = computed(() => {
     const t = this.ticket();

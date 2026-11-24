@@ -367,7 +367,24 @@ public class TicketServiceImpl implements TicketService {
                 }
             }
         }
-        return map(t);
+        TicketResponse resp = map(t);
+        List<Map<String, Object>> histList = auditRepo.findByTicketIdTicket(id).stream()
+                .map(h -> {
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("id", h.getIdHistorial());
+                    m.put("accion", h.getAccion());
+                    m.put("detalle", h.getDetalle());
+                    m.put("fechaAccion", h.getFechaAccion() != null ? h.getFechaAccion().toString() : null);
+                    if (h.getUsuario() != null) {
+                        m.put("usuario", h.getUsuario().getNombreVisible());
+                    } else {
+                        m.put("usuario", "Sistema HSMSI");
+                    }
+                    return m;
+                })
+                .collect(Collectors.toList());
+        resp.setHistorial(histList);
+        return resp;
     }
 
     @Override
@@ -568,7 +585,36 @@ public class TicketServiceImpl implements TicketService {
         return Prioridad.MEDIA;
     }
 
+    private String deducirCategoria(Ticket t) {
+        String texto = ((t.getAsunto() != null ? t.getAsunto() : "") + " " + (t.getDescripcion() != null ? t.getDescripcion() : "")).toLowerCase();
+        if (texto.contains("internet") || texto.contains("red") || texto.contains("conexion") || texto.contains("conexión") || texto.contains("wifi")) {
+            return "Conectividad a Internet";
+        }
+        if (texto.contains("galenhos") || texto.contains("galenos") || texto.contains("cita")) {
+            return "Sistema Galenos";
+        }
+        if (texto.contains("his") || texto.contains("minsa")) {
+            return "HIS-MINSA";
+        }
+        if (texto.contains("impresora") || texto.contains("imprimir") || texto.contains("toner") || texto.contains("tóner")) {
+            return "Impresora Departamental (Grande)";
+        }
+        if (texto.contains("word") || texto.contains("excel") || texto.contains("office")) {
+            return "Microsoft Office (Word / Excel)";
+        }
+        if (t.getElementoConfiguracion() != null && t.getElementoConfiguracion().getTipoCi() != null) {
+            String tipoCi = t.getElementoConfiguracion().getTipoCi().name();
+            if (tipoCi.contains("COMPUTADORA")) return "Computadora Asistencial (PC)";
+            if (tipoCi.contains("IMPRESORA")) return "Impresoras y Periféricos";
+        }
+        return "Sistemas e Infraestructura TI";
+    }
+
     private TicketResponse map(Ticket t) {
+        String categoria = deducirCategoria(t);
+        String anexo = (t.getArea() != null && t.getArea().getAnexo() != null) ? t.getArea().getAnexo() : null;
+        LocalDateTime fechaLimiteRespuesta = t.getFechaCreacion() != null ? t.getFechaCreacion().plusHours(1) : null;
+
         return TicketResponse.builder()
                 .idTicket(t.getIdTicket())
                 .tipo(t.getTipo())
@@ -583,10 +629,13 @@ public class TicketServiceImpl implements TicketService {
                 .ipOrigen(t.getIpOrigen())
                 .fechaCreacion(t.getFechaCreacion())
                 .fechaLimiteResolucion(t.getFechaLimiteResolucion())
+                .fechaLimiteRespuesta(fechaLimiteRespuesta)
                 .estadoSla(t.getEstadoSla() != null ? t.getEstadoSla().name() : null)
                 .tecnicoId(t.getTecnicoAsignado() != null ? t.getTecnicoAsignado().getIdUsuario() : null)
                 .tecnicoNombre(t.getTecnicoAsignado() != null ? t.getTecnicoAsignado().getNombreVisible() : null)
                 .solicitanteNombre(t.getUsuarioReporta() != null ? t.getUsuarioReporta().getNombreVisible() : "Personal Asistencial")
+                .categoriaNombre(categoria)
+                .anexoContacto(anexo)
                 .build();
     }
 }

@@ -106,35 +106,52 @@ export class TicketMapper {
       area: areaRef,
       solicitante: solicitanteRef,
       asignadoA: asignadoRef,
-      fechaCreacion: raw.fechaCreacion,
-      fechaLimiteResolucion: raw.fechaLimiteResolucion ?? null,
+      fechaCreacion: raw.fechaCreacion ? String(raw.fechaCreacion).split('.')[0] : '',
+      fechaLimiteResolucion: raw.fechaLimiteResolucion ? String(raw.fechaLimiteResolucion).split('.')[0] : null,
     };
   }
 
   detalle(raw: any): Ticket {
+    const categoriaRef = this.mapearReferencia(
+      raw.categoria ?? raw.categoriaNombre ?? raw.nombreCategoria ?? raw.ciNombre,
+      'Sistemas e Infraestructura TI'
+    );
+
+    const impactoValor = raw.impacto ? String(raw.impacto).toUpperCase().trim() : 'MEDIO';
+    const urgenciaValor = raw.urgencia ? String(raw.urgencia).toUpperCase().trim() : 'MEDIA';
+
+    const fechaLimiteRespuesta = raw.fechaLimiteRespuesta ?? raw.slaVista?.limiteRespuestaIso ?? null;
+    const anexo = raw.anexoContacto ?? raw.anexo ?? null;
+
+    const equipoObj = raw.equipo ?? (raw.ciNombre ? {
+      id: Number(raw.ciId ?? 1),
+      hostname: String(raw.ciNombre),
+      ip: raw.ipOrigen ?? null,
+    } : null);
+
     return {
       ...this.resumen(raw),
       descripcion: raw.descripcion ?? '',
-      categoria: raw.categoria,
-      impacto: raw.impacto,
-      urgencia: raw.urgencia,
-      anexoContacto: raw.anexoContacto ?? null,
-      equipo: raw.equipo ?? null,
+      categoria: categoriaRef,
+      impacto: impactoValor as any,
+      urgencia: urgenciaValor as any,
+      anexoContacto: anexo,
+      equipo: equipoObj,
       ipOrigen: raw.ipOrigen ?? null,
-      fechaAsignacion: raw.fechaAsignacion ?? null,
-      fechaLimiteRespuesta: raw.fechaLimiteRespuesta ?? null,
-      fechaRespuestaReal: raw.fechaRespuestaReal ?? null,
-      fechaResolucionReal: raw.fechaResolucionReal ?? null,
-      fechaCierre: raw.fechaCierre ?? null,
+      fechaAsignacion: raw.fechaAsignacion ? String(raw.fechaAsignacion).split('.')[0] : null,
+      fechaLimiteRespuesta: fechaLimiteRespuesta ? String(fechaLimiteRespuesta).split('.')[0] : null,
+      fechaRespuestaReal: raw.fechaRespuestaReal ? String(raw.fechaRespuestaReal).split('.')[0] : null,
+      fechaResolucionReal: raw.fechaResolucionReal ? String(raw.fechaResolucionReal).split('.')[0] : null,
+      fechaCierre: raw.fechaCierre ? String(raw.fechaCierre).split('.')[0] : null,
       historial: (raw.historial ?? []).map((h: any) => ({
-        fecha: h.fecha,
-        usuario: h.usuario,
+        fecha: h.fechaAccion ? String(h.fechaAccion).split('.')[0] : (h.fecha ? String(h.fecha).split('.')[0] : ''),
+        usuario: h.usuario?.nombreVisible ?? (typeof h.usuario === 'string' ? h.usuario : 'Personal HSMSI'),
         estadoAnterior: h.estadoAnterior == null ? null : this.estado(h.estadoAnterior),
-        estadoNuevo: this.estado(h.estadoNuevo),
-        comentario: h.comentario ?? '',
+        estadoNuevo: this.estado(h.estadoNuevo ?? (h.accion === 'CREACION' ? 'NUEVO' : 'EN_PROCESO')),
+        comentario: h.detalle ?? h.comentario ?? '',
       })),
       escalamientos: (raw.escalamientos ?? []).map((e: any) => ({
-        fecha: e.fecha,
+        fecha: e.fecha ? String(e.fecha).split('.')[0] : '',
         nivelOrigen: this.nivelSoporte(e.nivelOrigen),
         nivelDestino: this.nivelSoporte(e.nivelDestino),
         usuarioOrigen: e.usuarioOrigen,
