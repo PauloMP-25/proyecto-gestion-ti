@@ -443,6 +443,10 @@ export class PanelControlService implements OnDestroy {
             },
             fechaCreacion: t.fechaCreacion,
             esCriticoStat: t.prioridad === PrioridadTicket.P1,
+            activoAfectado: t.activoAfectado || (t.elementoConfiguracion ? {
+              nombre: t.elementoConfiguracion.nombre,
+              ip: t.elementoConfiguracion.ip || t.ipOrigen,
+            } : (t.ipOrigen ? { nombre: 'Estación de Trabajo', ip: t.ipOrigen } : undefined)),
           };
         });
         this._tickets.set(mapeados);

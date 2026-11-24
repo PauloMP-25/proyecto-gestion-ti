@@ -140,6 +140,17 @@
       }
     </section>
 
+    <!-- Tarjeta de confirmación de solución asistencial -->
+    @if (s.etapa === 'RESUELTO') {
+      <div class="solicitud-detalle__confirmacion">
+        <app-tarjeta-confirmacion-solucion
+          [ticketId]="s.id"
+          (solucionConfirmada)="onSolucionConfirmada()"
+          (solicitudReabierta)="onSolicitudReabierta($event)"
+        ></app-tarjeta-confirmacion-solucion>
+      </div>
+    }
+
     <!-- Compromiso y tiempo estimado -->
     @if (s.etapa !== 'CERRADO' && s.tiempoEstimadoSolucionIso) {
       <section class="solicitud-detalle__estimado-card" aria-label="Tiempo de atención">
