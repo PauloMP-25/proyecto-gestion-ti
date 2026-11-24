@@ -154,11 +154,18 @@ export class PanelControlComponent implements OnInit, OnDestroy {
   }
 
   constructor() {
-    // Inicializar el ticket en atención con el primer ticket crítico si existe
-    const tickets = this.panelService.ticketsFiltrados();
-    if (tickets.length > 0) {
-      this.ticketEnAtencion.set(tickets[0]);
-    }
+    // Sincronizar reactivamente el ticket en atención activa con el más prioritario de la cola activa
+    effect(() => {
+      const tickets = this.panelService.ticketsFiltrados();
+      const actual = this.ticketEnAtencion();
+      if (tickets.length > 0) {
+        if (!actual || !tickets.some((t) => t.id === actual.id)) {
+          this.ticketEnAtencion.set(tickets[0]);
+        }
+      } else {
+        this.ticketEnAtencion.set(null);
+      }
+    });
 
     // Sincronizar automáticamente la submiga activa con la pestaña seleccionada
     effect(() => {

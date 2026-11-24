@@ -66,19 +66,46 @@ export class TicketMapper {
     return NivelSoporte.N1;
   }
 
+  private mapearReferencia(valor: any, nombreFallback: string, idFallback = 0): { id: number; nombre: string } {
+    if (!valor) {
+      return { id: idFallback, nombre: nombreFallback };
+    }
+    if (typeof valor === 'string') {
+      return { id: idFallback, nombre: valor.trim() || nombreFallback };
+    }
+    if (typeof valor === 'object') {
+      return {
+        id: Number(valor.id ?? valor.idArea ?? valor.idUsuario ?? idFallback),
+        nombre: String(valor.nombre ?? valor.nombreCompleto ?? nombreFallback).trim(),
+      };
+    }
+    return { id: idFallback, nombre: nombreFallback };
+  }
+
   resumen(raw: any): TicketResumen {
+    const areaRef = this.mapearReferencia(raw.area ?? raw.areaNombre, 'Área General');
+    const solicitanteRef = this.mapearReferencia(
+      raw.solicitante ?? raw.solicitanteNombre ?? raw.usuarioReporta,
+      'Personal Hospitalario'
+    );
+    const asignadoRef = raw.asignadoA
+      ? this.mapearReferencia(raw.asignadoA, 'Técnico')
+      : raw.tecnicoNombre
+      ? { id: Number(raw.tecnicoId ?? 0), nombre: String(raw.tecnicoNombre) }
+      : null;
+
     return {
-      id: raw.id,
-      codigo: raw.codigo,
+      id: Number(raw.id ?? raw.idTicket),
+      codigo: raw.codigo ?? `TCK-${String(raw.id ?? raw.idTicket).padStart(5, '0')}`,
       tipo: raw.tipo === 'SOLICITUD' ? 'SOLICITUD' : 'INCIDENTE',
-      titulo: raw.titulo,
+      titulo: raw.titulo ?? raw.asunto ?? 'Sin asunto',
       prioridad: this.prioridad(raw.prioridad),
       estado: this.estado(raw.estado),
       estadoSla: this.estadoSla(raw.estadoSla),
       nivelSoporte: this.nivelSoporte(raw.nivelSoporte),
-      area: raw.area,
-      solicitante: raw.solicitante,
-      asignadoA: raw.asignadoA ?? null,
+      area: areaRef,
+      solicitante: solicitanteRef,
+      asignadoA: asignadoRef,
       fechaCreacion: raw.fechaCreacion,
       fechaLimiteResolucion: raw.fechaLimiteResolucion ?? null,
     };

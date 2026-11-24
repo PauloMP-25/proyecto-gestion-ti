@@ -72,35 +72,54 @@ export class PanelControlService implements OnDestroy {
     }
   }
 
-  // Tickets filtrados calculados
+  // Tickets filtrados calculados para la consola de control en vivo
   readonly ticketsFiltrados = computed(() => {
     const texto = this.filtroTexto().toLowerCase().trim();
     const chip = this.filtroChip();
     let lista = this._tickets();
 
+    // 1. Filtrar tickets para la consola en vivo:
+    // Por regla hospitalaria, la cola activa de atención en el panel solo muestra
+    // tickets pendientes de atención (NUEVO, ASIGNADO, EN_PROCESO, ESCALADO).
+    // Los tickets RESUELTOS o CERRADOS pertenecen al historial y métricas consolidadas.
+    if (!texto) {
+      lista = lista.filter(
+        (t) => t.estado !== EstadoTicket.RESUELTO && t.estado !== EstadoTicket.CERRADO
+      );
+    }
+
     // Filtro por Chip
     if (chip === 'p1') {
-      lista = lista.filter(t => t.prioridad === PrioridadTicket.P1);
+      lista = lista.filter((t) => t.prioridad === PrioridadTicket.P1);
     } else if (chip === 'sla_riesgo') {
-      lista = lista.filter(t => t.slaResolucion?.estado === EstadoSLA.ALERTA || t.slaResolucion?.estado === EstadoSLA.INCUMPLIDO);
+      lista = lista.filter(
+        (t) =>
+          t.slaResolucion?.estado === EstadoSLA.ALERTA ||
+          t.slaResolucion?.estado === EstadoSLA.INCUMPLIDO
+      );
     } else if (chip === 'sin_asignar') {
-      lista = lista.filter(t => t.estado === EstadoTicket.NUEVO || !t.responsable);
+      lista = lista.filter((t) => t.estado === EstadoTicket.NUEVO || !t.responsable);
     } else if (chip === 'escalados') {
-      lista = lista.filter(t => t.nivelActual === 'N2');
+      lista = lista.filter((t) => t.nivelActual === 'N2');
     }
 
     // Filtro por Texto
     if (texto) {
-      lista = lista.filter(t => 
-        t.codigo.toLowerCase().includes(texto) ||
-        t.titulo.toLowerCase().includes(texto) ||
-        t.areaClinica.toLowerCase().includes(texto) ||
-        (t.activoAfectado?.ip && t.activoAfectado.ip.includes(texto)) ||
-        (t.activoAfectado?.nombre && t.activoAfectado.nombre.toLowerCase().includes(texto))
+      lista = lista.filter(
+        (t) =>
+          t.codigo.toLowerCase().includes(texto) ||
+          t.titulo.toLowerCase().includes(texto) ||
+          t.areaClinica.toLowerCase().includes(texto) ||
+          (t.activoAfectado?.ip && t.activoAfectado.ip.includes(texto)) ||
+          (t.activoAfectado?.nombre && t.activoAfectado.nombre.toLowerCase().includes(texto))
       );
     }
 
-    // Orden por defecto: P1 primero; dentro de cada prioridad, menor tiempo restante
+    // Orden hospitalario en vivo:
+    // 1) Prioridad crítica (P1 primero)
+    // 2) Tickets registrados hoy primero
+    // 3) Menor tiempo restante de SLA
+    const hoyStr = new Date().toISOString().slice(0, 10);
     return [...lista].sort((a, b) => {
       const pesoPrioridad: Record<PrioridadTicket, number> = {
         [PrioridadTicket.P1]: 1,
@@ -111,8 +130,17 @@ export class PanelControlService implements OnDestroy {
       if (pesoPrioridad[a.prioridad] !== pesoPrioridad[b.prioridad]) {
         return pesoPrioridad[a.prioridad] - pesoPrioridad[b.prioridad];
       }
-      const fechaA = a.slaResolucion?.fechaVencimiento ? new Date(a.slaResolucion.fechaVencimiento).getTime() : 0;
-      const fechaB = b.slaResolucion?.fechaVencimiento ? new Date(b.slaResolucion.fechaVencimiento).getTime() : 0;
+      const esHoyA = a.fechaCreacion?.startsWith(hoyStr) ? 0 : 1;
+      const esHoyB = b.fechaCreacion?.startsWith(hoyStr) ? 0 : 1;
+      if (esHoyA !== esHoyB) {
+        return esHoyA - esHoyB;
+      }
+      const fechaA = a.slaResolucion?.fechaVencimiento
+        ? new Date(a.slaResolucion.fechaVencimiento).getTime()
+        : 0;
+      const fechaB = b.slaResolucion?.fechaVencimiento
+        ? new Date(b.slaResolucion.fechaVencimiento).getTime()
+        : 0;
       return fechaA - fechaB;
     });
   });
@@ -387,26 +415,35 @@ export class PanelControlService implements OnDestroy {
     // 2. Consultar lista reactiva de tickets
     this.ticketsService.listar({}, { pagina: 0, tamano: 100 }).subscribe({
       next: (resp) => {
-        const mapeados: TicketResumen[] = (resp.contenido || []).map(t => ({
-          id: String(t.id),
-          codigo: t.codigo,
-          tipo: t.tipo,
-          titulo: t.titulo,
-          areaClinica: t.area?.nombre || 'General',
-          prioridad: t.prioridad,
-          estado: t.estado,
-          nivelActual: t.nivelSoporte === 'N2' ? 'N2' : 'N1',
-          responsable: t.asignadoA ? { id: String(t.asignadoA.id), nombre: t.asignadoA.nombre } : undefined,
-          slaResolucion: {
-            fechaInicio: t.fechaCreacion,
-            fechaVencimiento: t.fechaLimiteResolucion || t.fechaCreacion,
-            estado: t.estadoSla || EstadoSLA.A_TIEMPO,
-            porcentajeConsumido: 0,
-            tiempoRestanteMinutos: 0,
-          },
-          fechaCreacion: t.fechaCreacion,
-          esCriticoStat: t.prioridad === PrioridadTicket.P1,
-        }));
+        const mapeados: TicketResumen[] = (resp.contenido || []).map((t: any) => {
+          const areaNombre = t.area?.nombre ?? t.areaNombre ?? (typeof t.area === 'string' ? t.area : 'General');
+          const ahoraMs = Date.now();
+          const finMs = t.fechaLimiteResolucion ? new Date(t.fechaLimiteResolucion).getTime() : ahoraMs + 3600000;
+          const iniMs = t.fechaCreacion ? new Date(t.fechaCreacion).getTime() : ahoraMs;
+          const restanteMinutos = Math.max(0, Math.round((finMs - ahoraMs) / 60000));
+          const consumidoPct = Math.min(100, Math.max(0, Math.round(((ahoraMs - iniMs) / Math.max(1, finMs - iniMs)) * 100)));
+
+          return {
+            id: String(t.id),
+            codigo: t.codigo,
+            tipo: t.tipo,
+            titulo: t.titulo,
+            areaClinica: areaNombre,
+            prioridad: t.prioridad,
+            estado: t.estado,
+            nivelActual: t.nivelSoporte === 'N2' ? 'N2' : 'N1',
+            responsable: t.asignadoA ? { id: String(t.asignadoA.id), nombre: t.asignadoA.nombre } : undefined,
+            slaResolucion: {
+              fechaInicio: t.fechaCreacion,
+              fechaVencimiento: t.fechaLimiteResolucion || t.fechaCreacion,
+              estado: t.estadoSla || EstadoSLA.A_TIEMPO,
+              porcentajeConsumido: consumidoPct,
+              tiempoRestanteMinutos: restanteMinutos,
+            },
+            fechaCreacion: t.fechaCreacion,
+            esCriticoStat: t.prioridad === PrioridadTicket.P1,
+          };
+        });
         this._tickets.set(mapeados);
         this.ultimaActualizacion.set(new Date());
       },
