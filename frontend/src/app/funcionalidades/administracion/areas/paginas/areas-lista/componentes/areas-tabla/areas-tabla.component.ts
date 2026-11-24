@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output, signal } from '@angular/core';
 import { AreaResumen } from '../../../../modelos/areas.model';
 import { ColumnaTabla, TablaAdministracionComponent } from '../../../../../../../compartido/ui/organismos/tabla-administracion/tabla-administracion.component';
 
@@ -15,6 +15,10 @@ export class AreasTablaComponent {
   readonly cargando = input<boolean>(false);
   readonly vacio = input<boolean>(false);
 
+  // Paginación a 15 datos máximo
+  readonly pagina = signal<number>(0);
+  readonly tamano = 15;
+
   readonly busqueda = model<string>('');
 
   readonly alVerDetalle = output<number>();
@@ -22,6 +26,15 @@ export class AreasTablaComponent {
   readonly alCambiarEstado = output<AreaResumen>();
   readonly alEliminar = output<AreaResumen>();
   readonly alRegistrar = output<void>();
+
+  readonly totalPaginas = computed(() =>
+    Math.ceil(this.areas().length / this.tamano) || 1
+  );
+
+  readonly areasPaginadas = computed(() => {
+    const inicio = this.pagina() * this.tamano;
+    return this.areas().slice(inicio, inicio + this.tamano);
+  });
 
   readonly columnas: readonly ColumnaTabla[] = [
     { campo: 'nombre', titulo: 'Área' },

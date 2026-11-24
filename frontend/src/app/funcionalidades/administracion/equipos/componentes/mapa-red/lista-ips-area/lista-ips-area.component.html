@@ -35,7 +35,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (eq of equiposFiltrados(); track eq.id) {
+          @for (eq of equiposPaginados(); track eq.id) {
             <tr [class.fila-sin-ip]="!eq.ipVigente">
               <!-- IP VIGENTE -->
               <td class="td-ip">
@@ -106,6 +106,39 @@
           }
         </tbody>
       </table>
+
+      @if (totalPaginas() > 1) {
+        <footer class="panel-ips__paginacion" role="navigation" aria-label="Paginación de matriz de IPs">
+          <div class="panel-ips__paginacion-resumen">
+            Mostrando <strong>{{ primerElemento() }}</strong> a <strong>{{ ultimoElemento() }}</strong> de <strong>{{ equiposFiltrados().length }}</strong> registros (máximo 15 por página)
+          </div>
+          <div class="panel-ips__paginacion-controles">
+            <button
+              type="button"
+              class="btn-pag"
+              [disabled]="pagina() === 0"
+              (click)="irAPagina(pagina() - 1)"
+              aria-label="Página anterior"
+            >
+              <span class="material-symbols-outlined icono-pag" aria-hidden="true">chevron_left</span>
+              <span>Anterior</span>
+            </button>
+            <span class="pag-indicador">
+              Página <strong>{{ pagina() + 1 }}</strong> de <strong>{{ totalPaginas() }}</strong>
+            </span>
+            <button
+              type="button"
+              class="btn-pag"
+              [disabled]="pagina() >= totalPaginas() - 1"
+              (click)="irAPagina(pagina() + 1)"
+              aria-label="Página siguiente"
+            >
+              <span>Siguiente</span>
+              <span class="material-symbols-outlined icono-pag" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </footer>
+      }
     </div>
   }
 </div>

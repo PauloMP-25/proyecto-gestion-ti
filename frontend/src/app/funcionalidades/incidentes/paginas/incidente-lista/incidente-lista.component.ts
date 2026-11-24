@@ -15,7 +15,7 @@ import { EsqueletoComponent } from '../../../../compartido/ui/atomos/esqueleto/e
 import { EstadoVacioComponent } from '../../../../compartido/ui/moleculas/estado-vacio/estado-vacio.component';
 import { IncidenteFiltrosComponent } from '../../componentes/incidente-filtros/incidente-filtros.component';
 
-const TAMANO_PAGINA = 10;
+const TAMANO_PAGINA = 15;
 
 const PESO_PRIORIDAD: Record<string, number> = {
   P1: 1,

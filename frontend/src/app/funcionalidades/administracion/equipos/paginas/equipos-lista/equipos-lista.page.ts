@@ -17,10 +17,11 @@ import { BarraPestanasComponent, Pestana } from '../../../../../compartido/ui/mo
 import { EquiposTablaComponent } from './componentes/equipos-tabla/equipos-tabla.component';
 import { EquiposFiltrosComponent } from './componentes/equipos-filtros/equipos-filtros.component';
 import { MapaRedComponent } from '../../componentes/mapa-red/mapa-red.component';
+import { ListaIpsAreaComponent } from '../../componentes/mapa-red/lista-ips-area/lista-ips-area.component';
 import { DialogoEquipoComponent } from '../../componentes/dialogo-equipo/dialogo-equipo.component';
 import { DialogoConfirmacionComponent } from '../../../../../compartido/ui/organismos/dialogo-confirmacion/dialogo-confirmacion.component';
 
-export type PestanaInventario = 'equipos' | 'red';
+export type PestanaInventario = 'equipos' | 'red' | 'matriz-ips';
 
 @Component({
   selector: 'app-equipos-lista-page',
@@ -32,6 +33,7 @@ export type PestanaInventario = 'equipos' | 'red';
     EquiposTablaComponent,
     EquiposFiltrosComponent,
     MapaRedComponent,
+    ListaIpsAreaComponent,
     DialogoEquipoComponent,
     DialogoConfirmacionComponent,
   ],
@@ -66,14 +68,20 @@ export class EquiposListaPage implements OnInit {
   readonly pestanas = computed<Pestana[]>(() => [
     {
       id: 'equipos',
-      etiqueta: 'Equipos hospitalarios',
+      etiqueta: 'Gestión de equipos',
       icono: 'devices',
       conteo: this.store.total(),
     },
     {
       id: 'red',
-      etiqueta: 'Mapa de red por áreas',
+      etiqueta: 'Distribucion de Red por Áreas',
       icono: 'lan',
+      conteo: this.areas().length,
+    },
+    {
+      id: 'matriz-ips',
+      etiqueta: 'Matriz de IPs',
+      icono: 'grid_view',
       conteo: `${this.conteoIps()} con IP`,
       conteoDestacado: true,
     },

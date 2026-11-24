@@ -21,7 +21,7 @@ export class EquiposStore {
   private readonly _filtro = signal<FiltroEquipos>({
     buscar: '',
     pagina: 0,
-    tamano: 10,
+    tamano: 15,
   });
 
   readonly equipos = this._equipos.asReadonly();
@@ -30,6 +30,10 @@ export class EquiposStore {
   readonly cargando = this._cargando.asReadonly();
   readonly filtro = this._filtro.asReadonly();
   readonly vacio = computed(() => !this._cargando() && this._equipos().length === 0);
+
+  cambiarPagina(nuevaPagina: number): void {
+    this.cargar({ pagina: nuevaPagina });
+  }
 
   cargar(f: Partial<FiltroEquipos> = {}): void {
     this._filtro.update((actual) => ({ ...actual, ...f }));

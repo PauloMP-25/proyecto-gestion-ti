@@ -3,6 +3,11 @@
   tituloAccesible="Listado de áreas hospitalarias"
   [cargando]="cargando()"
   [vacio]="vacio()"
+  [pagina]="pagina()"
+  [tamano]="15"
+  [totalElementos]="areas().length"
+  [totalPaginas]="totalPaginas()"
+  (alCambiarPagina)="pagina.set($event)"
   mensajeVacio="Aún no hay áreas registradas. Empiece por Admisión y Emergencia."
   placeholderBusqueda="Buscar área por nombre..."
   [(busqueda)]="busqueda"
@@ -22,7 +27,7 @@
   </button>
 
   <ng-container filas>
-    @for (area of areas(); track area.id) {
+    @for (area of areasPaginadas(); track area.id) {
       <tr
         class="fila-area"
         [class.fila-area--inactiva]="!area.activo"

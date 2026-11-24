@@ -141,9 +141,8 @@
                   </time>
                 </td>
                 <td class="col-acciones">
-                  <a [routerLink]="['/portal/mis-solicitudes', s.id]" class="mis-solicitudes__btn-ver">
-                    <span>Ver</span>
-                    <app-icono nombre="arrow_forward" tamano="xs" aria-hidden="true" />
+                  <a [routerLink]="['/portal/mis-solicitudes', s.id]" class="mis-solicitudes__btn-ver" aria-label="Ver detalle de la solicitud" title="Ver detalle">
+                    <app-icono nombre="visibility" tamano="sm" aria-hidden="true" />
                   </a>
                 </td>
               </tr>

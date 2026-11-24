@@ -22,7 +22,7 @@ export class PersonalStore {
   private readonly _filtro = signal<FiltroPersonal>({
     busqueda: '',
     pagina: 0,
-    tamano: 10,
+    tamano: 15,
   });
 
   readonly personal = this._personal.asReadonly();
@@ -31,6 +31,10 @@ export class PersonalStore {
   readonly cargando = this._cargando.asReadonly();
   readonly filtro = this._filtro.asReadonly();
   readonly vacio = computed(() => !this._cargando() && this._personal().length === 0);
+
+  cambiarPagina(nuevaPagina: number): void {
+    this.cargar({ pagina: nuevaPagina });
+  }
 
   cargar(f: Partial<FiltroPersonal> = {}): void {
     this._filtro.update((actual) => ({ ...actual, ...f }));

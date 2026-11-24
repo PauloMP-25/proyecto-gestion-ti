@@ -54,3 +54,32 @@ html, body {
   height: 100%;
   width: 100%;
 }
+
+/* ==========================================================================
+   ERGONOMÍA DE TABLAS HOSPITALARIAS - MARGEN Y LEGIBILIDAD
+   ========================================================================== */
+.tabla-admin__tabla,
+.tabla-hsms,
+.tabla-tickets,
+.tabla-turno,
+.tabla-prestamos,
+.tabla-cambios,
+.tabla-ips,
+.tabla-matriz,
+.tabla-areas,
+.tabla-datos,
+.mis-solicitudes__tabla {
+  th {
+    text-align: center !important;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 1.5rem !important;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 1.5rem !important;
+  }
+}

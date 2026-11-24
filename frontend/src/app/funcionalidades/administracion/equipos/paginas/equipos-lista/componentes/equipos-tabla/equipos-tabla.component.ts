@@ -17,6 +17,12 @@ export class EquiposTablaComponent {
   readonly cargando = input<boolean>(false);
   readonly vacio = input<boolean>(false);
 
+  // Paginación (máximo 15 datos)
+  readonly pagina = input<number>(0);
+  readonly totalElementos = input<number>(0);
+  readonly totalPaginas = input<number>(1);
+  readonly alCambiarPagina = output<number>();
+
   readonly busqueda = model<string>('');
 
   readonly alEditar = output<EquipoItem>();

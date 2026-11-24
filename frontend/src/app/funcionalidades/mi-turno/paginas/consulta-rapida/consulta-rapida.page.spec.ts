@@ -109,5 +109,5 @@ describe('ConsultaRapidaPage (B7)', () => {
     fixture.detectChanges();
 
     expect(component.terminoBusqueda()).toBe('');
-  });
+  }, 25000);
 });

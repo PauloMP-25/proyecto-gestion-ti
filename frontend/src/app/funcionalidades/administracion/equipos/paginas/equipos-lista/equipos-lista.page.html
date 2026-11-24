@@ -1,9 +1,9 @@
 <app-plantilla-pagina>
-  <!-- CABECERA -->
+  <!-- CABECERA INSTITUCIONAL COMPLETA -->
   <app-cabecera-pagina
     cabecera
     icono="devices"
-    titulo="Inventario de equipos y red"
+    titulo="Inventario de Equipos y Red Hospitalaria"
     subtitulo="Hospital Santa María del Socorro · Equipamiento hospitalario, direccionamiento IP y trazabilidad por áreas."
   >
     <button
@@ -18,7 +18,7 @@
     </button>
   </app-cabecera-pagina>
 
-  <!-- PESTAÑAS -->
+  <!-- PESTAÑAS (3 PANELES SEPARADOS) -->
   <app-barra-pestanas
     etiquetaAccesible="Secciones del inventario hospitalario"
     [pestanas]="pestanas()"
@@ -32,6 +32,10 @@
         [equipos]="store.equipos()"
         [cargando]="store.cargando()"
         [vacio]="store.vacio()"
+        [pagina]="store.filtro().pagina ?? 0"
+        [totalElementos]="store.total()"
+        [totalPaginas]="store.totalPaginas()"
+        (alCambiarPagina)="store.cambiarPagina($event)"
         [(busqueda)]="busquedaTexto"
         (alEditar)="abrirModalEditar($event)"
         (alCambiarEstado)="solicitarCambioEstado($event)"
@@ -54,6 +58,15 @@
         (alEditarEquipo)="abrirModalEditar($event)"
         (alRegistrarEquipo)="abrirModalNuevo()"
       ></app-mapa-red>
+    }
+    @case ('matriz-ips') {
+      <app-lista-ips-area
+        [equipos]="store.equipos()"
+        [areas]="areas()"
+        [areaSeleccionadaId]="null"
+        (alEditar)="abrirModalEditar($event)"
+        (alRegistrar)="abrirModalNuevo()"
+      ></app-lista-ips-area>
     }
   }
 </app-plantilla-pagina>
