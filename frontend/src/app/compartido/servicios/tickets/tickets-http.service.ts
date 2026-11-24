@@ -48,11 +48,26 @@ export class TicketsHttpService extends TicketsService {
   }
 
   categorias(): Observable<Categoria[]> {
-    return this.http.get<Categoria[]>(API_ENDPOINTS.categorias);
+    return this.http.get<any[]>(API_ENDPOINTS.categorias).pipe(
+      map((lista) =>
+        lista.map((c) => ({
+          id: c.id ?? c.idCategoria,
+          nombre: c.nombre,
+          idPadre: c.idPadre ?? c.idCategoriaPadre ?? null,
+        }))
+      )
+    );
   }
 
   areas(): Observable<Area[]> {
-    return this.http.get<Area[]>(API_ENDPOINTS.areas);
+    return this.http.get<any[]>(API_ENDPOINTS.areas).pipe(
+      map((lista) =>
+        lista.map((a) => ({
+          id: a.id ?? a.idArea,
+          nombre: a.nombre,
+        }))
+      )
+    );
   }
 
   asignar(id: number, idTecnico: number, comentario?: string): Observable<Ticket> {
