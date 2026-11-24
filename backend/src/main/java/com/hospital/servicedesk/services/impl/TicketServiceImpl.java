@@ -266,10 +266,29 @@ public class TicketServiceImpl implements TicketService {
                     }
                     if (texto != null && !texto.isBlank()) {
                         String txtLower = texto.toLowerCase().trim();
+                        String codigoFormateado = String.format("tck-%05d", t.getIdTicket()).toLowerCase();
+                        boolean coincideCodigo = codigoFormateado.contains(txtLower)
+                                || String.valueOf(t.getIdTicket()).contains(txtLower);
+
+                        String soloDigitos = txtLower.replaceAll("[^0-9]", "");
+                        if (!soloDigitos.isBlank() && String.valueOf(t.getIdTicket()).equals(soloDigitos.replaceFirst("^0+", ""))) {
+                            coincideCodigo = true;
+                        }
+
                         boolean coincideAsunto = t.getAsunto() != null && t.getAsunto().toLowerCase().contains(txtLower);
                         boolean coincideDesc = t.getDescripcion() != null && t.getDescripcion().toLowerCase().contains(txtLower);
-                        boolean coincideId = String.valueOf(t.getIdTicket()).contains(txtLower);
-                        if (!coincideAsunto && !coincideDesc && !coincideId) return false;
+                        boolean coincideArea = t.getArea() != null && t.getArea().getNombre() != null
+                                && t.getArea().getNombre().toLowerCase().contains(txtLower);
+                        boolean coincideSolicitante = t.getUsuarioReporta() != null
+                                && ((t.getUsuarioReporta().getNombreVisible() != null && t.getUsuarioReporta().getNombreVisible().toLowerCase().contains(txtLower))
+                                || (t.getUsuarioReporta().getCorreo() != null && t.getUsuarioReporta().getCorreo().toLowerCase().contains(txtLower)));
+                        boolean coincideTecnico = t.getTecnicoAsignado() != null
+                                && ((t.getTecnicoAsignado().getNombreVisible() != null && t.getTecnicoAsignado().getNombreVisible().toLowerCase().contains(txtLower))
+                                || (t.getTecnicoAsignado().getCorreo() != null && t.getTecnicoAsignado().getCorreo().toLowerCase().contains(txtLower)));
+
+                        if (!coincideCodigo && !coincideAsunto && !coincideDesc && !coincideArea && !coincideSolicitante && !coincideTecnico) {
+                            return false;
+                        }
                     }
                     return true;
                 })

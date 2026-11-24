@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, map, shareReplay } from 'rxjs';
 import { API_ENDPOINTS } from '../../../nucleo/config/api-endpoints';
 import { Area, Categoria, CrearTicketDto, Tecnico } from '../../modelos/ticket.dto';
 import { Ticket, TicketResumen } from '../../modelos/ticket.model';
@@ -49,31 +49,54 @@ export class TicketsHttpService extends TicketsService {
     return this.http.get(`${API_ENDPOINTS.tickets}/${id}`).pipe(map(r => this.mapper.detalle(r)));
   }
 
+  private tecnicosCache$?: Observable<Tecnico[]>;
+  private categoriasCache$?: Observable<Categoria[]>;
+  private areasCache$?: Observable<Area[]>;
+
+  limpiarCacheCatalogos(): void {
+    this.tecnicosCache$ = undefined;
+    this.categoriasCache$ = undefined;
+    this.areasCache$ = undefined;
+  }
+
   tecnicos(): Observable<Tecnico[]> {
-    return this.http.get<Tecnico[]>(API_ENDPOINTS.tecnicos);
+    if (!this.tecnicosCache$) {
+      this.tecnicosCache$ = this.http.get<Tecnico[]>(API_ENDPOINTS.tecnicos).pipe(
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    }
+    return this.tecnicosCache$;
   }
 
   categorias(): Observable<Categoria[]> {
-    return this.http.get<any[]>(API_ENDPOINTS.categorias).pipe(
-      map((lista) =>
-        lista.map((c) => ({
-          id: c.id ?? c.idCategoria,
-          nombre: c.nombre,
-          idPadre: c.idPadre ?? c.idCategoriaPadre ?? null,
-        }))
-      )
-    );
+    if (!this.categoriasCache$) {
+      this.categoriasCache$ = this.http.get<any[]>(API_ENDPOINTS.categorias).pipe(
+        map((lista) =>
+          lista.map((c) => ({
+            id: c.id ?? c.idCategoria,
+            nombre: c.nombre,
+            idPadre: c.idPadre ?? c.idCategoriaPadre ?? null,
+          }))
+        ),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    }
+    return this.categoriasCache$;
   }
 
   areas(): Observable<Area[]> {
-    return this.http.get<any[]>(API_ENDPOINTS.areas).pipe(
-      map((lista) =>
-        lista.map((a) => ({
-          id: a.id ?? a.idArea,
-          nombre: a.nombre,
-        }))
-      )
-    );
+    if (!this.areasCache$) {
+      this.areasCache$ = this.http.get<any[]>(API_ENDPOINTS.areas).pipe(
+        map((lista) =>
+          lista.map((a) => ({
+            id: a.id ?? a.idArea,
+            nombre: a.nombre,
+          }))
+        ),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    }
+    return this.areasCache$;
   }
 
   asignar(id: number, idTecnico: number, comentario?: string): Observable<Ticket> {
