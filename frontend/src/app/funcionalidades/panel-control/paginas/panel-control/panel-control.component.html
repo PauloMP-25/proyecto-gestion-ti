@@ -1,7 +1,8 @@
 <div class="dashboard-contenedor">
-  <!-- Cabecera de Navegación por Pestañas (En lugar del título duplicado) -->
+  <!-- Cabecera de Navegación por Pestañas y Herramientas Responsivas -->
   <header class="consola-header">
-    <div class="consola-header__izq">
+    <!-- Nivel 1: Selector de Módulos (Pestañas) -->
+    <div class="consola-header__fila-modulos">
       <nav class="nav-pestanas" role="tablist" aria-label="Secciones del Panel de Control">
         <button 
           type="button" 
@@ -25,7 +26,9 @@
       </nav>
     </div>
 
-    <div class="consola-header__centro">
+    <!-- Nivel 2: Barra de Filtros y Acciones Operativas -->
+    <div class="consola-header__fila-herramientas">
+      <!-- Filtro de Período -->
       <div class="periodo-selector-pills" role="group" aria-label="Filtro de período de análisis y métricas">
         <button 
           type="button" 
@@ -52,9 +55,8 @@
           Mensual (30d)
         </button>
       </div>
-    </div>
 
-    <div class="consola-header__der">
+      <!-- Grupo de Acciones Operativas -->
       <div class="acciones-header">
         <button 
           type="button" 
@@ -62,7 +64,7 @@
           (click)="refrescar()" 
           title="Actualizar datos del panel">
           <app-icono nombre="sync" tamano="xs"></app-icono>
-          <span>Actualizar</span>
+          <span class="btn-texto-responsive">Actualizar</span>
         </button>
 
         <button 
@@ -72,7 +74,7 @@
           [disabled]="descargandoPdf()"
           title="Descargar informe ejecutivo oficial en formato PDF">
           <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-          <span>{{ descargandoPdf() ? 'Generando...' : 'Exportar PDF' }}</span>
+          <span class="btn-texto-responsive">{{ descargandoPdf() ? 'Generando...' : 'Exportar PDF' }}</span>
         </button>
 
         @if (esAdministrador()) {
@@ -83,11 +85,12 @@
             [disabled]="enviandoCorreo()"
             title="Enviar informe ejecutivo en PDF al correo institucional del Administrador">
             <span class="material-symbols-outlined" aria-hidden="true">mail</span>
-            <span>{{ enviandoCorreo() ? 'Enviando...' : 'Enviar al correo' }}</span>
+            <span class="btn-texto-responsive">{{ enviandoCorreo() ? 'Enviando...' : 'Enviar al correo' }}</span>
           </button>
         }
 
         <app-boton 
+          class="btn-nuevo-incidente-wrap"
           variante="primario" 
           icono="add"
           ariaLabel="Registrar nuevo incidente"
