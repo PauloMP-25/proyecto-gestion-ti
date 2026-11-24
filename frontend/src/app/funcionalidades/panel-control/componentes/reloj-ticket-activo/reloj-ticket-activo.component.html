@@ -1,242 +1,229 @@
 <div class="reloj-modulo" role="region" aria-label="Cronómetro de Atención y Monitoreo de SLA en Vivo">
   @if (ticket(); as t) {
-    <!-- ENCABEZADO DEL TICKET EN ATENCIÓN -->
-    <div class="reloj-header">
-      <div class="ticket-info-principal">
-        <div class="ticket-etiquetas">
-          <span class="badge-codigo">{{ t.codigo }}</span>
-          
-          <span 
-            class="badge-prioridad"
-            [class.badge--p1]="t.prioridad === 'P1'"
-            [class.badge--p2]="t.prioridad === 'P2'"
-            [class.badge--p3]="t.prioridad === 'P3'"
-            [class.badge--p4]="t.prioridad === 'P4'">
-            @if (t.prioridad === 'P1') {
-              <app-icono nombre="emergency" tamano="xs"></app-icono>
-            }
-            {{ t.prioridad }} STAT
-          </span>
+    <div class="tarjetas-reloj-grid">
+      <!-- ============================================== -->
+      <!-- TARJETA IZQUIERDA: INFORMACIÓN DEL TICKET ACTIVO -->
+      <!-- ============================================== -->
+      <section class="tarjeta-reloj tarjeta-reloj--ticket" aria-label="Detalle del ticket en atención">
+        <!-- Cabecera de la tarjeta izquierda -->
+        <div class="tarjeta-ticket__header">
+          <div class="ticket-etiquetas">
+            <span class="badge-codigo">{{ t.codigo }}</span>
 
-          <span class="badge-estado">
-            <span class="punto-latente"></span>
-            {{ t.estado === 'EN_PROCESO' ? 'EN PROCESO' : t.estado }}
-          </span>
+            <span 
+              class="badge-prioridad"
+              [class.badge--p1]="t.prioridad === 'P1'"
+              [class.badge--p2]="t.prioridad === 'P2'"
+              [class.badge--p3]="t.prioridad === 'P3'"
+              [class.badge--p4]="t.prioridad === 'P4'">
+              @if (t.prioridad === 'P1') {
+                <app-icono nombre="emergency" tamano="xs"></app-icono>
+              }
+              {{ t.prioridad }} STAT
+            </span>
+
+            <span class="badge-estado">
+              <span class="punto-latente"></span>
+              {{ t.estado === 'EN_PROCESO' ? 'EN PROCESO' : t.estado }}
+            </span>
+          </div>
+
+          <!-- Selector rápido de tickets activos -->
+          <div class="selector-tickets-compacto">
+            <div class="dropdown-ticket" [class.dropdown-ticket--abierto]="selectorAbierto()">
+              <button 
+                type="button"
+                class="dropdown-ticket__trigger"
+                (click)="toggleSelector()"
+                [attr.aria-expanded]="selectorAbierto()"
+                aria-haspopup="listbox"
+                title="Cambiar ticket en atención">
+                <span class="trigger-label">Cambiar ticket</span>
+                <app-icono 
+                  [nombre]="selectorAbierto() ? 'expand_less' : 'expand_more'" 
+                  tamano="xs">
+                </app-icono>
+              </button>
+
+              @if (selectorAbierto()) {
+                <div class="dropdown-ticket__menu" role="listbox">
+                  <div class="dropdown-ticket__menu-header">
+                    <span>Tickets activos en cola ({{ ticketsDisponibles().length }})</span>
+                  </div>
+                  <ul class="dropdown-ticket__lista">
+                    @for (item of ticketsDisponibles(); track item.id) {
+                      <li 
+                        role="option"
+                        [attr.aria-selected]="item.id === t.id"
+                        class="dropdown-ticket__item"
+                        [class.dropdown-ticket__item--activo]="item.id === t.id"
+                        (click)="seleccionarTicketDropdown(item)">
+                        <div class="item-cabecera">
+                          <span class="item-codigo">{{ item.codigo }}</span>
+                          <span 
+                            class="item-prioridad"
+                            [class.p1]="item.prioridad === 'P1'"
+                            [class.p2]="item.prioridad === 'P2'"
+                            [class.p3]="item.prioridad === 'P3'"
+                            [class.p4]="item.prioridad === 'P4'">
+                            {{ item.prioridad }}
+                          </span>
+                          @if (item.id === t.id) {
+                            <span class="item-en-atencion">
+                              <app-icono nombre="check" tamano="xs"></app-icono>
+                              En atención
+                            </span>
+                          }
+                        </div>
+                        <div class="item-titulo">{{ item.titulo }}</div>
+                        <div class="item-pie">
+                          <span class="item-area">
+                            <app-icono nombre="local_hospital" tamano="xs"></app-icono>
+                            {{ item.areaClinica }}
+                          </span>
+                        </div>
+                      </li>
+                    } @empty {
+                      <li class="dropdown-ticket__vacio">
+                        <span>No hay otros tickets en la cola</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Título principal del ticket -->
+        <h3 class="tarjeta-ticket__titulo" [title]="t.titulo">{{ t.titulo }}</h3>
+
+        <!-- Metadatos de área, asignación y equipo -->
+        <div class="tarjeta-ticket__metas">
+          <div class="meta-item">
+            <app-icono nombre="local_hospital" tamano="xs"></app-icono>
+            <span><strong>Área:</strong> {{ t.areaClinica }}</span>
+          </div>
+
+          <div class="meta-item">
+            <app-icono nombre="person" tamano="xs"></app-icono>
+            <span><strong>Atiende:</strong> {{ t.responsable?.nombre ?? 'Técnico de Turno N1' }}</span>
+          </div>
+
+          @if (t.activoAfectado) {
+            <div class="meta-item">
+              <app-icono nombre="lan" tamano="xs"></app-icono>
+              <span><strong>Equipo:</strong> {{ t.activoAfectado.nombre }} ({{ t.activoAfectado.ip }})</span>
+            </div>
+          }
+        </div>
+
+        <!-- Consumo de tiempo de atención -->
+        <div class="reloj-sla-barra-container">
+          <div class="sla-barra-info">
+            <span class="barra-label">CONSUMO DE TIEMPO DE ATENCIÓN: <strong>{{ porcentajeConsumido() }}%</strong></span>
+            <span 
+              class="sla-estado-tag"
+              [class.tag--ok]="estadoSemicolo() === 'A_TIEMPO'"
+              [class.tag--alerta]="estadoSemicolo() === 'ALERTA'"
+              [class.tag--vencido]="estadoSemicolo() === 'INCUMPLIDO'">
+              @if (estadoSemicolo() === 'A_TIEMPO') {
+                A Tiempo (En norma)
+              } @else if (estadoSemicolo() === 'ALERTA') {
+                Alerta (Riesgo)
+              } @else {
+                Plazo Vencido
+              }
+            </span>
+          </div>
+
+          <div class="sla-barra-pista">
+            <div 
+              class="sla-barra-progreso"
+              [style.width.%]="porcentajeConsumido()"
+              [class.progreso--alerta]="estadoSemicolo() === 'ALERTA'"
+              [class.progreso--vencido]="estadoSemicolo() === 'INCUMPLIDO'">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- TARJETA DERECHA: CRONÓMETRO ÚNICO Y ACCIONES -->
+      <!-- ============================================== -->
+      <section 
+        class="tarjeta-reloj tarjeta-reloj--cronometro" 
+        [class.tarjeta--alerta]="estadoSemicolo() === 'ALERTA'"
+        [class.tarjeta--vencido]="estadoSemicolo() === 'INCUMPLIDO'"
+        aria-label="Cronómetro de tiempo restante">
+        
+        <!-- Cabecera del cronómetro -->
+        <div class="tarjeta-cronometro__header">
+          <div class="cronometro-header-izq">
+            <app-icono nombre="schedule" tamano="xs"></app-icono>
+            <span class="cronometro-titulo">Tiempo Restante de Atención</span>
+          </div>
 
           @if (pausado()) {
             <span class="badge-pausa">
               <app-icono nombre="pause" tamano="xs"></app-icono>
-              PAUSADO (Espera tercero)
+              PAUSADO
             </span>
           }
         </div>
 
-        <h3 class="ticket-titulo">{{ t.titulo }}</h3>
-        
-        <div class="ticket-metadatos">
-          <span class="meta-item">
-            <app-icono nombre="local_hospital" tamano="xs"></app-icono>
-            <strong>Área:</strong> {{ t.areaClinica }}
-          </span>
-
-          @if (t.activoAfectado) {
-            <span class="meta-item">
-              <app-icono nombre="lan" tamano="xs"></app-icono>
-              <strong>Equipo afectado:</strong> {{ t.activoAfectado.nombre }} ({{ t.activoAfectado.ip }})
-            </span>
-          }
-
-          <span class="meta-item">
-            <app-icono nombre="person" tamano="xs"></app-icono>
-            <strong>Atiende:</strong> {{ t.responsable?.nombre ?? 'Técnico de Turno N1' }}
-          </span>
-        </div>
-      </div>
-
-      <!-- SELECTOR RÁPIDO Y MODERNO DE TICKETS ACTIVOS -->
-      <div class="selector-tickets-moderno">
-        <label id="label-ticket-activo" class="label-selector">Ticket en atención:</label>
-        
-        <div class="dropdown-ticket" [class.dropdown-ticket--abierto]="selectorAbierto()">
-          <button 
-            type="button"
-            class="dropdown-ticket__trigger"
-            (click)="toggleSelector()"
-            [attr.aria-expanded]="selectorAbierto()"
-            aria-haspopup="listbox"
-            aria-labelledby="label-ticket-activo">
-            <div class="trigger-contenido">
-              <span class="trigger-badge" [class.badge--p1]="t.prioridad === 'P1'" [class.badge--p2]="t.prioridad === 'P2'">
-                {{ t.codigo }}
-              </span>
-              <span class="trigger-titulo" [title]="t.titulo">{{ t.titulo }}</span>
-            </div>
-            <app-icono 
-              [nombre]="selectorAbierto() ? 'expand_less' : 'expand_more'" 
-              tamano="xs"
-              class="trigger-chevron">
-            </app-icono>
-          </button>
-
-          @if (selectorAbierto()) {
-            <div class="dropdown-ticket__menu" role="listbox" aria-labelledby="label-ticket-activo">
-              <div class="dropdown-ticket__menu-header">
-                <span>Tickets activos en cola ({{ ticketsDisponibles().length }})</span>
-              </div>
-              <ul class="dropdown-ticket__lista">
-                @for (item of ticketsDisponibles(); track item.id) {
-                  <li 
-                    role="option"
-                    [attr.aria-selected]="item.id === t.id"
-                    class="dropdown-ticket__item"
-                    [class.dropdown-ticket__item--activo]="item.id === t.id"
-                    (click)="seleccionarTicketDropdown(item)">
-                    <div class="item-cabecera">
-                      <span class="item-codigo">{{ item.codigo }}</span>
-                      <span 
-                        class="item-prioridad"
-                        [class.p1]="item.prioridad === 'P1'"
-                        [class.p2]="item.prioridad === 'P2'"
-                        [class.p3]="item.prioridad === 'P3'"
-                        [class.p4]="item.prioridad === 'P4'">
-                        {{ item.prioridad }}
-                      </span>
-                      @if (item.id === t.id) {
-                        <span class="item-en-atencion">
-                          <app-icono nombre="check" tamano="xs"></app-icono>
-                          En atención
-                        </span>
-                      }
-                    </div>
-                    <div class="item-titulo">{{ item.titulo }}</div>
-                    <div class="item-pie">
-                      <span class="item-area">
-                        <app-icono nombre="local_hospital" tamano="xs"></app-icono>
-                        {{ item.areaClinica }}
-                      </span>
-                      @if (item.slaResolucion?.tiempoRestanteMinutos !== undefined) {
-                        <span class="item-sla" [class.item-sla--vencido]="item.slaResolucion!.tiempoRestanteMinutos <= 0">
-                          <app-icono nombre="schedule" tamano="xs"></app-icono>
-                          {{ item.slaResolucion!.tiempoRestanteMinutos > 0 ? item.slaResolucion!.tiempoRestanteMinutos + 'm SLA' : 'SLA Vencido' }}
-                        </span>
-                      }
-                    </div>
-                  </li>
-                } @empty {
-                  <li class="dropdown-ticket__vacio">
-                    <span>No hay otros tickets en la cola</span>
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-        </div>
-      </div>
-    </div>
-
-    <!-- PANEL DIGITAL CENTRAL DEL CRONÓMETRO -->
-    <div class="reloj-cuerpo">
-      <div class="reloj-grid-tiempos">
-        <!-- TIEMPO TRANSCURRIDO DE ATENCIÓN EN VIVO -->
-        <div class="tiempo-card tiempo-card--transcurrido">
-          <div class="tiempo-card__header">
-            <app-icono nombre="timer" tamano="xs"></app-icono>
-            <span>Tiempo de Atención en Vivo</span>
-          </div>
-          <div class="tiempo-card__display">
-            <span class="reloj-digitos">{{ formatearTiempo(segundosTranscurridos()) }}</span>
-            <span class="reloj-subtexto">segundos transcurridos</span>
-          </div>
-          <div class="tiempo-card__pie">
-            @if (minutosPausadosTotal() > 0) {
-              <span>Minutos en pausa: <strong>{{ minutosPausadosTotal() }}m</strong></span>
-            } @else {
-              <span>Atención continua sin interrupciones</span>
-            }
-          </div>
-        </div>
-
-        <!-- TIEMPO RESTANTE DE SLA (COMPROMISO DE RESOLUCIÓN) -->
-        @let slaData = obtenerSlaRestante(t);
-        <div 
-          class="tiempo-card tiempo-card--sla"
-          [class.tiempo-card--alerta]="!slaData.vencido && slaData.segundos < 900"
-          [class.tiempo-card--vencido]="slaData.vencido">
-          <div class="tiempo-card__header">
-            <app-icono nombre="alarm" tamano="xs"></app-icono>
-            <span>Ventana de atención restante</span>
-          </div>
-          <div class="tiempo-card__display">
-            <span class="reloj-digitos reloj-digitos--sla">{{ slaData.texto }}</span>
-            <span class="reloj-subtexto">
-              {{ slaData.vencido ? 'Tiempo de atención excedido' : 'para vencimiento pactado' }}
-            </span>
-          </div>
-          <div class="tiempo-card__pie">
-            <span>Objetivo límite: <strong>P1 ≤ 60 min</strong> (Triage Inmediato)</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- BARRA DE PROGRESO DE ATENCIÓN HOSPITALARIA -->
-      @let porcentajeConsumido = calcularPorcentajeSLA(60);
-      <div class="reloj-sla-barra-container">
-        <div class="sla-barra-info">
-          <span>CONSUMO DE TIEMPO DE ATENCIÓN: <strong>{{ porcentajeConsumido }}%</strong></span>
+        <!-- Display digital grande único -->
+        <div class="tarjeta-cronometro__display">
           <span 
-            class="sla-estado-tag"
-            [class.tag--ok]="porcentajeConsumido < 80"
-            [class.tag--alerta]="porcentajeConsumido >= 80 && porcentajeConsumido < 100"
-            [class.tag--vencido]="porcentajeConsumido >= 100">
-            @if (porcentajeConsumido < 80) {
-              A Tiempo (En norma)
-            } @else if (porcentajeConsumido < 100) {
-              Alerta (Riesgo de incumplimiento)
-            } @else {
-              Incumplido (Plazo vencido)
-            }
+            class="reloj-digitos" 
+            [class.reloj-digitos--alerta]="estadoSemicolo() === 'ALERTA'"
+            [class.reloj-digitos--vencido]="estadoSemicolo() === 'INCUMPLIDO'">
+            {{ tiempoRestanteFormateado() }}
+          </span>
+          <span class="reloj-subtexto">
+            {{ estaVencido() ? 'Plazo de atención excedido' : 'para el compromiso pactado' }}
           </span>
         </div>
 
-        <div class="sla-barra-pista">
-          <div 
-            class="sla-barra-progreso"
-            [style.width.%]="porcentajeConsumido"
-            [class.progreso--alerta]="porcentajeConsumido >= 80 && porcentajeConsumido < 100"
-            [class.progreso--vencido]="porcentajeConsumido >= 100">
-          </div>
+        <!-- Meta y compromiso institucional -->
+        <div class="tarjeta-cronometro__meta">
+          <app-icono nombre="verified" tamano="xs"></app-icono>
+          <span>{{ etiquetaMetaSla() }}</span>
         </div>
-      </div>
 
-      <!-- BOTONES DE ACCIÓN OPERATIVA SOBRE EL TICKET -->
-      <div class="reloj-acciones">
-        <button 
-          type="button" 
-          class="btn-control-reloj btn-control--pausar" 
-          (click)="togglePausa()"
-          [attr.aria-pressed]="pausado()">
-          <app-icono [nombre]="pausado() ? 'play_arrow' : 'pause'" tamano="xs"></app-icono>
-          <span>{{ pausado() ? 'Reanudar Reloj' : 'Pausar Reloj (Espera de tercero)' }}</span>
-        </button>
-
-        @if (puedeEscalar()) {
+        <!-- Botonera de acciones operativas -->
+        <div class="tarjeta-cronometro__acciones">
           <button 
             type="button" 
-            class="btn-control-reloj btn-control--escalar"
-            (click)="onEscalar()">
-            <app-icono nombre="trending_up" tamano="xs"></app-icono>
-            <span>Escalar a Nivel 2</span>
+            class="btn-control-reloj btn-control--pausar" 
+            (click)="togglePausa()"
+            [attr.aria-pressed]="pausado()"
+            title="Pausar o reanudar el cronómetro">
+            <app-icono [nombre]="pausado() ? 'play_arrow' : 'pause'" tamano="xs"></app-icono>
+            <span>{{ pausado() ? 'Reanudar Reloj' : 'Pausar Reloj' }}</span>
           </button>
-        }
 
-        <button 
-          type="button" 
-          class="btn-control-reloj btn-control--resolver"
-          (click)="onResolver()">
-          <app-icono nombre="check_circle" tamano="xs"></app-icono>
-          <span>Finalizar y Resolver Ticket</span>
-        </button>
-      </div>
+          @if (puedeEscalar()) {
+            <button 
+              type="button" 
+              class="btn-control-reloj btn-control--escalar"
+              (click)="onEscalar()"
+              title="Escalar ticket a Especialista N2">
+              <app-icono nombre="trending_up" tamano="xs"></app-icono>
+              <span>Escalar N2</span>
+            </button>
+          }
+
+          <button 
+            type="button" 
+            class="btn-control-reloj btn-control--resolver"
+            (click)="onResolver()"
+            title="Finalizar y resolver este ticket">
+            <app-icono nombre="check_circle" tamano="xs"></app-icono>
+            <span>Finalizar y Resolver</span>
+          </button>
+        </div>
+      </section>
     </div>
   } @else {
     <!-- VISTA CUANDO NO HAY TICKET SELECCIONADO -->
