@@ -42,8 +42,8 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
-                // Único endpoint público sin autenticación: Login
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/login").permitAll()
+                // Endpoints públicos sin autenticación previa: Login y Refresh
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/login", "/api/auth/refresh").permitAll()
 
                 // Endpoints administrativos restringidos exclusivamente al rol ADMINISTRADOR
                 .requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")

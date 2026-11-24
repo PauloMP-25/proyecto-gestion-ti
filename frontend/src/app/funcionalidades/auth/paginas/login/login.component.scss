@@ -251,9 +251,79 @@
         }
       }
 
-      .forgot-link-container {
-        text-align: right;
+      .opciones-login-fila {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--espacio-sm);
         margin-bottom: var(--espacio-md);
+        flex-wrap: wrap;
+
+        .checkbox-recordar {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          cursor: pointer;
+          user-select: none;
+          font-size: var(--font-size-sm);
+          color: var(--color-text-main);
+          font-weight: 500;
+          min-height: 36px;
+
+          input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+
+            &:focus-visible + .checkbox-custom {
+              outline: 2px solid var(--color-primary-base);
+              outline-offset: 2px;
+            }
+
+            &:checked + .checkbox-custom {
+              background-color: var(--color-primary-base);
+              border-color: var(--color-primary-base);
+
+              &::after {
+                display: block;
+              }
+            }
+          }
+
+          .checkbox-custom {
+            position: relative;
+            width: 18px;
+            height: 18px;
+            background-color: var(--color-surface-card);
+            border: 2px solid var(--color-border-subtle);
+            border-radius: var(--radius-sm);
+            flex-shrink: 0;
+            transition: all var(--transition-fast);
+
+            &::after {
+              content: '';
+              position: absolute;
+              display: none;
+              left: 5px;
+              top: 1px;
+              width: 5px;
+              height: 9px;
+              border: solid #ffffff;
+              border-width: 0 2px 2px 0;
+              transform: rotate(45deg);
+            }
+          }
+
+          &:hover .checkbox-custom {
+            border-color: var(--color-primary-base);
+          }
+
+          .label-texto {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-main);
+          }
+        }
 
         .forgot-link {
           color: var(--color-primary-base);
@@ -267,6 +337,19 @@
           }
 
           @include a11y.foco-visible;
+        }
+      }
+
+      .anim-giro {
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
         }
       }
 

@@ -17,6 +17,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final UsuarioRepository usuarioRepository;
     private final JwtService jwtService;
+    private final UserDetailsService userDetailsService;
     private final Clock clock;
 
     private static final int MAX_INTENTOS_FALLIDOS = 5;
@@ -69,10 +71,12 @@ public class AuthServiceImpl implements AuthService {
             usuarioRepository.save(usuario);
 
             String token = jwtService.generateToken((UserDetails) authentication.getPrincipal());
+            String refreshToken = jwtService.generateRefreshToken((UserDetails) authentication.getPrincipal());
             log.info("Inicio de sesión exitoso para: {}", usuario.getCorreo());
 
             return new AuthResponse(
                     token,
+                    refreshToken,
                     usuario.getCorreo(),
                     usuario.getRol(),
                     usuario.getNivelSoporte());
@@ -119,5 +123,47 @@ public class AuthServiceImpl implements AuthService {
         datos.put("activo", usuario.getActivo());
 
         return datos;
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse refreshToken(com.hospital.servicedesk.dtos.AuthDTOs.RefreshRequest request) {
+        String tokenRefresh = request.getRefreshToken();
+        if (tokenRefresh == null || tokenRefresh.isBlank()) {
+            throw new CredencialesInvalidasException("El refresh token no puede estar vacío");
+        }
+
+        String username;
+        try {
+            username = jwtService.extractUsername(tokenRefresh);
+        } catch (Exception e) {
+            throw new CredencialesInvalidasException("Refresh token inválido o expirado");
+        }
+
+        Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(username)
+                .or(() -> usuarioRepository.findByNombreUsuario(username))
+                .orElseThrow(() -> new CredencialesInvalidasException("Usuario no encontrado"));
+
+        if (usuario.getActivo() != null && !usuario.getActivo()) {
+            throw new UsuarioInactivoException("El usuario se encuentra inactivo en el sistema hospitalario");
+        }
+
+        UserDetails userDetails = userDetailsService.loadUserByUsername(usuario.getCorreo());
+
+        if (!jwtService.isTokenValid(tokenRefresh, userDetails)) {
+            throw new CredencialesInvalidasException("Refresh token inválido o expirado");
+        }
+
+        String nuevoToken = jwtService.generateToken(userDetails);
+        String nuevoRefreshToken = jwtService.generateRefreshToken(userDetails);
+
+        log.info("Token renovado exitosamente para: {}", usuario.getCorreo());
+
+        return new AuthResponse(
+                nuevoToken,
+                nuevoRefreshToken,
+                usuario.getCorreo(),
+                usuario.getRol(),
+                usuario.getNivelSoporte());
     }
 }

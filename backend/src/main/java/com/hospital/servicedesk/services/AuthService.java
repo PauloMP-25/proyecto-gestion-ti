@@ -2,6 +2,7 @@ package com.hospital.servicedesk.services;
 
 import com.hospital.servicedesk.dtos.AuthDTOs.AuthResponse;
 import com.hospital.servicedesk.dtos.AuthDTOs.LoginRequest;
+import com.hospital.servicedesk.dtos.AuthDTOs.RefreshRequest;
 import org.springframework.security.core.Authentication;
 
 import java.util.Map;
@@ -18,6 +19,14 @@ public interface AuthService {
      * @return Respuesta con token JWT firmado y datos de rol.
      */
     AuthResponse login(LoginRequest request);
+
+    /**
+     * Renueva el token de acceso JWT utilizando un refresh token válido.
+     *
+     * @param request Petición con el refresh token actual.
+     * @return Nueva respuesta con par de tokens actualizados.
+     */
+    AuthResponse refreshToken(RefreshRequest request);
 
     /**
      * Obtiene la información del usuario autenticado en la sesión actual.

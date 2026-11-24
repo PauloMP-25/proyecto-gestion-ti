@@ -1,4 +1,4 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -13,6 +13,7 @@ import { environment } from '../../../../../environments/environment';
 
 interface AuthResponse {
   token: string;
+  refreshToken?: string;
   correo: string;
   rol: string;
   nivelSoporte?: string;
@@ -41,7 +42,7 @@ interface UsuarioMeResponse {
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private router = inject(Router);
   private authService = inject(AuthService);
   private tokenStorage = inject(TokenStorageService);
@@ -50,8 +51,18 @@ export class LoginComponent {
   public usuario = signal<string>('admin');
   public password = signal<string>('admin');
   public mostrarPassword = signal<boolean>(false);
+  public recordarCredenciales = signal<boolean>(false);
   public cargando = signal<boolean>(false);
   public errorMensaje = signal<string | null>(null);
+
+  ngOnInit(): void {
+    const credencialesGuardadas = this.tokenStorage.obtenerCredencialesRecordadas();
+    if (credencialesGuardadas && credencialesGuardadas.usuario) {
+      this.usuario.set(credencialesGuardadas.usuario);
+      this.password.set(credencialesGuardadas.contrasena);
+      this.recordarCredenciales.set(true);
+    }
+  }
 
   toggleMostrarPassword(): void {
     this.mostrarPassword.update(valor => !valor);
@@ -75,6 +86,17 @@ export class LoginComponent {
     }).pipe(
       switchMap(authRes => {
         this.tokenStorage.guardarToken(authRes.token);
+        if (authRes.refreshToken) {
+          this.tokenStorage.guardarRefreshToken(authRes.refreshToken);
+        }
+
+        // Persistir o limpiar credenciales en caché/almacenamiento del navegador
+        if (this.recordarCredenciales()) {
+          this.tokenStorage.guardarCredencialesRecordadas(user, pass);
+        } else {
+          this.tokenStorage.limpiarCredencialesRecordadas();
+        }
+
         return this.http.get<UsuarioMeResponse>('/api/auth/me');
       })
     ).subscribe({
