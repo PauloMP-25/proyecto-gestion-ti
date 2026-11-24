@@ -48,12 +48,14 @@
 }
 
 .card-categoria-item {
+  position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--espacio-3);
-  min-height: 80px;
+  min-height: 82px;
   padding: var(--espacio-3) var(--espacio-4);
   border: 1.5px solid #E2E8F0;
+  border-left: 5px solid transparent;
   border-radius: var(--radius-md);
   background-color: #FFFFFF;
   text-align: start;
@@ -65,14 +67,19 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 
   &:hover {
-    border-color: #701C1C;
-    background-color: #FAF6F0;
+    border-color: #CBD5E1;
+    border-left-color: #701C1C;
+    background-color: #FAFAFA;
     transform: translateY(-2px);
-    box-shadow: 0 6px 14px rgba(112, 28, 28, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
 
     .card-categoria-item__icono {
-      background-color: rgba(112, 28, 28, 0.1);
+      background-color: rgba(112, 28, 28, 0.08);
       color: #701C1C;
+    }
+
+    .card-categoria-item__radio {
+      border-color: #701C1C;
     }
   }
 
@@ -82,25 +89,36 @@
     border-color: #701C1C;
   }
 
-  /* Estado Seleccionado: Resalta nítidamente con borde de 3px, fondo beige suave e ícono guinda */
+  /* Estado Seleccionado: Banda lateral guinda de 6px, fondo beige suave, sombra y radio activo */
   &--activa {
-    border: 3px solid #701C1C;
-    background-color: #FAF6F0;
+    border: 2px solid #701C1C !important;
+    border-left: 6px solid #701C1C !important;
+    background-color: #FAF6F0 !important;
     transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(112, 28, 28, 0.16);
+    box-shadow: 0 6px 18px rgba(112, 28, 28, 0.16) !important;
 
     .card-categoria-item__icono {
-      color: #FFFFFF;
-      background-color: #701C1C;
+      color: #FFFFFF !important;
+      background-color: #701C1C !important;
     }
 
     .card-categoria-item__textos strong {
-      color: #701C1C;
-      font-weight: 700;
+      color: #701C1C !important;
+      font-weight: 700 !important;
     }
 
     .card-categoria-item__textos span {
-      color: #1E293B;
+      color: #1E293B !important;
+    }
+
+    .card-categoria-item__radio {
+      border-color: #701C1C !important;
+      background-color: #701C1C !important;
+
+      .card-categoria-item__punto {
+        opacity: 1 !important;
+        transform: scale(1) !important;
+      }
     }
   }
 
@@ -137,5 +155,30 @@
       color: var(--color-text-secondary);
       line-height: 1.4;
     }
+  }
+
+  /* Selector tipo Radio Button circular en la derecha */
+  &__radio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #CBD5E1;
+    background-color: #FFFFFF;
+    flex-shrink: 0;
+    margin-left: auto;
+    transition: all var(--transition-fast);
+  }
+
+  &__punto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+    opacity: 0;
+    transform: scale(0.4);
+    transition: all var(--transition-fast);
   }
 }

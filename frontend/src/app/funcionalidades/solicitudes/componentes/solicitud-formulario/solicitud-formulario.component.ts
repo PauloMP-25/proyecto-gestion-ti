@@ -370,8 +370,10 @@ export class SolicitudFormularioComponent implements OnInit {
   }
 
   seleccionarCategoriaId(idCategoria: number): void {
-    this.formulario.controls.idCategoria.setValue(idCategoria);
-    const cat = this.categoriasVista().find((c) => c.id === idCategoria);
+    const idNum = Number(idCategoria);
+    this.categoriaSeleccionadaId.set(idNum);
+    this.formulario.controls.idCategoria.setValue(idNum);
+    const cat = this.categoriasVista().find((c) => c.id === idNum);
     if (cat) {
       this.tipo.set(cat.tipoDefecto);
       const tituloActual = this.formulario.controls.titulo.value?.trim() || '';
