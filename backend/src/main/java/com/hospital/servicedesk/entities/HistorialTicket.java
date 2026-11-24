@@ -35,6 +35,14 @@ public class HistorialTicket {
     @Column(name = "detalle", columnDefinition = "TEXT")
     private String detalle;
 
-    @Column(name = "fecha_accion", nullable = false, insertable = false, updatable = false)
-    private LocalDateTime fechaAccion;
+    @Column(name = "fecha_accion", nullable = false, updatable = false)
+    @Builder.Default
+    private LocalDateTime fechaAccion = LocalDateTime.now();
+
+    @PrePersist
+    public void prePersist() {
+        if (this.fechaAccion == null) {
+            this.fechaAccion = LocalDateTime.now();
+        }
+    }
 }
