@@ -1,8 +1,8 @@
 <div class="dashboard-contenedor">
-  <!-- Cabecera de Navegación por Pestañas y Herramientas Responsivas -->
+  <!-- Cabecera de Navegación, Filtros y Acciones Operativas -->
   <header class="consola-header">
-    <!-- Nivel 1: Selector de Módulos (Pestañas) -->
-    <div class="consola-header__fila-modulos">
+    <div class="consola-header__barra-principal">
+      <!-- 1. BOTONES DE NAVEGACIÓN -->
       <nav class="nav-pestanas" role="tablist" aria-label="Secciones del Panel de Control">
         <button 
           type="button" 
@@ -24,11 +24,8 @@
           <span class="tab-btn__texto">Gráficos y Estadísticas</span>
         </button>
       </nav>
-    </div>
 
-    <!-- Nivel 2: Barra de Filtros y Acciones Operativas -->
-    <div class="consola-header__fila-herramientas">
-      <!-- Filtro de Período -->
+      <!-- 2. FILTROS DE PERÍODO -->
       <div class="periodo-selector-pills" role="group" aria-label="Filtro de período de análisis y métricas">
         <button 
           type="button" 
@@ -56,11 +53,11 @@
         </button>
       </div>
 
-      <!-- Grupo de Acciones Operativas -->
+      <!-- 3. BOTONES DE ACCIÓN OPERATIVA -->
       <div class="acciones-header">
         <button 
           type="button" 
-          class="btn-refrescar" 
+          class="btn-accion-header btn-accion-header--refrescar" 
           (click)="refrescar()" 
           title="Actualizar datos del panel">
           <app-icono nombre="sync" tamano="xs"></app-icono>
@@ -69,7 +66,7 @@
 
         <button 
           type="button" 
-          class="btn-accion-reporte btn-accion-reporte--pdf" 
+          class="btn-accion-header btn-accion-header--pdf" 
           (click)="descargarReportePdf()" 
           [disabled]="descargandoPdf()"
           title="Descargar informe ejecutivo oficial en formato PDF">
@@ -80,7 +77,7 @@
         @if (esAdministrador()) {
           <button 
             type="button" 
-            class="btn-accion-reporte btn-accion-reporte--correo" 
+            class="btn-accion-header btn-accion-header--correo" 
             (click)="enviarReporteCorreo()" 
             [disabled]="enviandoCorreo()"
             title="Enviar informe ejecutivo en PDF al correo institucional del Administrador">
@@ -89,14 +86,15 @@
           </button>
         }
 
-        <app-boton 
-          class="btn-nuevo-incidente-wrap"
-          variante="primario" 
-          icono="add"
-          ariaLabel="Registrar nuevo incidente"
-          (click)="onNuevoIncidente()">
-          Nuevo Incidente
-        </app-boton>
+        <button 
+          type="button"
+          class="btn-accion-header btn-accion-header--nuevo"
+          (click)="onNuevoIncidente()"
+          title="Registrar nuevo incidente"
+          aria-label="Registrar nuevo incidente">
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span>Nuevo Incidente</span>
+        </button>
       </div>
     </div>
   </header>

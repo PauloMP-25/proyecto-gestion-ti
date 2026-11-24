@@ -12,7 +12,6 @@ import { DistribucionTipoComponent } from '../../componentes/distribucion-tipo/d
 import { GraficoCargaTurnosComponent } from '../../componentes/grafico-carga-turnos/grafico-carga-turnos.component';
 import { GraficoEstadoEquiposComponent } from '../../componentes/grafico-estado-equipos/grafico-estado-equipos.component';
 import { RelojTicketActivoComponent } from '../../componentes/reloj-ticket-activo/reloj-ticket-activo.component';
-import { BotonComponent } from '../../../../compartido/ui/atomos/boton/boton.component';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
 import { TicketResumen } from '../../../../compartido/modelos/ticket-resumen.model';
 import { EstadoTicket } from '../../../../compartido/modelos/estado-ticket.enum';
@@ -38,7 +37,6 @@ export type TipoPestanaPanel = 'metricas' | 'graficos';
     GraficoCargaTurnosComponent,
     GraficoEstadoEquiposComponent,
     RelojTicketActivoComponent,
-    BotonComponent,
     IconoComponent,
     DialogoEscalarTicketComponent,
     DialogoResolverTicketComponent,
@@ -151,6 +149,7 @@ export class PanelControlComponent implements OnInit, OnDestroy {
   readonly ticketParaAccion = signal<TicketResumen | null>(null);
 
   ngOnInit(): void {
+    this.panelService.periodoSeleccionado.set('hoy');
     this.panelService.refrescarDatos();
   }
 
