@@ -412,10 +412,11 @@ export class PanelControlService implements OnDestroy {
       }
     });
 
-    // 2. Consultar lista reactiva de tickets
-    this.ticketsService.listar({}, { pagina: 0, tamano: 100 }).subscribe({
-      next: (resp) => {
-        const mapeados: TicketResumen[] = (resp.contenido || []).map((t: any) => {
+    // 2. Consultar tickets exclusivos para la consola en vivo del Panel de Control
+    // El backend se encarga de filtrar estrictamente los tickets activos de hoy y ordenarlos por urgencia hospitalaria
+    this.ticketsService.listarPanelControl().subscribe({
+      next: (ticketsDevueltos: any[]) => {
+        const mapeados: TicketResumen[] = (ticketsDevueltos || []).map((t: any) => {
           const areaNombre = t.area?.nombre ?? t.areaNombre ?? (typeof t.area === 'string' ? t.area : 'General');
           const ahoraMs = Date.now();
           const finMs = t.fechaLimiteResolucion ? new Date(t.fechaLimiteResolucion).getTime() : ahoraMs + 3600000;

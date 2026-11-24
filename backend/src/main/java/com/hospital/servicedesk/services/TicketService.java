@@ -11,6 +11,7 @@ import java.util.Map;
 public interface TicketService {
     TicketResponse createTicket(CreateTicketRequest request, String clientIp);
     List<TicketResponse> getAllTickets();
+    List<TicketResponse> getTicketsPanelControl();
     PaginaRespuesta<TicketResponse> getTicketsPaginados(int pagina, int tamano, String estado, String prioridad, Integer idArea, String texto);
     PaginaRespuesta<TicketResponse> getTicketsPaginados(int pagina, int tamano, String estado, String prioridad, Integer idArea, String texto, String asignadoA, String estados, String prioridades, String userEmail);
     PaginaRespuesta<TicketResponse> getTicketsPaginados(int pagina, int tamano, String estado, String prioridad, Integer idArea, String texto, String asignadoA, String estados, String prioridades, String userEmail, Boolean misSolicitudes);

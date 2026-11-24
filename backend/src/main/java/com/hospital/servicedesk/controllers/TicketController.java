@@ -60,6 +60,11 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.getTicketsPaginados(pagina, tamano, estado, prioridad, idArea, texto, asignadoA, estados, prioridades, userEmail, misSolicitudes));
     }
 
+    @GetMapping("/panel-control")
+    public ResponseEntity<List<TicketResponse>> getTicketsPanelControl() {
+        return ResponseEntity.ok(ticketService.getTicketsPanelControl());
+    }
+
     @GetMapping("/mis-tickets")
     public ResponseEntity<com.hospital.servicedesk.dtos.PaginaRespuesta<TicketResponse>> getMisTickets(
             @RequestParam(defaultValue = "0") int pagina,

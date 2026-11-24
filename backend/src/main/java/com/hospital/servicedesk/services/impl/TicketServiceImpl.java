@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +80,56 @@ public class TicketServiceImpl implements TicketService {
     @Override
     public List<TicketResponse> getAllTickets() {
         return tRepo.findAll().stream().map(this::map).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TicketResponse> getTicketsPanelControl() {
+        LocalDate hoy = LocalDate.now();
+        List<Ticket> todos = tRepo.findAll();
+
+        return todos.stream()
+                .filter(t -> {
+                    // Solo tickets registrados el día de hoy
+                    if (t.getFechaCreacion() == null || !t.getFechaCreacion().toLocalDate().isEqual(hoy)) {
+                        return false;
+                    }
+                    // Solo tickets pendientes / activos (no resueltos ni cerrados)
+                    if (t.getEstado() == EstadoTicket.RESUELTO || t.getEstado() == EstadoTicket.CERRADO) {
+                        return false;
+                    }
+                    return true;
+                })
+                .sorted((a, b) -> {
+                    // 1) Prioridad crítica primero (CRITICA > ALTA > MEDIA > BAJA)
+                    int pesoA = pesoPrioridad(a.getPrioridad());
+                    int pesoB = pesoPrioridad(b.getPrioridad());
+                    if (pesoA != pesoB) {
+                        return Integer.compare(pesoA, pesoB);
+                    }
+                    // 2) SLA de resolución más urgente
+                    LocalDateTime limA = a.getFechaLimiteResolucion() != null ? a.getFechaLimiteResolucion() : LocalDateTime.MAX;
+                    LocalDateTime limB = b.getFechaLimiteResolucion() != null ? b.getFechaLimiteResolucion() : LocalDateTime.MAX;
+                    if (!limA.isEqual(limB)) {
+                        return limA.compareTo(limB);
+                    }
+                    // 3) Más reciente primero
+                    LocalDateTime fA = a.getFechaCreacion() != null ? a.getFechaCreacion() : LocalDateTime.MIN;
+                    LocalDateTime fB = b.getFechaCreacion() != null ? b.getFechaCreacion() : LocalDateTime.MIN;
+                    return fB.compareTo(fA);
+                })
+                .map(this::map)
+                .toList();
+    }
+
+    private int pesoPrioridad(Prioridad p) {
+        if (p == null) return 5;
+        return switch (p) {
+            case CRITICA -> 1;
+            case ALTA -> 2;
+            case MEDIA -> 3;
+            case BAJA -> 4;
+        };
     }
 
     @Override

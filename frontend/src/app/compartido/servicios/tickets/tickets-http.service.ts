@@ -32,6 +32,12 @@ export class TicketsHttpService extends TicketsService {
     );
   }
 
+  listarPanelControl(): Observable<TicketResumen[]> {
+    return this.http.get<any[]>(API_ENDPOINTS.ticketsPanelControl).pipe(
+      map(lista => (lista || []).map(item => this.mapper.resumen(item)))
+    );
+  }
+
   misTickets(p: Paginacion): Observable<Pagina<TicketResumen>> {
     const params = new HttpParams().set('pagina', p.pagina).set('tamano', p.tamano).set('orden', 'fechaCreacion,desc');
     return this.http.get(API_ENDPOINTS.misTickets, { params }).pipe(
