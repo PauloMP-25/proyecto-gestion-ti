@@ -29,6 +29,6 @@ export class PersonalTablaComponent {
     { campo: 'nombreUsuario', titulo: 'Usuario' },
     { campo: 'correo', titulo: 'Correo' },
     { campo: 'rol', titulo: 'Perfil' },
-    { campo: 'estado', titulo: 'Estado de cuenta' },
+    { campo: 'estado', titulo: 'Estado de cuenta', ancho: '130px', alineacion: 'centro' },
   ];
 }

@@ -11,24 +11,19 @@
 
 .celda-colaborador {
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.fila-nombre {
-  display: flex;
   align-items: center;
   gap: var(--espacio-xs, 0.5rem);
 }
 
 .nombre-visible {
   font-weight: var(--font-weight-semibold, 600);
+  font-size: var(--font-size-sm, 0.875rem);
   color: var(--color-text-main, #0f172a);
+  white-space: nowrap;
 }
 
-.nombre-completo {
-  font-size: var(--font-size-xs, 0.75rem);
-  color: var(--color-text-muted, #64748b);
+.text-center {
+  text-align: center;
 }
 
 .codigo-usuario {

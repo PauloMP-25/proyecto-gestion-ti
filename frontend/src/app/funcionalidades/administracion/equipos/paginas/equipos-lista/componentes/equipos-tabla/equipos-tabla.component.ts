@@ -28,8 +28,7 @@ export class EquiposTablaComponent {
     { campo: 'tipo', titulo: 'Tipo' },
     { campo: 'nombreArea', titulo: 'Área / Ubicación' },
     { campo: 'ipVigente', titulo: 'IP estática' },
-    { campo: 'estado', titulo: 'Estado' },
-    { campo: 'acciones', titulo: 'Acciones' },
+    { campo: 'estado', titulo: 'Estado', ancho: '130px', alineacion: 'centro' },
   ];
 
   etiquetaTipo(tipo: string): string {

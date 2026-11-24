@@ -14,6 +14,17 @@ export function aEquipoItem(
   dto: EquipoResumenDto | EquipoDetalleDto
 ): EquipoItem {
   const detalle = dto as EquipoDetalleDto;
+  const rawEstado = (dto.estado || '').toUpperCase();
+  const estadoNormalizado =
+    rawEstado === 'ACTIVO' || rawEstado === 'EN_SERVICIO'
+      ? 'EN_SERVICIO'
+      : rawEstado === 'DADO_DE_BAJA' || rawEstado === 'DE_BAJA'
+      ? 'DE_BAJA'
+      : rawEstado === 'EN_MANTENIMIENTO'
+      ? 'EN_MANTENIMIENTO'
+      : dto.estado;
+  const esActivo = dto.activo ?? (estadoNormalizado === 'EN_SERVICIO');
+
   return {
     id: dto.id,
     codigoInventario: dto.codigoInventario,
@@ -23,9 +34,9 @@ export function aEquipoItem(
     marcaModelo: dto.marcaModelo ?? null,
     referenciaUbicacion: dto.referenciaUbicacion ?? null,
     ipVigente: dto.ipVigente ?? null,
-    estado: dto.estado,
-    activo: dto.activo,
-    hostname: detalle.hostname ?? null,
+    estado: estadoNormalizado,
+    activo: esActivo,
+    hostname: detalle.hostname ?? (dto as any).hostname ?? null,
   };
 }
 

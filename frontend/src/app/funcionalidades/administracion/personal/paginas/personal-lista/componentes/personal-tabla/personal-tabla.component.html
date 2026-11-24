@@ -26,11 +26,8 @@
       <tr class="fila-personal" [class.fila-personal--inactiva]="!p.activo">
         <td>
           <div class="celda-colaborador">
-            <div class="fila-nombre">
-              <app-insignia-grado [grado]="p.grado"></app-insignia-grado>
-              <span class="nombre-visible">{{ p.nombreVisible }}</span>
-            </div>
-            <span class="nombre-completo">{{ p.nombreCompleto }}</span>
+            <app-insignia-grado [grado]="p.grado"></app-insignia-grado>
+            <span class="nombre-visible">{{ p.nombreVisible }}</span>
           </div>
         </td>
         <td>{{ p.nombreArea || 'Sin área asignada' }}</td>
@@ -49,7 +46,7 @@
             {{ p.rol === 'ADMINISTRADOR' ? 'Administrador' : 'Asistencial' }}
           </span>
         </td>
-        <td>
+        <td class="text-center">
           <span
             class="badge-estado"
             [class.badge-estado--activo]="p.activo"
