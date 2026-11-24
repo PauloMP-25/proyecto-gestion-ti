@@ -1,5 +1,5 @@
 import { Impacto, TipoTicket, Urgencia } from '../../../compartido/modelos/impacto-urgencia.enum';
-import { TipoActivo } from '../../cmdb/modelos/tipo-activo.enum';
+import { TipoActivo } from '../../../compartido/modelos/tipo-activo.enum';
 
 export type EstadoDeteccion = 'DETECTADO' | 'IP_SIN_EQUIPO' | 'IP_NO_REGISTRADA';
 
