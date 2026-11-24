@@ -95,7 +95,7 @@ export class SolicitudFormularioComponent implements OnInit {
   readonly impacto = signal<Impacto>('ALTO');
   readonly urgencia = signal<Urgencia>('ALTA');
   readonly contexto = signal<ContextoAtencion | null>(null);
-  readonly objetivo = signal<ObjetivoFalla>('EQUIPO_ACTUAL');
+  readonly objetivo = signal<ObjetivoFalla>('OTRO');
   readonly idImpresora = signal<number | null>(null);
   readonly idAreaManual = signal<number | null>(null);
   readonly cambiarAreaManual = signal<boolean>(false);
@@ -290,7 +290,7 @@ export class SolicitudFormularioComponent implements OnInit {
             this.idAreaManual.set(areaIdDetectada);
           }
 
-          if (c.estadoDeteccion !== 'DETECTADO') {
+          if (c.estadoDeteccion !== 'DETECTADO' || !c.equipo) {
             this.objetivo.set('OTRO');
           }
 
@@ -380,10 +380,12 @@ export class SolicitudFormularioComponent implements OnInit {
       if (!tituloActual || this.categoriasVista().some((c) => c.asuntoSugerido === tituloActual)) {
         this.formulario.controls.titulo.setValue(cat.asuntoSugerido);
       }
-      if (cat.nombre.toLowerCase().includes('impresora')) {
+      if (cat.nombre.toLowerCase().includes('impresora') && this.idImpresora()) {
         this.objetivo.set('IMPRESORA_AREA');
-      } else {
+      } else if (this.contexto()?.estadoDeteccion === 'DETECTADO' && this.contexto()?.equipo) {
         this.objetivo.set('EQUIPO_ACTUAL');
+      } else {
+        this.objetivo.set('OTRO');
       }
     }
   }
@@ -455,15 +457,45 @@ export class SolicitudFormularioComponent implements OnInit {
       descripcionFinal = `[REGISTRADO PARA: ${valores.solicitanteNombre.trim()}${cargo}]${equipo}\n\n${descripcionFinal}`;
     }
 
+    const tieneEquipoDetectado =
+      this.contexto()?.estadoDeteccion === 'DETECTADO' && !!this.contexto()?.equipo;
+
+    let objetivoFinal: ObjetivoFalla = this.objetivo();
+    if (objetivoFinal === 'EQUIPO_ACTUAL' && !tieneEquipoDetectado) {
+      objetivoFinal = 'OTRO';
+    }
+    if (objetivoFinal === 'IMPRESORA_AREA' && !this.idImpresora()) {
+      objetivoFinal = 'OTRO';
+    }
+
+    let areaIdFinal =
+      valores.idAreaManual ??
+      this.idAreaManual() ??
+      this.contexto()?.area?.id ??
+      this.contexto()?.persona?.areaAdscrita?.id ??
+      null;
+
+    if (!areaIdFinal) {
+      const areaSesion = this.authService.usuarioActual()?.areaProcedencia;
+      if (areaSesion && this.areas().length > 0) {
+        const encontrada = this.areas().find(
+          (a) => a.nombre.toLowerCase().trim() === areaSesion.toLowerCase().trim()
+        );
+        if (encontrada) {
+          areaIdFinal = encontrada.id;
+        }
+      }
+    }
+
     const solicitud: ReportarProblemaSolicitud = {
       tipo: this.tipo(),
       asunto: valores.titulo!.trim(),
       descripcion: descripcionFinal,
       impacto: this.impacto(),
       urgencia: this.urgencia(),
-      objetivo: this.objetivo(),
-      idImpresora: this.idImpresora(),
-      idAreaManual: valores.idAreaManual,
+      objetivo: objetivoFinal,
+      idImpresora: objetivoFinal === 'IMPRESORA_AREA' ? this.idImpresora() : undefined,
+      idAreaManual: areaIdFinal ?? undefined,
     };
 
     this.contextoApi
