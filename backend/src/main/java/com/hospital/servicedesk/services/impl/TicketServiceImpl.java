@@ -536,6 +536,33 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional
     public TicketResponse registrarEncuesta(Integer id, Map<String, Object> req) {
+        Ticket t = tRepo.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
+        t.setEstado(EstadoTicket.CERRADO);
+        t = tRepo.save(t);
+
+        int calificacion = 5;
+        if (req != null && req.get("calificacion") != null) {
+            try {
+                calificacion = ((Number) req.get("calificacion")).intValue();
+            } catch (Exception ignored) {}
+        }
+        String comentario = (req != null && req.get("comentario") != null && !req.get("comentario").toString().isBlank())
+                ? req.get("comentario").toString().trim()
+                : "Atención calificada por el personal asistencial";
+
+        String velocidad = (req != null && req.get("velocidadRespuesta") != null)
+                ? " | Oportunidad: " + req.get("velocidadRespuesta").toString()
+                : "";
+
+        HistorialTicket audit = HistorialTicket.builder()
+                .ticket(t)
+                .accion("CALIFICACION")
+                .detalle(String.format("Encuesta CSAT: %d/5 estrellas%s. Observaciones: %s", calificacion, velocidad, comentario))
+                .fechaAccion(LocalDateTime.now())
+                .build();
+        auditRepo.save(audit);
+
         return getTicketById(id);
     }
 

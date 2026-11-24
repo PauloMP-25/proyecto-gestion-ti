@@ -41,6 +41,7 @@ export interface SolicitudDetalle extends SolicitudResumen {
 
 export interface CalificarPayload {
   puntuacion: 1 | 2 | 3 | 4 | 5;
+  velocidadRespuesta?: string;
   comentario?: string;
 }
 

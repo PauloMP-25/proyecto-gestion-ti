@@ -41,6 +41,11 @@ export abstract class PortalSolicitudesApi {
   abstract cancelar(id: number): Observable<void>;
 
   /**
+   * Marca el ticket como RESUELTO en sitio tras verificar la atención con el usuario.
+   */
+  abstract marcarResuelto(id: number, solucion?: string): Observable<void>;
+
+  /**
    * El usuario califica el servicio de atención recibido para una solicitud cerrada.
    */
   abstract calificar(id: number, p: CalificarPayload): Observable<CalificacionAtencion>;

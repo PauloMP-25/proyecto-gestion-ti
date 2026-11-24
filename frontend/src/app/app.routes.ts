@@ -7,6 +7,14 @@ import { MaquetacionPrincipalComponent } from './nucleo/maquetacion/maquetacion-
 
 export const routes: Routes = [
   {
+    path: 'auth',
+    loadChildren: () => import('./funcionalidades/auth/auth.routes').then(m => m.AUTH_ROUTES)
+  },
+  {
+    path: 'login',
+    loadChildren: () => import('./funcionalidades/auth/auth.routes').then(m => m.AUTH_ROUTES)
+  },
+  {
     path: '',
     loadChildren: () => import('./funcionalidades/auth/auth.routes').then(m => m.AUTH_ROUTES)
   },

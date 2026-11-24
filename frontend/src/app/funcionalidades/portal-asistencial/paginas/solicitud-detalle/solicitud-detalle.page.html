@@ -28,13 +28,36 @@
   } @else {
     @let s = solicitud()!;
 
-    <!-- Paso 1 de confirmación si está en RESUELTO -->
+    <!-- Acción de confirmación en sitio cuando el técnico concluyó la atención (etapa EN_ATENCION) -->
+    @if (s.etapa === 'EN_ATENCION') {
+      <div class="solicitud-detalle__alerta-atencion" role="region" aria-label="Confirmar resolución en sitio">
+        <div class="alerta-atencion__info">
+          <div class="alerta-atencion__icono-wrap" aria-hidden="true">
+            <app-icono nombre="check_circle" tamano="md"></app-icono>
+          </div>
+          <div class="alerta-atencion__textos">
+            <strong>¿El personal técnico ya atendió su solicitud en su equipo?</strong>
+            <span>Una vez que el ingeniero concluyó y usted verificó que el servicio funciona, marque aquí para pasar la solicitud a Resuelto y valorar la atención.</span>
+          </div>
+        </div>
+        <button 
+          type="button" 
+          class="btn-marcar-resuelto" 
+          (click)="marcarComoResuelto()"
+          [disabled]="resolviendo()">
+          <app-icono nombre="task_alt" tamano="sm"></app-icono>
+          <span>{{ resolviendo() ? 'Marcando...' : 'Confirmar y Pasar a Resuelto' }}</span>
+        </button>
+      </div>
+    }
+
+    <!-- Encuesta de Satisfacción Asistencial (CSAT) directa cuando está en RESUELTO -->
     @if (s.etapa === 'RESUELTO') {
-      <app-tarjeta-confirmacion-solucion
+      <app-tarjeta-calificacion
         [ticketId]="s.id"
-        (solucionConfirmada)="onSolucionConfirmada()"
-        (solicitudReabierta)="onSolicitudReabierta($event)"
-      ></app-tarjeta-confirmacion-solucion>
+        (calificacionEnviada)="onCalificacionEnviada()"
+        (pospuesto)="onSolucionConfirmada()"
+      ></app-tarjeta-calificacion>
     }
 
     <!-- Paso 2 de calificación si está en CERRADO y no calificado -->

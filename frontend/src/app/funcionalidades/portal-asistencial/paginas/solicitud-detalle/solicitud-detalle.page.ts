@@ -71,6 +71,42 @@ export class SolicitudDetallePage implements OnInit {
   }
 
   readonly cancelando = signal(false);
+  readonly resolviendo = signal(false);
+
+  marcarComoResuelto(): void {
+    const s = this.solicitud();
+    if (!s || this.resolviendo()) return;
+
+    const seguro = confirm(
+      '¿El personal técnico ya atendió y solucionó el inconveniente en su equipo o servicio?\n\nElija Aceptar para marcar el ticket como Resuelto y acceder a la breve encuesta de satisfacción.'
+    );
+    if (!seguro) return;
+
+    this.resolviendo.set(true);
+    this.solicitudesApi.marcarResuelto(s.id).subscribe({
+      next: () => {
+        this.resolviendo.set(false);
+        this.solicitud.set({
+          ...s,
+          etapa: 'RESUELTO',
+          requiereConfirmacion: true,
+          hitos: [
+            ...s.hitos,
+            {
+              id: s.hitos.length + 1,
+              etapa: 'RESUELTO',
+              mensaje: 'Atención presencial en sitio concluida y verificada con el personal asistencial.',
+              fechaIso: new Date().toISOString(),
+            },
+          ],
+        });
+      },
+      error: () => {
+        this.resolviendo.set(false);
+        alert('No se pudo actualizar el estado de la solicitud en este momento.');
+      },
+    });
+  }
 
   confirmarCancelacion(): void {
     const s = this.solicitud();
@@ -152,13 +188,25 @@ export class SolicitudDetallePage implements OnInit {
     if (s) {
       this.solicitud.set({
         ...s,
+        etapa: 'CERRADO',
         calificada: true,
+        requiereConfirmacion: false,
+        hitos: [
+          ...s.hitos,
+          {
+            id: s.hitos.length + 1,
+            etapa: 'CERRADO',
+            mensaje: 'Atención calificada y solicitud cerrada formalmente con conformidad del usuario.',
+            fechaIso: new Date().toISOString(),
+          },
+        ],
       });
     }
   }
 
   onCalificacionPospuesta(): void {
     this.calificacionPospuesta.set(true);
+    this.onSolucionConfirmada();
   }
 
   esTiempoExcedido(isoFecha: string | null): boolean {

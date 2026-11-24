@@ -69,6 +69,10 @@ export class PortalSolicitudesHttp extends PortalSolicitudesApi {
     return this.http.post<void>(`${this.base}/${id}/reabrir`, p);
   }
 
+  marcarResuelto(id: number, solucion: string = 'Atención técnica presencial concluida y verificada con el usuario'): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/resolver`, { solucion });
+  }
+
   calificar(id: number, p: CalificarPayload): Observable<CalificacionAtencion> {
     return this.http.post<CalificacionAtencion>(`${this.base}/${id}/calificar`, p);
   }
