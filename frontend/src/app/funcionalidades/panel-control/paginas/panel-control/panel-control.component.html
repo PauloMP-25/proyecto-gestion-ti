@@ -117,6 +117,7 @@
           [ticket]="ticketEnAtencion()"
           [ticketsDisponibles]="ticketsFiltrados()"
           (alSeleccionarOtroTicket)="onSeleccionarTicket($event)"
+          (alAtenderTicket)="onAtenderTicket($event)"
           (alResolverTicket)="onResolverTicket($event)"
           (alEscalarTicket)="onEscalarTicket($event)">
         </app-reloj-ticket-activo>

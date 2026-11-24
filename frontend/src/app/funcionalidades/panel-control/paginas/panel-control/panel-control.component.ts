@@ -196,6 +196,22 @@ export class PanelControlComponent implements OnInit, OnDestroy {
     this.ticketEnAtencion.set(ticket);
   }
 
+  onAtenderTicket(ticket: TicketResumen): void {
+    if (this.procesandoAccion()) return;
+    this.procesandoAccion.set(true);
+    this.ticketsService.tomar(Number(ticket.id)).subscribe({
+      next: () => {
+        this.procesandoAccion.set(false);
+        this.notificacion.exito(`Atención iniciada para el ticket ${ticket.codigo}. El estado cambió a En Proceso.`);
+        this.panelService.refrescarDatos();
+      },
+      error: () => {
+        this.procesandoAccion.set(false);
+        this.notificacion.error(`No se pudo iniciar la atención del ticket ${ticket.codigo}.`);
+      },
+    });
+  }
+
   onResolverTicket(ticket: TicketResumen): void {
     this.ticketParaAccion.set(ticket);
     this.modalResolverAbierto.set(true);

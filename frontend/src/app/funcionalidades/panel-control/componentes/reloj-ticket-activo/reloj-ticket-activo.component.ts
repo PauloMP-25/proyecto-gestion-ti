@@ -23,6 +23,7 @@ export class RelojTicketActivoComponent implements OnDestroy {
   readonly ticketsDisponibles = input<TicketResumen[]>([]);
 
   readonly alSeleccionarOtroTicket = output<TicketResumen>();
+  readonly alAtenderTicket = output<TicketResumen>();
   readonly alResolverTicket = output<TicketResumen>();
   readonly alEscalarTicket = output<TicketResumen>();
 
@@ -30,8 +31,69 @@ export class RelojTicketActivoComponent implements OnDestroy {
   readonly rolActual = this.authService.rolActual;
   readonly puedeEscalar = computed(() => this.rolActual() === RolUsuario.PRACTICANTE);
 
-  // Estado del dropdown moderno de selección
-  readonly selectorAbierto = signal<boolean>(false);
+  // Lista ordenada por prioridad y antigüedad (SLA más urgente primero)
+  readonly ticketsOrdenados = computed(() => {
+    const lista = [...this.ticketsDisponibles()];
+    const pesoPrioridad: Record<string, number> = {
+      'P1': 1,
+      'P2': 2,
+      'P3': 3,
+      'P4': 4,
+    };
+    return lista.sort((a, b) => {
+      const pesoA = pesoPrioridad[a.prioridad] ?? 5;
+      const pesoB = pesoPrioridad[b.prioridad] ?? 5;
+      if (pesoA !== pesoB) {
+        return pesoA - pesoB;
+      }
+      // Los más antiguos primero (SLA más próximo a vencer)
+      const fechaA = a.fechaCreacion ? new Date(a.fechaCreacion).getTime() : 0;
+      const fechaB = b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : 0;
+      return fechaA - fechaB;
+    });
+  });
+
+  readonly indiceActual = computed(() => {
+    const actual = this.ticket();
+    if (!actual) return 0;
+    const idx = this.ticketsOrdenados().findIndex(t => t.id === actual.id);
+    return idx >= 0 ? idx : 0;
+  });
+
+  readonly totalTickets = computed(() => this.ticketsOrdenados().length);
+  readonly tieneAnterior = computed(() => this.indiceActual() > 0);
+  readonly tieneSiguiente = computed(() => this.indiceActual() < this.totalTickets() - 1);
+
+  readonly estaPendienteInicio = computed(() => {
+    const t = this.ticket();
+    if (!t) return false;
+    return t.estado === 'NUEVO' || (t.estado as string) === 'ABIERTO';
+  });
+
+  irAnterior(): void {
+    if (this.tieneAnterior()) {
+      const prev = this.ticketsOrdenados()[this.indiceActual() - 1];
+      if (prev) {
+        this.alSeleccionarOtroTicket.emit(prev);
+      }
+    }
+  }
+
+  irSiguiente(): void {
+    if (this.tieneSiguiente()) {
+      const next = this.ticketsOrdenados()[this.indiceActual() + 1];
+      if (next) {
+        this.alSeleccionarOtroTicket.emit(next);
+      }
+    }
+  }
+
+  onAtender(): void {
+    const t = this.ticket();
+    if (t) {
+      this.alAtenderTicket.emit(t);
+    }
+  }
 
   // Estados del reloj
   readonly ahoraMs = signal<number>(Date.now());
@@ -139,33 +201,6 @@ export class RelojTicketActivoComponent implements OnDestroy {
     this.pausado.update(p => !p);
     if (this.pausado()) {
       this.minutosPausadosTotal.update(m => m + 1);
-    }
-  }
-
-  toggleSelector(): void {
-    this.selectorAbierto.update(v => !v);
-  }
-
-  cerrarSelector(): void {
-    this.selectorAbierto.set(false);
-  }
-
-  seleccionarTicketDropdown(ticket: TicketResumen): void {
-    this.alSeleccionarOtroTicket.emit(ticket);
-    this.selectorAbierto.set(false);
-  }
-
-  @HostListener('document:click', ['$event'])
-  onClickDocument(event: MouseEvent): void {
-    if (this.selectorAbierto() && !this.elementRef.nativeElement.contains(event.target)) {
-      this.selectorAbierto.set(false);
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.selectorAbierto()) {
-      this.selectorAbierto.set(false);
     }
   }
 

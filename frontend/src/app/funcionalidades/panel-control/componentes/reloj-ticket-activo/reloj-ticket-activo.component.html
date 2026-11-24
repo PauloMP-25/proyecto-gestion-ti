@@ -28,70 +28,31 @@
             </span>
           </div>
 
-          <!-- Selector rápido de tickets activos -->
-          <div class="selector-tickets-compacto">
-            <div class="dropdown-ticket" [class.dropdown-ticket--abierto]="selectorAbierto()">
-              <button 
-                type="button"
-                class="dropdown-ticket__trigger"
-                (click)="toggleSelector()"
-                [attr.aria-expanded]="selectorAbierto()"
-                aria-haspopup="listbox"
-                title="Cambiar ticket en atención">
-                <span class="trigger-label">Cambiar ticket</span>
-                <app-icono 
-                  [nombre]="selectorAbierto() ? 'expand_less' : 'expand_more'" 
-                  tamano="xs">
-                </app-icono>
-              </button>
+          <!-- Alternador minimalista de tickets (Prev / Siguiente ordenado por prioridad) -->
+          <div class="navegador-tickets-minimalista" role="group" aria-label="Navegación de tickets en cola">
+            <button 
+              type="button" 
+              class="btn-nav-ticket" 
+              (click)="irAnterior()" 
+              [disabled]="!tieneAnterior()"
+              title="Ver ticket anterior de mayor prioridad"
+              aria-label="Ticket anterior">
+              <app-icono nombre="chevron_left" tamano="xs"></app-icono>
+            </button>
 
-              @if (selectorAbierto()) {
-                <div class="dropdown-ticket__menu" role="listbox">
-                  <div class="dropdown-ticket__menu-header">
-                    <span>Tickets activos en cola ({{ ticketsDisponibles().length }})</span>
-                  </div>
-                  <ul class="dropdown-ticket__lista">
-                    @for (item of ticketsDisponibles(); track item.id) {
-                      <li 
-                        role="option"
-                        [attr.aria-selected]="item.id === t.id"
-                        class="dropdown-ticket__item"
-                        [class.dropdown-ticket__item--activo]="item.id === t.id"
-                        (click)="seleccionarTicketDropdown(item)">
-                        <div class="item-cabecera">
-                          <span class="item-codigo">{{ item.codigo }}</span>
-                          <span 
-                            class="item-prioridad"
-                            [class.p1]="item.prioridad === 'P1'"
-                            [class.p2]="item.prioridad === 'P2'"
-                            [class.p3]="item.prioridad === 'P3'"
-                            [class.p4]="item.prioridad === 'P4'">
-                            {{ item.prioridad }}
-                          </span>
-                          @if (item.id === t.id) {
-                            <span class="item-en-atencion">
-                              <app-icono nombre="check" tamano="xs"></app-icono>
-                              En atención
-                            </span>
-                          }
-                        </div>
-                        <div class="item-titulo">{{ item.titulo }}</div>
-                        <div class="item-pie">
-                          <span class="item-area">
-                            <app-icono nombre="local_hospital" tamano="xs"></app-icono>
-                            {{ item.areaClinica }}
-                          </span>
-                        </div>
-                      </li>
-                    } @empty {
-                      <li class="dropdown-ticket__vacio">
-                        <span>No hay otros tickets en la cola</span>
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
-            </div>
+            <span class="indicador-posicion-ticket" title="Posición en cola activa de hoy">
+              Ticket {{ indiceActual() + 1 }} de {{ totalTickets() }}
+            </span>
+
+            <button 
+              type="button" 
+              class="btn-nav-ticket" 
+              (click)="irSiguiente()" 
+              [disabled]="!tieneSiguiente()"
+              title="Avanzar al siguiente ticket prioritario en cola"
+              aria-label="Siguiente ticket">
+              <app-icono nombre="chevron_right" tamano="xs"></app-icono>
+            </button>
           </div>
         </div>
 
@@ -191,37 +152,50 @@
           <span>{{ etiquetaMetaSla() }}</span>
         </div>
 
-        <!-- Botonera de acciones operativas -->
+        <!-- Botonera de acciones operativas según ciclo de vida -->
         <div class="tarjeta-cronometro__acciones">
-          <button 
-            type="button" 
-            class="btn-control-reloj btn-control--pausar" 
-            (click)="togglePausa()"
-            [attr.aria-pressed]="pausado()"
-            title="Pausar o reanudar el cronómetro">
-            <app-icono [nombre]="pausado() ? 'play_arrow' : 'pause'" tamano="xs"></app-icono>
-            <span>{{ pausado() ? 'Reanudar Reloj' : 'Pausar Reloj' }}</span>
-          </button>
-
-          @if (puedeEscalar()) {
+          @if (estaPendienteInicio()) {
+            <!-- Si el ticket está en estado ABIERTO/NUEVO: Botón destacado para Iniciar Atención -->
             <button 
               type="button" 
-              class="btn-control-reloj btn-control--escalar"
-              (click)="onEscalar()"
-              title="Escalar ticket a Especialista N2">
-              <app-icono nombre="trending_up" tamano="xs"></app-icono>
-              <span>Escalar N2</span>
+              class="btn-control-reloj btn-control--atender"
+              (click)="onAtender()"
+              title="Tomar el ticket y pasar su estado a En Proceso para coordinar atención">
+              <app-icono nombre="play_arrow" tamano="xs"></app-icono>
+              <span>Tomar e Iniciar Atención</span>
+            </button>
+          } @else {
+            <!-- Si ya está en proceso: Botones de pausa, escalamiento y resolución -->
+            <button 
+              type="button" 
+              class="btn-control-reloj btn-control--pausar" 
+              (click)="togglePausa()"
+              [attr.aria-pressed]="pausado()"
+              title="Pausar o reanudar el cronómetro">
+              <app-icono [nombre]="pausado() ? 'play_arrow' : 'pause'" tamano="xs"></app-icono>
+              <span>{{ pausado() ? 'Reanudar' : 'Pausar' }}</span>
+            </button>
+
+            @if (puedeEscalar()) {
+              <button 
+                type="button" 
+                class="btn-control-reloj btn-control--escalar"
+                (click)="onEscalar()"
+                title="Escalar ticket a Especialista N2">
+                <app-icono nombre="trending_up" tamano="xs"></app-icono>
+                <span>Escalar N2</span>
+              </button>
+            }
+
+            <button 
+              type="button" 
+              class="btn-control-reloj btn-control--resolver"
+              (click)="onResolver()"
+              title="Finalizar y resolver este ticket">
+              <app-icono nombre="check_circle" tamano="xs"></app-icono>
+              <span>Finalizar y Resolver</span>
             </button>
           }
-
-          <button 
-            type="button" 
-            class="btn-control-reloj btn-control--resolver"
-            (click)="onResolver()"
-            title="Finalizar y resolver este ticket">
-            <app-icono nombre="check_circle" tamano="xs"></app-icono>
-            <span>Finalizar y Resolver</span>
-          </button>
         </div>
       </section>
     </div>
