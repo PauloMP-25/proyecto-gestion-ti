@@ -44,8 +44,11 @@ export class SolicitudCrearComponent {
   );
 
   alRegistrar(ticket: Ticket): void {
-    this.ticketCreado.set(ticket);
-    window.scrollTo({ top: 0 });
+    if (this.esUsuarioFinal()) {
+      this.router.navigate(['/portal/mis-solicitudes', ticket.id]);
+    } else {
+      this.router.navigate(['/incidentes', ticket.id]);
+    }
   }
 
   registrarOtro(): void {

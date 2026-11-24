@@ -15,6 +15,7 @@ import { RelojTicketActivoComponent } from '../../componentes/reloj-ticket-activ
 import { BotonComponent } from '../../../../compartido/ui/atomos/boton/boton.component';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
 import { TicketResumen } from '../../../../compartido/modelos/ticket-resumen.model';
+import { EstadoTicket } from '../../../../compartido/modelos/estado-ticket.enum';
 
 import { HttpClient } from '@angular/common/http';
 import { API_ENDPOINTS } from '../../../../nucleo/config/api-endpoints';
@@ -202,6 +203,10 @@ export class PanelControlComponent implements OnInit, OnDestroy {
     this.ticketsService.tomar(Number(ticket.id)).subscribe({
       next: () => {
         this.procesandoAccion.set(false);
+        this.ticketEnAtencion.set({
+          ...ticket,
+          estado: EstadoTicket.EN_PROCESO,
+        });
         this.notificacion.exito(`Atención iniciada para el ticket ${ticket.codigo}. El estado cambió a En Proceso.`);
         this.panelService.refrescarDatos();
       },
@@ -210,6 +215,10 @@ export class PanelControlComponent implements OnInit, OnDestroy {
         this.notificacion.error(`No se pudo iniciar la atención del ticket ${ticket.codigo}.`);
       },
     });
+  }
+
+  onVerDetalleTicket(ticket: TicketResumen): void {
+    this.router.navigate(['/incidentes', ticket.id]);
   }
 
   onResolverTicket(ticket: TicketResumen): void {

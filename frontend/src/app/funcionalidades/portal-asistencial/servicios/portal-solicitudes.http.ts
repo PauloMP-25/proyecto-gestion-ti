@@ -61,6 +61,10 @@ export class PortalSolicitudesHttp extends PortalSolicitudesApi {
     return this.http.post<void>(`${this.base}/${id}/confirmar`, {});
   }
 
+  cancelar(id: number): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/cerrar`, {});
+  }
+
   reabrir(id: number, p: ReabrirPayload): Observable<void> {
     return this.http.post<void>(`${this.base}/${id}/reabrir`, p);
   }

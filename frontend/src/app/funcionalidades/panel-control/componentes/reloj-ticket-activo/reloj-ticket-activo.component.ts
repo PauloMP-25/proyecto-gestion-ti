@@ -26,6 +26,7 @@ export class RelojTicketActivoComponent implements OnDestroy {
   readonly alAtenderTicket = output<TicketResumen>();
   readonly alResolverTicket = output<TicketResumen>();
   readonly alEscalarTicket = output<TicketResumen>();
+  readonly alVerDetalle = output<TicketResumen>();
 
   // Rol del usuario: Solo Nivel 1 (PRACTICANTE) escala a Nivel 2
   readonly rolActual = this.authService.rolActual;
@@ -92,6 +93,13 @@ export class RelojTicketActivoComponent implements OnDestroy {
     const t = this.ticket();
     if (t) {
       this.alAtenderTicket.emit(t);
+    }
+  }
+
+  onVerDetalle(): void {
+    const t = this.ticket();
+    if (t) {
+      this.alVerDetalle.emit(t);
     }
   }
 

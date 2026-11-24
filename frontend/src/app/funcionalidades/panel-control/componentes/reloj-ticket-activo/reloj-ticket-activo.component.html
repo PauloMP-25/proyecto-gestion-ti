@@ -28,31 +28,42 @@
             </span>
           </div>
 
-          <!-- Alternador minimalista de tickets (Prev / Siguiente ordenado por prioridad) -->
-          <div class="navegador-tickets-minimalista" role="group" aria-label="Navegación de tickets en cola">
+          <!-- Controles de navegación y detalle del ticket -->
+          <div class="header-controles-ticket">
             <button 
               type="button" 
-              class="btn-nav-ticket" 
-              (click)="irAnterior()" 
-              [disabled]="!tieneAnterior()"
-              title="Ver ticket anterior de mayor prioridad"
-              aria-label="Ticket anterior">
-              <app-icono nombre="chevron_left" tamano="xs"></app-icono>
+              class="btn-ver-detalle" 
+              (click)="onVerDetalle()" 
+              title="Abrir ficha completa de este ticket en la bandeja de gestión">
+              <app-icono nombre="open_in_new" tamano="sm"></app-icono>
+              <span>Ver Detalle</span>
             </button>
 
-            <span class="indicador-posicion-ticket" title="Posición en cola activa de hoy">
-              Ticket {{ indiceActual() + 1 }} de {{ totalTickets() }}
-            </span>
+            <div class="navegador-tickets-minimalista" role="group" aria-label="Navegación de tickets en cola">
+              <button 
+                type="button" 
+                class="btn-nav-ticket" 
+                (click)="irAnterior()" 
+                [disabled]="!tieneAnterior()"
+                title="Ver ticket anterior de mayor prioridad"
+                aria-label="Ticket anterior">
+                <app-icono nombre="chevron_left" tamano="md"></app-icono>
+              </button>
 
-            <button 
-              type="button" 
-              class="btn-nav-ticket" 
-              (click)="irSiguiente()" 
-              [disabled]="!tieneSiguiente()"
-              title="Avanzar al siguiente ticket prioritario en cola"
-              aria-label="Siguiente ticket">
-              <app-icono nombre="chevron_right" tamano="xs"></app-icono>
-            </button>
+              <span class="indicador-posicion-ticket" title="Posición en cola activa de hoy">
+                {{ indiceActual() + 1 }} de {{ totalTickets() }}
+              </span>
+
+              <button 
+                type="button" 
+                class="btn-nav-ticket" 
+                (click)="irSiguiente()" 
+                [disabled]="!tieneSiguiente()"
+                title="Avanzar al siguiente ticket prioritario en cola"
+                aria-label="Siguiente ticket">
+                <app-icono nombre="chevron_right" tamano="md"></app-icono>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -162,7 +173,7 @@
               (click)="onAtender()"
               title="Tomar el ticket y pasar su estado a En Proceso para coordinar atención">
               <app-icono nombre="play_arrow" tamano="xs"></app-icono>
-              <span>Tomar e Iniciar Atención</span>
+              <span>Iniciar Atención</span>
             </button>
           } @else {
             <!-- Si ya está en proceso: Botones de pausa, escalamiento y resolución -->

@@ -36,6 +36,11 @@ export abstract class PortalSolicitudesApi {
   abstract reabrir(id: number, p: ReabrirPayload): Observable<void>;
 
   /**
+   * El usuario cancela la solicitud porque el problema se solucionó solo o ya no requiere soporte.
+   */
+  abstract cancelar(id: number): Observable<void>;
+
+  /**
    * El usuario califica el servicio de atención recibido para una solicitud cerrada.
    */
   abstract calificar(id: number, p: CalificarPayload): Observable<CalificacionAtencion>;

@@ -1,0 +1,115 @@
+@use 'estilos/mixins/responsive' as r;
+
+/* ==========================================================================
+   TARJETA DERECHA: CRONÓMETRO REGRESIVO ÚNICO
+   ========================================================================== */
+.tarjeta-reloj--cronometro {
+  background: linear-gradient(180deg, var(--color-surface-card) 0%, var(--color-surface-sunken) 100%);
+
+  &.tarjeta--alerta {
+    border-color: #FCD34D;
+    background: linear-gradient(180deg, #FFFDF5 0%, #FEF9C3 100%);
+  }
+
+  &.tarjeta--vencido {
+    border-color: #FCA5A5;
+    background: linear-gradient(180deg, #FEF2F2 0%, #FEE2E2 100%);
+  }
+}
+
+.tarjeta-cronometro {
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--espacio-xs);
+
+    .cronometro-header-izq {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-text-secondary);
+
+      app-icono {
+        color: var(--color-primary-base);
+      }
+    }
+
+    .badge-pausa {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FCD34D;
+    }
+  }
+
+  &__display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--espacio-sm) 0;
+    text-align: center;
+
+    .reloj-digitos {
+      font-family: var(--font-family-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 3.2rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--color-secondary-base);
+      letter-spacing: -0.03em;
+      transition: color var(--transition-fast);
+
+      @include r.hasta(sm) {
+        font-size: 2.5rem;
+      }
+
+      &--alerta { color: #B45309; }
+      &--vencido { color: #DC2626; animation: flashVencido 1.5s infinite ease-in-out; }
+    }
+
+    .reloj-subtexto {
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: rgb(255 255 255 / 75%);
+    border-radius: var(--radius-md);
+    border: 1px dashed var(--color-border-subtle);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-align: center;
+
+    app-icono {
+      color: var(--color-secondary-base);
+    }
+  }
+}
+
+@keyframes flashVencido {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}

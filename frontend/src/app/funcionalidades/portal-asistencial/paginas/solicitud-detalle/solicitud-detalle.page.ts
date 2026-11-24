@@ -70,6 +70,42 @@ export class SolicitudDetallePage implements OnInit {
     });
   }
 
+  readonly cancelando = signal(false);
+
+  confirmarCancelacion(): void {
+    const s = this.solicitud();
+    if (!s || this.cancelando()) return;
+
+    const seguro = confirm(
+      '¿Desea cancelar esta solicitud?\n\nElija Aceptar si el inconveniente ya se solucionó por sí solo o ya no requiere atención técnica.'
+    );
+    if (!seguro) return;
+
+    this.cancelando.set(true);
+    this.solicitudesApi.cancelar(s.id).subscribe({
+      next: () => {
+        this.cancelando.set(false);
+        this.solicitud.set({
+          ...s,
+          etapa: 'CERRADO',
+          hitos: [
+            ...s.hitos,
+            {
+              id: s.hitos.length + 1,
+              etapa: 'CERRADO',
+              mensaje: 'El usuario canceló la solicitud porque el servicio se restableció automáticamente.',
+              fechaIso: new Date().toISOString(),
+            },
+          ],
+        });
+      },
+      error: () => {
+        this.cancelando.set(false);
+        alert('No se pudo cancelar la solicitud en este momento.');
+      },
+    });
+  }
+
   onSolucionConfirmada(): void {
     const s = this.solicitud();
     if (s) {

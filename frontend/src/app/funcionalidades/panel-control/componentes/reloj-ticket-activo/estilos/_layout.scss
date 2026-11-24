@@ -1,0 +1,41 @@
+@use 'estilos/mixins/responsive' as r;
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.reloj-modulo {
+  width: 100%;
+}
+
+/* ==========================================================================
+   GRID DE 2 TARJETAS GEMELAS EN SALA DE CONTROL
+   ========================================================================== */
+.tarjetas-reloj-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-md);
+  align-items: stretch;
+
+  @include r.hasta(md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tarjeta-reloj {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--espacio-lg);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--espacio-md);
+  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+
+  &:hover {
+    box-shadow: var(--shadow-md);
+  }
+}
