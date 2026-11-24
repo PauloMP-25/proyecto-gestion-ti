@@ -27,6 +27,7 @@ export const API_ENDPOINTS = {
     configuracion: `${environment.apiUrl}/sla/configuracion`,
   },
   admin: {
+    cambios: `${environment.apiUrl}/rfc`,
     areas: `${environment.apiUrl}/admin/areas`,
     personal: `${environment.apiUrl}/admin/personal`,
     equipos: `${environment.apiUrl}/admin/equipos`,
