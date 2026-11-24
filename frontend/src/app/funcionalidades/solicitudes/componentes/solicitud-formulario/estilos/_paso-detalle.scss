@@ -1,0 +1,92 @@
+@use 'estilos/mixins/responsive' as r;
+
+.campo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+  min-inline-size: 0;
+}
+
+.campo-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+}
+
+.label-campo {
+  font-size: var(--font-size-sm); /* 14px legible */
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-main);
+}
+
+.contador-caracteres {
+  font-size: var(--font-size-xs); /* 12.5px */
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.input-texto,
+.input-textarea {
+  inline-size: 100%;
+  min-height: 44px;
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: #FFFFFF;
+  color: var(--color-text-main);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base); /* 16px para maxima comodidad de lectura */
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+
+  &::placeholder {
+    color: var(--color-text-muted);
+    opacity: 0.8;
+    font-size: var(--font-size-sm);
+  }
+
+  &:focus-visible {
+    outline: 3px solid #701C1C;
+    outline-offset: 1px;
+    border-color: #701C1C;
+  }
+}
+
+.input-textarea {
+  resize: vertical;
+  min-block-size: 110px;
+  line-height: 1.5;
+}
+
+.input--error {
+  border-color: var(--color-p1-text);
+}
+
+.mensaje-error {
+  font-size: var(--font-size-xs);
+  color: var(--color-p1-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.texto-ayuda {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.opcional-tag {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+}
+
+.asterisco {
+  color: var(--color-p1-text);
+}
+
+.seccion-objetivo-falla {
+  margin-bottom: var(--espacio-3);
+  padding: var(--espacio-3);
+  background-color: #F8FAFC;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+}

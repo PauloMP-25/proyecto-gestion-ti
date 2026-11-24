@@ -1,0 +1,118 @@
+@use 'estilos/mixins/responsive' as r;
+
+.pildoras-urgencia {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espacio-3);
+
+  @include r.desde(sm) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @include r.desde(lg) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.btn-urgencia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-1);
+  min-height: 84px;
+  padding: var(--espacio-3);
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background-color: #FFFFFF;
+  cursor: pointer;
+  transition: transform var(--transition-fast),
+              border-color var(--transition-fast),
+              box-shadow var(--transition-fast),
+              background-color var(--transition-fast);
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+
+  strong {
+    font-size: var(--font-size-base); /* 16px legible */
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-main);
+  }
+
+  span:not(.punto-urgencia) {
+    font-size: var(--font-size-xs); /* 13px */
+    color: var(--color-text-secondary);
+    line-height: 1.35;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 3px solid #701C1C;
+    outline-offset: 2px;
+  }
+
+  /* 4 Niveles de Urgencia Asistencial */
+  &--critico.btn-urgencia--activo {
+    border-color: #DC2626;
+    background-color: #FEF2F2;
+    box-shadow: 0 0 0 1.5px #DC2626;
+    strong { color: #991B1B; }
+  }
+
+  &--alta.btn-urgencia--activo {
+    border-color: #EA580C;
+    background-color: #FFF7ED;
+    box-shadow: 0 0 0 1.5px #EA580C;
+    strong { color: #9A3412; }
+  }
+
+  &--media.btn-urgencia--activo {
+    border-color: #D97706;
+    background-color: #FEFCE8;
+    box-shadow: 0 0 0 1.5px #D97706;
+    strong { color: #854D0E; }
+  }
+
+  &--baja.btn-urgencia--activo {
+    border-color: #2563EB;
+    background-color: #EFF6FF;
+    box-shadow: 0 0 0 1.5px #2563EB;
+    strong { color: #1E40AF; }
+  }
+}
+
+.punto-urgencia {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-bottom: 2px;
+
+  &--critico { background-color: #DC2626; }
+  &--alta    { background-color: #EA580C; }
+  &--media   { background-color: #D97706; }
+  &--baja    { background-color: #2563EB; }
+}
+
+.input-con-icono {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  &__icono {
+    position: absolute;
+    left: var(--espacio-3);
+    color: var(--color-text-secondary);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+  }
+
+  .input-texto--con-icono {
+    padding-left: calc(var(--espacio-3) + 26px);
+    font-size: var(--font-size-base);
+  }
+}

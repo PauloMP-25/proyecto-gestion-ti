@@ -7,18 +7,18 @@
     </div>
   }
 
-  <!-- Modo Técnico: Registro para un tercero -->
+  <!-- Modo Técnico: Registro para un tercero (Teléfono o Presencial) -->
   @if (esTecnico()) {
     <section class="seccion-form seccion-form--tecnica" aria-labelledby="label-tecnico">
       <div class="banner-modo-tecnico">
         <app-icono nombre="support_agent" tamano="sm"></app-icono>
-        <span id="label-tecnico">Modo Mesa de Ayuda: Registro de ticket para un tercero (atención telefónica o presencial)</span>
+        <span id="label-tecnico">Mesa de Ayuda: Registro de ticket para un solicitante presencial o telefónico</span>
       </div>
 
       <div class="grid-tecnico">
         <div class="campo-grupo">
           <label for="campo-solicitante-nombre" class="label-campo">
-            Nombre del solicitante asistencial <span class="asterisco">*</span>
+            Nombre del solicitante <span class="asterisco">*</span>
           </label>
           <input
             id="campo-solicitante-nombre"
@@ -48,7 +48,7 @@
 
         <div class="campo-grupo">
           <label for="campo-equipo-inventario" class="label-campo">
-            Equipo o activo reportado (código patrimonial o hostname)
+            Activo / Equipo reportado
           </label>
           <input
             id="campo-equipo-inventario"
@@ -62,226 +62,406 @@
     </section>
   }
 
-  <!-- Modo Asistencial: Selección rápida guiada de síntomas -->
-  @if (esUsuarioFinal()) {
-    <section class="seccion-form seccion-form--guiada" aria-labelledby="label-sintomas">
-      <span class="label-seccion" id="label-sintomas">
-        ¿Qué problema presenta? (Selección rápida asistencial)
+  <!-- Barra de Ubicación Asistencial Autodetectada (Gestalt: Proximidad) -->
+  <div class="barra-ubicacion" role="status">
+    <div class="barra-ubicacion__info">
+      <span class="barra-ubicacion__icono" aria-hidden="true">
+        <app-icono nombre="location_on" tamano="xs"></app-icono>
       </span>
-      <p class="bajada-sintomas">
-        Elija el síntoma más cercano a su necesidad para autocompletar la información técnica de su estación.
-      </p>
-
-      <div class="grid-sintomas" role="radiogroup" aria-labelledby="label-sintomas">
-        @for (s of sintomasAsistenciales; track s.id) {
-          <button
-            type="button"
-            class="card-sintoma"
-            [class.card-sintoma--activo]="sintomaSeleccionadoId() === s.id"
-            [attr.aria-pressed]="sintomaSeleccionadoId() === s.id"
-            (click)="seleccionarSintoma(s)"
-          >
-            <span class="card-sintoma__icono" aria-hidden="true">
-              <app-icono [nombre]="s.icono" tamano="md"></app-icono>
-            </span>
-            <span class="card-sintoma__textos">
-              <strong>{{ s.titulo }}</strong>
-              <span>{{ s.subtitulo }}</span>
-            </span>
-          </button>
-        }
-      </div>
-    </section>
-  }
-
-  <!-- 1. Tipo de ticket -->
-  <section class="seccion-form" aria-label="Tipo de ticket">
-    <span class="label-seccion" id="label-tipo">¿Qué tipo de atención requiere?</span>
-    <div class="selector-tipo" role="group" aria-labelledby="label-tipo">
-      <button type="button" class="card-tipo" [class.card-tipo--activo]="tipo() === 'INCIDENTE'"
-        [attr.aria-pressed]="tipo() === 'INCIDENTE'" (click)="seleccionarTipo('INCIDENTE')">
-        <app-icono nombre="report_problem" tamano="md"></app-icono>
-        <span class="card-tipo__textos">
-          <strong>Incidente</strong>
-          <span>Algo falló o dejó de funcionar (sistema, equipo, conexión).</span>
-        </span>
-      </button>
-      <button type="button" class="card-tipo" [class.card-tipo--activo]="tipo() === 'SOLICITUD'"
-        [attr.aria-pressed]="tipo() === 'SOLICITUD'" (click)="seleccionarTipo('SOLICITUD')">
-        <app-icono nombre="assignment" tamano="md"></app-icono>
-        <span class="card-tipo__textos">
-          <strong>Solicitud</strong>
-          <span>Requerimiento programado (acceso, insumos o configuración).</span>
-        </span>
-      </button>
+      <span class="barra-ubicacion__texto">
+        Área de atención: <strong>{{ nombreAreaSeleccionada() }}</strong>
+      </span>
     </div>
-  </section>
+    <button
+      type="button"
+      class="btn-enlace-area"
+      (click)="alternarCambiarArea()"
+      [attr.aria-expanded]="cambiarAreaManual()"
+    >
+      {{ cambiarAreaManual() ? 'Mantener área actual' : '¿Reporta desde otra área?' }}
+    </button>
+  </div>
 
-  <!-- 2. Contexto del equipo detectado -->
-  <section class="seccion-form" aria-label="Equipo detectado">
-    @if (contexto(); as ctx) {
-      <app-contexto-equipo [contexto]="ctx"></app-contexto-equipo>
-    } @else {
-      <app-esqueleto alto="7rem" radio="var(--radius-lg)"></app-esqueleto>
-    }
-  </section>
-
-  <!-- 2.5 ¿Dónde está la falla? Selector de objetivo -->
-  <section class="seccion-form" aria-label="Objetivo de la falla">
-    <app-selector-objetivo-falla
-      [contexto]="contexto()"
-      [objetivo]="objetivo()"
-      [idImpresora]="idImpresora()"
-      (seleccionCambiada)="alCambiarObjetivo($event)"
-    ></app-selector-objetivo-falla>
-  </section>
-
-  <!-- Si no se detectó el equipo por IP, permitir seleccionar el área manualmente -->
-  @if (esNoDetectado()) {
-    <section class="seccion-form" aria-label="Área hospitalaria">
-      <div class="campo-grupo">
-        <label for="campo-area-manual" class="label-campo">
-          Área o servicio donde se encuentra el equipo <span class="asterisco">*</span>
-        </label>
-        <select
-          id="campo-area-manual"
-          formControlName="idAreaManual"
-          class="input-texto"
-          aria-describedby="ayuda-area-manual"
-        >
-          <option [ngValue]="null" disabled>Seleccione el área</option>
-          @for (a of areas(); track a.id) {
-            <option [ngValue]="a.id">{{ a.nombre }}</option>
-          }
-        </select>
-        <span class="texto-ayuda" id="ayuda-area-manual">
-          Al no reconocer la computadora por la red, indique en qué área hospitalaria se encuentra.
-        </span>
-      </div>
-    </section>
-  }
-
-  <!-- 3. Categoría -->
-  <section class="seccion-form">
-    <div class="campo-grupo">
-      <label for="campo-categoria" class="label-campo">Categoría de soporte</label>
-      <select id="campo-categoria" formControlName="idCategoria" class="input-texto">
-        <option [ngValue]="null">General / Sin categoría específica</option>
-        @for (cat of categorias(); track cat.id) {
-          <option [ngValue]="cat.id">{{ cat.nombre }}</option>
+  @if (cambiarAreaManual()) {
+    <div class="selector-area-desplegable animate-fade-in">
+      <label for="campo-area-manual" class="label-campo">
+        Seleccione el servicio o consultorio donde se encuentra el problema:
+      </label>
+      <select id="campo-area-manual" formControlName="idAreaManual" class="input-texto">
+        @for (a of areas(); track a.id) {
+          <option [ngValue]="a.id">{{ a.nombre }}</option>
         }
       </select>
     </div>
-  </section>
-
-  <!-- 4. Impacto y urgencia -->
-  <section class="seccion-form" aria-label="Impacto y urgencia">
-    <div class="grid-impacto-urgencia">
-      <div class="columna-evaluacion" role="group" aria-labelledby="label-impacto">
-        <span class="eval-titulo" id="label-impacto">Impacto: ¿a cuántos afecta?</span>
-        <div class="opciones-botones">
-          <button type="button" class="btn-opcion" [class.btn-opcion--activo]="impacto() === 'ALTO'" [attr.aria-pressed]="impacto() === 'ALTO'" (click)="seleccionarImpacto('ALTO')">
-            <strong>Alto</strong><span>Área crítica completa (Emergencia, UCI, Admisión)</span>
-          </button>
-          <button type="button" class="btn-opcion" [class.btn-opcion--activo]="impacto() === 'MEDIO'" [attr.aria-pressed]="impacto() === 'MEDIO'" (click)="seleccionarImpacto('MEDIO')">
-            <strong>Medio</strong><span>Afecta a todo un equipo o módulo</span>
-          </button>
-          <button type="button" class="btn-opcion" [class.btn-opcion--activo]="impacto() === 'BAJO'" [attr.aria-pressed]="impacto() === 'BAJO'" (click)="seleccionarImpacto('BAJO')">
-            <strong>Bajo</strong><span>Solo mi estación o usuario</span>
-          </button>
-        </div>
-      </div>
-      <div class="columna-evaluacion" role="group" aria-labelledby="label-urgencia">
-        <span class="eval-titulo" id="label-urgencia">Urgencia: ¿la atención está detenida?</span>
-        <div class="opciones-botones">
-          <button type="button" class="btn-opcion" [class.btn-opcion--activo]="urgencia() === 'ALTA'" [attr.aria-pressed]="urgencia() === 'ALTA'" (click)="seleccionarUrgencia('ALTA')">
-            <strong>Alta</strong><span>Atención paralizada, sin alternativa</span>
-          </button>
-          <button type="button" class="btn-opcion" [class.btn-opcion--activo]="urgencia() === 'MEDIA'" [attr.aria-pressed]="urgencia() === 'MEDIA'" (click)="seleccionarUrgencia('MEDIA')">
-            <strong>Media</strong><span>Operación degradada con alternativa</span>
-          </button>
-          <button type="button" class="btn-opcion" [class.btn-opcion--activo]="urgencia() === 'BAJA'" [attr.aria-pressed]="urgencia() === 'BAJA'" (click)="seleccionarUrgencia('BAJA')">
-            <strong>Baja</strong><span>Puede programarse sin detener la atención</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="caja-previa" aria-live="polite">
-      <app-prioridad-insignia [prioridad]="previa().prioridad"></app-prioridad-insignia>
-      <div class="caja-previa__tiempos">
-        <span>Tiempo de atención estimado: respuesta en <strong>{{ previa().textoRespuesta }}</strong> · resolución en <strong>{{ previa().textoResolucion }}</strong></span>
-        <span class="caja-previa__nota">El equipo de la Mesa de Ayuda confirmará la prioridad final.</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. Título y descripción -->
-  <section class="seccion-form" aria-label="Detalle del ticket">
-    <div class="campo-grupo">
-      <div class="campo-header">
-        <label for="campo-titulo" class="label-campo">Asunto o título <span class="asterisco">*</span></label>
-        <span class="contador-caracteres">{{ formulario.controls.titulo.value?.length || 0 }}/150</span>
-      </div>
-      <input id="campo-titulo" type="text" formControlName="titulo" class="input-texto" maxlength="150"
-        placeholder="Ej. Impresora atascada en ventanilla de Admisión"
-        [class.input--error]="formulario.controls.titulo.touched && formulario.controls.titulo.invalid"
-        [attr.aria-invalid]="formulario.controls.titulo.touched && formulario.controls.titulo.invalid"
-        aria-describedby="error-titulo" />
-      @if (formulario.controls.titulo.touched && formulario.controls.titulo.hasError('required')) {
-        <span class="mensaje-error" id="error-titulo">El asunto es obligatorio.</span>
-      }
-      @if (formulario.controls.titulo.touched && formulario.controls.titulo.hasError('maxlength')) {
-        <span class="mensaje-error" id="error-titulo">El asunto no puede superar los 150 caracteres.</span>
-      }
-    </div>
-
-    <div class="campo-grupo">
-      <div class="campo-header">
-        <label for="campo-descripcion" class="label-campo">Descripción detallada <span class="asterisco">*</span></label>
-        <span class="contador-caracteres">{{ formulario.controls.descripcion.value?.length || 0 }}/2000</span>
-      </div>
-      <textarea id="campo-descripcion" formControlName="descripcion" rows="4" class="input-texto input-textarea" maxlength="2000"
-        placeholder="Describa qué ocurre, desde cuándo y cualquier mensaje de error en pantalla..."
-        [class.input--error]="formulario.controls.descripcion.touched && formulario.controls.descripcion.invalid"
-        [attr.aria-invalid]="formulario.controls.descripcion.touched && formulario.controls.descripcion.invalid"
-        aria-describedby="error-descripcion"></textarea>
-      @if (formulario.controls.descripcion.touched && formulario.controls.descripcion.hasError('required')) {
-        <span class="mensaje-error" id="error-descripcion">La descripción es obligatoria.</span>
-      }
-      @if (formulario.controls.descripcion.touched && formulario.controls.descripcion.hasError('minlength')) {
-        <span class="mensaje-error" id="error-descripcion">Describa la falla con al menos 15 caracteres.</span>
-      }
-      @if (formulario.controls.descripcion.touched && formulario.controls.descripcion.hasError('maxlength')) {
-        <span class="mensaje-error" id="error-descripcion">La descripción no puede superar los 2000 caracteres.</span>
-      }
-    </div>
-
-    <div class="campo-grupo">
-      <label for="campo-anexo" class="label-campo">Anexo de contacto (opcional)</label>
-      <input id="campo-anexo" type="text" formControlName="anexoContacto" class="input-texto" maxlength="10"
-        placeholder="Ej. 105" aria-describedby="ayuda-anexo" />
-      <span class="texto-ayuda" id="ayuda-anexo">Puede corregir el anexo detectado si reporta desde otra estación.</span>
-    </div>
-  </section>
-
-  @if (horaBorrador(); as hora) {
-    <p class="borrador-aviso" role="status">
-      <app-icono nombre="save" tamano="xs"></app-icono>
-      Borrador guardado a las {{ hora }}
-    </p>
   }
 
-  <footer class="footer-acciones">
-    <button type="button" class="btn-cancelar" (click)="cancelar()" [disabled]="guardando()">Cancelar</button>
-    <button type="submit" class="btn-enviar" [disabled]="guardando()">
-      @if (guardando()) {
-        <app-icono nombre="sync" tamano="xs"></app-icono>
-        <span>Registrando...</span>
-      } @else {
-        <app-icono nombre="send" tamano="xs"></app-icono>
-        <span>{{ esUsuarioFinal() ? 'Enviar solicitud de soporte' : 'Registrar ticket para el solicitante' }}</span>
+  <!-- STEPPER DE 3 PASOS PARA EL PERSONAL ASISTENCIAL -->
+  @if (esUsuarioFinal()) {
+    <nav class="stepper-asistencial" aria-label="Progreso del registro">
+      <!-- Paso 1 -->
+      <button
+        type="button"
+        class="stepper-asistencial__paso"
+        [class.stepper-asistencial__paso--activo]="pasoActual() === 1"
+        [class.stepper-asistencial__paso--completado]="pasoActual() > 1"
+        (click)="irAlPaso(1)"
+        aria-current="step"
+      >
+        <span class="stepper-asistencial__circulo">
+          @if (pasoActual() > 1) {
+            <app-icono nombre="check" tamano="xs"></app-icono>
+          } @else {
+            1
+          }
+        </span>
+        <div class="stepper-asistencial__textos">
+          <span class="stepper-paso-num">Paso 1</span>
+          <span class="stepper-paso-titulo">¿Qué ocurrió?</span>
+        </div>
+      </button>
+
+      <div class="stepper-asistencial__linea" [class.stepper-asistencial__linea--completada]="pasoActual() > 1"></div>
+
+      <!-- Paso 2 -->
+      <button
+        type="button"
+        class="stepper-asistencial__paso"
+        [class.stepper-asistencial__paso--activo]="pasoActual() === 2"
+        [class.stepper-asistencial__paso--completado]="pasoActual() > 2"
+        (click)="irAlPaso(2)"
+      >
+        <span class="stepper-asistencial__circulo">
+          @if (pasoActual() > 2) {
+            <app-icono nombre="check" tamano="xs"></app-icono>
+          } @else {
+            2
+          }
+        </span>
+        <div class="stepper-asistencial__textos">
+          <span class="stepper-paso-num">Paso 2</span>
+          <span class="stepper-paso-titulo">Urgencia y Contacto</span>
+        </div>
+      </button>
+
+      <div class="stepper-asistencial__linea" [class.stepper-asistencial__linea--completada]="pasoActual() > 2"></div>
+
+      <!-- Paso 3 -->
+      <button
+        type="button"
+        class="stepper-asistencial__paso"
+        [class.stepper-asistencial__paso--activo]="pasoActual() === 3"
+        (click)="irAlPaso(3)"
+      >
+        <span class="stepper-asistencial__circulo">3</span>
+        <div class="stepper-asistencial__textos">
+          <span class="stepper-paso-num">Paso 3</span>
+          <span class="stepper-paso-titulo">Detalle del Ticket</span>
+        </div>
+      </button>
+    </nav>
+  }
+
+  <!-- ========================================================================= -->
+  <!-- PASO 1: SELECCIONAR CATEGORÍA / FALLO ASISTENCIAL (Backend Real)          -->
+  <!-- ========================================================================= -->
+  @if (!esUsuarioFinal() || pasoActual() === 1) {
+    <section class="tarjeta-bloque" aria-labelledby="label-paso1">
+      <div class="tarjeta-bloque__header">
+        <span class="label-seccion" id="label-paso1">1. ¿Qué problema o sistema presenta inconvenientes?</span>
+        <span class="tarjeta-bloque__subtexto">Haga clic sobre una de las tarjetas para seleccionarla y autocompletar su solicitud:</span>
+      </div>
+
+      <div class="grid-categorias-asistenciales" role="radiogroup" aria-labelledby="label-paso1">
+        @for (c of categoriasVista(); track c.id) {
+          <button
+            type="button"
+            class="card-categoria-item"
+            [class.card-categoria-item--activa]="categoriaSeleccionadaId() === c.id"
+            [attr.aria-pressed]="categoriaSeleccionadaId() === c.id"
+            (click)="seleccionarCategoriaId(c.id)"
+          >
+            <div class="card-categoria-item__icono" aria-hidden="true">
+              <app-icono [nombre]="c.icono" tamano="md"></app-icono>
+            </div>
+            <div class="card-categoria-item__textos">
+              <strong>{{ c.nombre }}</strong>
+              <span>{{ c.subtitulo }}</span>
+            </div>
+          </button>
+        }
+      </div>
+
+      @if (esUsuarioFinal()) {
+        <div class="footer-acciones">
+          <div class="footer-acciones__izq">
+            <button type="button" class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+          </div>
+          <div class="footer-acciones__der">
+            <button type="button" class="btn-siguiente" (click)="siguientePaso()">
+              <span>Continuar al Paso 2</span>
+              <app-icono nombre="arrow_forward" tamano="xs"></app-icono>
+            </button>
+          </div>
+        </div>
       }
-    </button>
-  </footer>
+    </section>
+  }
+
+  <!-- ========================================================================= -->
+  <!-- PASO 2: NIVEL DE URGENCIA (4 NIVELES) Y NÚMERO DE CONTACTO               -->
+  <!-- ========================================================================= -->
+  @if (!esUsuarioFinal() || pasoActual() === 2) {
+    <section class="tarjeta-bloque" aria-labelledby="label-paso2">
+      <div class="tarjeta-bloque__header">
+        <span class="label-seccion" id="label-paso2">2. Urgencia de la atención y datos de contacto</span>
+        <span class="tarjeta-bloque__subtexto">Indique el nivel de urgencia para priorizar su atención y su número telefónico:</span>
+      </div>
+
+      <!-- 4 Niveles de Urgencia Asistencial para el Personal de Salud -->
+      @if (esUsuarioFinal()) {
+        <div class="campo-grupo">
+          <label class="label-campo">¿Qué tan urgente es la atención en su servicio?</label>
+          <div class="pildoras-urgencia" role="group" aria-label="Nivel de urgencia asistencial">
+            <!-- 1. Crítica -->
+            <button
+              type="button"
+              class="btn-urgencia btn-urgencia--critico"
+              [class.btn-urgencia--activo]="nivelUrgenciaActual() === 'CRITICA'"
+              (click)="seleccionarNivelUrgenciaAsistencial('CRITICA')"
+            >
+              <span class="punto-urgencia punto-urgencia--critico"></span>
+              <strong>Crítica / Inmediata</strong>
+              <span>Atención médica detenida por completo</span>
+            </button>
+
+            <!-- 2. Alta -->
+            <button
+              type="button"
+              class="btn-urgencia btn-urgencia--alta"
+              [class.btn-urgencia--activo]="nivelUrgenciaActual() === 'ALTA'"
+              (click)="seleccionarNivelUrgenciaAsistencial('ALTA')"
+            >
+              <span class="punto-urgencia punto-urgencia--alta"></span>
+              <strong>Alta / Urgente</strong>
+              <span>Atención demorada con alto flujo de pacientes</span>
+            </button>
+
+            <!-- 3. Media -->
+            <button
+              type="button"
+              class="btn-urgencia btn-urgencia--media"
+              [class.btn-urgencia--activo]="nivelUrgenciaActual() === 'MEDIA'"
+              (click)="seleccionarNivelUrgenciaAsistencial('MEDIA')"
+            >
+              <span class="punto-urgencia punto-urgencia--media"></span>
+              <strong>Media / Moderada</strong>
+              <span>Servicio ralentizado con alternativa operativa</span>
+            </button>
+
+            <!-- 4. Baja -->
+            <button
+              type="button"
+              class="btn-urgencia btn-urgencia--baja"
+              [class.btn-urgencia--activo]="nivelUrgenciaActual() === 'BAJA'"
+              (click)="seleccionarNivelUrgenciaAsistencial('BAJA')"
+            >
+              <span class="punto-urgencia punto-urgencia--baja"></span>
+              <strong>Baja / Programable</strong>
+              <span>Consulta o solicitud que no interrumpe la atención</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- Número de Contacto / Celular -->
+      <div class="campo-grupo">
+        <label for="campo-celular" class="label-campo">
+          Celular / Teléfono de contacto <span class="opcional-tag">(opcional)</span>
+        </label>
+        <div class="input-con-icono">
+          <span class="input-con-icono__icono" aria-hidden="true">
+            <app-icono nombre="phone_android" tamano="xs"></app-icono>
+          </span>
+          <input
+            id="campo-celular"
+            type="tel"
+            formControlName="anexoContacto"
+            class="input-texto input-texto--con-icono"
+            maxlength="15"
+            placeholder="Ej. 956 123 456 (número del médico o del servicio)"
+            aria-describedby="ayuda-celular"
+          />
+        </div>
+        <span class="texto-ayuda" id="ayuda-celular">
+          El personal de guardia se comunicará a este número para coordinar la visita y acudir a su consultorio o servicio asistencial.
+        </span>
+      </div>
+
+      <!-- Modo Técnico: Evaluación Técnica de Impacto y Urgencia -->
+      @if (esTecnico()) {
+        <div class="grid-impacto-urgencia">
+          <div class="columna-evaluacion" role="group" aria-labelledby="label-impacto">
+            <span class="eval-titulo" id="label-impacto">Impacto técnico</span>
+            <div class="opciones-botones">
+              <button type="button" class="btn-opcion" [class.btn-opcion--activo]="impacto() === 'ALTO'" (click)="seleccionarImpacto('ALTO')">
+                <strong>Alto</strong><span>Área crítica</span>
+              </button>
+              <button type="button" class="btn-opcion" [class.btn-opcion--activo]="impacto() === 'MEDIO'" (click)="seleccionarImpacto('MEDIO')">
+                <strong>Medio</strong><span>Equipo completo</span>
+              </button>
+              <button type="button" class="btn-opcion" [class.btn-opcion--activo]="impacto() === 'BAJO'" (click)="seleccionarImpacto('BAJO')">
+                <strong>Bajo</strong><span>Individual</span>
+              </button>
+            </div>
+          </div>
+          <div class="columna-evaluacion" role="group" aria-labelledby="label-urgencia">
+            <span class="eval-titulo" id="label-urgencia">Urgencia técnica</span>
+            <div class="opciones-botones">
+              <button type="button" class="btn-opcion" [class.btn-opcion--activo]="urgencia() === 'ALTA'" (click)="seleccionarUrgencia('ALTA')">
+                <strong>Alta</strong><span>Paralizada</span>
+              </button>
+              <button type="button" class="btn-opcion" [class.btn-opcion--activo]="urgencia() === 'MEDIA'" (click)="seleccionarUrgencia('MEDIA')">
+                <strong>Media</strong><span>Degradada</span>
+              </button>
+              <button type="button" class="btn-opcion" [class.btn-opcion--activo]="urgencia() === 'BAJA'" (click)="seleccionarUrgencia('BAJA')">
+                <strong>Baja</strong><span>Programable</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="caja-previa" aria-live="polite">
+          <app-prioridad-insignia [prioridad]="previa().prioridad"></app-prioridad-insignia>
+          <div class="caja-previa__tiempos">
+            <span>Tiempo de atención estimado: respuesta en <strong>{{ previa().textoRespuesta }}</strong> · resolución en <strong>{{ previa().textoResolucion }}</strong></span>
+            <span class="caja-previa__nota">Prioridad calculada para el turno técnico.</span>
+          </div>
+        </div>
+      }
+
+      @if (esUsuarioFinal()) {
+        <div class="footer-acciones">
+          <div class="footer-acciones__izq">
+            <button type="button" class="btn-atras" (click)="anteriorPaso()">
+              <app-icono nombre="arrow_back" tamano="xs"></app-icono>
+              <span>Atrás</span>
+            </button>
+          </div>
+          <div class="footer-acciones__der">
+            <button type="button" class="btn-siguiente" (click)="siguientePaso()">
+              <span>Continuar al Paso 3</span>
+              <app-icono nombre="arrow_forward" tamano="xs"></app-icono>
+            </button>
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ========================================================================= -->
+  <!-- PASO 3: DETALLE DEL PROBLEMA (TÍTULO Y DESCRIPCIÓN)                      -->
+  <!-- ========================================================================= -->
+  @if (!esUsuarioFinal() || pasoActual() === 3) {
+    <section class="tarjeta-bloque" aria-labelledby="label-paso3">
+      <div class="tarjeta-bloque__header">
+        <span class="label-seccion" id="label-paso3">3. Detalle del problema y envío</span>
+        <span class="tarjeta-bloque__subtexto">Describa brevemente lo ocurrido para que el soporte acuda preparado:</span>
+      </div>
+
+      <!-- Selector de objetivo de falla: Solo si reporta impresora o si es técnico -->
+      @if (esTecnico() || (formulario.controls.idCategoria.value && categoriasVista()[formulario.controls.idCategoria.value! - 1]?.nombre?.toLowerCase()?.includes('impresora'))) {
+        <div class="seccion-objetivo-falla">
+          <app-selector-objetivo-falla
+            [contexto]="contexto()"
+            [objetivo]="objetivo()"
+            [idImpresora]="idImpresora()"
+            (seleccionCambiada)="alCambiarObjetivo($event)"
+          ></app-selector-objetivo-falla>
+        </div>
+      }
+
+      <!-- Asunto -->
+      <div class="campo-grupo">
+        <div class="campo-header">
+          <label for="campo-titulo" class="label-campo">
+            Asunto o título breve <span class="asterisco">*</span>
+          </label>
+          <span class="contador-caracteres">{{ formulario.controls.titulo.value?.length || 0 }}/150</span>
+        </div>
+        <input
+          id="campo-titulo"
+          type="text"
+          formControlName="titulo"
+          class="input-texto"
+          maxlength="150"
+          placeholder="Ej. Falla en Sistema Galenos / Impresora no imprime recetas"
+          [class.input--error]="formulario.controls.titulo.touched && formulario.controls.titulo.invalid"
+          aria-describedby="error-titulo"
+        />
+        @if (formulario.controls.titulo.touched && formulario.controls.titulo.hasError('required')) {
+          <span class="mensaje-error" id="error-titulo">El asunto es obligatorio.</span>
+        }
+      </div>
+
+      <!-- Descripción -->
+      <div class="campo-grupo">
+        <div class="campo-header">
+          <label for="campo-descripcion" class="label-campo">
+            Descripción detallada <span class="asterisco">*</span>
+          </label>
+          <span class="contador-caracteres">{{ formulario.controls.descripcion.value?.length || 0 }}/2000</span>
+        </div>
+        <textarea
+          id="campo-descripcion"
+          formControlName="descripcion"
+          rows="3"
+          class="input-texto input-textarea"
+          maxlength="2000"
+          placeholder="Describa brevemente qué mensaje aparece en pantalla, qué estaba realizando o desde cuándo ocurre..."
+          [class.input--error]="formulario.controls.descripcion.touched && formulario.controls.descripcion.invalid"
+          aria-describedby="error-descripcion"
+        ></textarea>
+        @if (formulario.controls.descripcion.touched && formulario.controls.descripcion.hasError('required')) {
+          <span class="mensaje-error" id="error-descripcion">La descripción es obligatoria.</span>
+        }
+        @if (formulario.controls.descripcion.touched && formulario.controls.descripcion.hasError('minlength')) {
+          <span class="mensaje-error" id="error-descripcion">Escriba al menos 15 caracteres para orientar al técnico.</span>
+        }
+      </div>
+
+      @if (horaBorrador(); as hora) {
+        <p class="borrador-aviso" role="status">
+          <app-icono nombre="save" tamano="xs"></app-icono>
+          Borrador automático guardado a las {{ hora }}
+        </p>
+      }
+
+      <!-- Acciones Finales -->
+      <footer class="footer-acciones">
+        <div class="footer-acciones__izq">
+          @if (esUsuarioFinal()) {
+            <button type="button" class="btn-atras" (click)="anteriorPaso()" [disabled]="guardando()">
+              <app-icono nombre="arrow_back" tamano="xs"></app-icono>
+              <span>Atrás</span>
+            </button>
+          }
+          <button type="button" class="btn-cancelar" (click)="cancelar()" [disabled]="guardando()">
+            Cancelar
+          </button>
+        </div>
+
+        <div class="footer-acciones__der">
+          <button type="submit" class="btn-enviar" [disabled]="guardando()">
+            @if (guardando()) {
+              <app-icono nombre="sync" tamano="xs"></app-icono>
+              <span>Registrando...</span>
+            } @else {
+              <app-icono nombre="send" tamano="xs"></app-icono>
+              <span>{{ esUsuarioFinal() ? 'Enviar solicitud de soporte' : 'Registrar ticket para el solicitante' }}</span>
+            }
+          </button>
+        </div>
+      </footer>
+    </section>
+  }
 </form>

@@ -1,0 +1,124 @@
+@use 'estilos/mixins/responsive' as r;
+
+.stepper-asistencial {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  margin-bottom: var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-5);
+  background-color: #FFFFFF;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+
+  &__paso {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-2);
+    background: none;
+    border: none;
+    padding: var(--espacio-1) var(--espacio-2);
+    cursor: pointer;
+    position: relative;
+    z-index: 2;
+    transition: all var(--transition-fast);
+    border-radius: var(--radius-sm);
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    &:focus-visible {
+      outline: 3px solid #701C1C;
+      outline-offset: 2px;
+    }
+  }
+
+  &__circulo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #F1F5F9;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    border: 2px solid #E2E8F0;
+    transition: all var(--transition-fast);
+  }
+
+  &__textos {
+    display: none;
+    flex-direction: column;
+    text-align: start;
+
+    @include r.desde(sm) {
+      display: flex;
+    }
+
+    .stepper-paso-num {
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-semibold);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--color-text-secondary);
+    }
+
+    .stepper-paso-titulo {
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-main);
+      line-height: 1.25;
+    }
+  }
+
+  /* Estado Activo */
+  &__paso--activo {
+    .stepper-asistencial__circulo {
+      background-color: #701C1C;
+      border-color: #701C1C;
+      color: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(112, 28, 28, 0.15);
+    }
+
+    .stepper-paso-num {
+      color: #701C1C;
+    }
+
+    .stepper-paso-titulo {
+      color: #701C1C;
+      font-weight: var(--font-weight-bold);
+    }
+  }
+
+  /* Estado Completado */
+  &__paso--completado {
+    .stepper-asistencial__circulo {
+      background-color: #1B5E20;
+      border-color: #1B5E20;
+      color: #FFFFFF;
+    }
+
+    .stepper-paso-titulo {
+      color: var(--color-text-main);
+    }
+  }
+
+  /* Línea conectora entre pasos */
+  &__linea {
+    flex: 1;
+    height: 2px;
+    background-color: #E2E8F0;
+    margin-inline: var(--espacio-3);
+    position: relative;
+    z-index: 1;
+
+    &--completada {
+      background-color: #1B5E20;
+    }
+  }
+}
