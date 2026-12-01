@@ -54,6 +54,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UserDetails userDetails =
                         userDetailsService.loadUserByUsername(username);
 
+                if (!userDetails.isEnabled()) {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json");
+                    response.setCharacterEncoding("UTF-8");
+                    response.getWriter().write("{\"mensaje\":\"La cuenta se encuentra inactiva. Contacte al área de TI.\",\"codigo\":\"USUARIO_INACTIVO\"}");
+                    return;
+                }
+
                 if (jwtService.isTokenValid(jwt, userDetails)) {
 
                     UsernamePasswordAuthenticationToken authentication =
@@ -81,6 +89,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             response.setContentType("application/json");
             response.setCharacterEncoding("UTF-8");
             response.getWriter().write("{\"mensaje\":\"La sesión ha expirado. Por favor, vuelva a iniciar sesión.\",\"codigo\":\"SESION_EXPIRADA\"}");
+            return;
+        } catch (org.springframework.security.core.userdetails.UsernameNotFoundException
+                 | org.springframework.security.authentication.DisabledException e) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json");
+            response.setCharacterEncoding("UTF-8");
+            response.getWriter().write("{\"mensaje\":\"La sesión no es válida o la cuenta fue desactivada.\",\"codigo\":\"NO_AUTENTICADO\"}");
             return;
         } catch (JwtException | IllegalArgumentException e) {
             // Si el token es inválido o malformado, continuar sin contexto

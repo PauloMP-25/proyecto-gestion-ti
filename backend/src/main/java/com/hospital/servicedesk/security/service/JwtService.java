@@ -63,11 +63,27 @@ public class JwtService {
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
+        Claims claims = extractAllClaims(token);
+        String tokenType = claims.get("token_type", String.class);
+        if ("refresh".equalsIgnoreCase(tokenType)) {
+            return false;
+        }
+        String username = claims.getSubject();
+        return username != null
+                && username.equals(userDetails.getUsername())
+                && !claims.getExpiration().before(new Date());
+    }
 
-        String username = extractUsername(token);
-
-        return username.equals(userDetails.getUsername())
-                && !isTokenExpired(token);
+    public boolean isRefreshTokenValid(String token, UserDetails userDetails) {
+        Claims claims = extractAllClaims(token);
+        String tokenType = claims.get("token_type", String.class);
+        if (!"refresh".equalsIgnoreCase(tokenType)) {
+            return false;
+        }
+        String username = claims.getSubject();
+        return username != null
+                && username.equals(userDetails.getUsername())
+                && !claims.getExpiration().before(new Date());
     }
 
     private boolean isTokenExpired(String token) {

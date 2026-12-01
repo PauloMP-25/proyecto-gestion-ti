@@ -150,7 +150,7 @@ public class AuthServiceImpl implements AuthService {
 
         UserDetails userDetails = userDetailsService.loadUserByUsername(usuario.getCorreo());
 
-        if (!jwtService.isTokenValid(tokenRefresh, userDetails)) {
+        if (!jwtService.isRefreshTokenValid(tokenRefresh, userDetails)) {
             throw new CredencialesInvalidasException("Refresh token inválido o expirado");
         }
 
