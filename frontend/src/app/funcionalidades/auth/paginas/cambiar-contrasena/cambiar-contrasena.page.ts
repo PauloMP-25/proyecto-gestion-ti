@@ -135,6 +135,11 @@ export class CambiarContrasenaPage {
             err?.error?.mensaje ||
             'No se pudo actualizar la contraseña. Verifique que la contraseña actual sea la correcta.';
           this.errorGeneral.set(msj);
+          setTimeout(() => {
+            const inputActual = document.getElementById('contrasenaActual') as HTMLInputElement | null;
+            inputActual?.focus();
+            inputActual?.select();
+          }, 0);
         },
       });
   }

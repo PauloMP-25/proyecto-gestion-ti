@@ -118,8 +118,8 @@ export class PersonalStore {
     );
   }
 
-  restablecerContrasena(id: number): Observable<ContrasenaTemporalInfo> {
-    return this.api.restablecerContrasena(id).pipe(
+  restablecerContrasena(id: number, nuevaContrasena?: string): Observable<ContrasenaTemporalInfo> {
+    return this.api.restablecerContrasena(id, nuevaContrasena).pipe(
       tap({
         next: (info) => {
           this.notificacion.exito(`Contraseña restablecida para ${info.nombreCompleto}.`);

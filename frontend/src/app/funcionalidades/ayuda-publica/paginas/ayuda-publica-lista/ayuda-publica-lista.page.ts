@@ -39,6 +39,17 @@ export class AyudaPublicaListaPage implements OnInit {
   readonly cargando = signal(true);
   readonly error = signal(false);
   readonly categoriaActiva = signal<number | null>(null);
+  readonly paginaActual = signal(0);
+  readonly tamanoPagina = 9;
+
+  readonly totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(this.guias().length / this.tamanoPagina))
+  );
+
+  readonly guiasPaginadas = computed(() => {
+    const inicio = this.paginaActual() * this.tamanoPagina;
+    return this.guias().slice(inicio, inicio + this.tamanoPagina);
+  });
 
   readonly usuarioActual = this.authService.usuarioActual;
   readonly rutaPanel = computed(() => {
@@ -81,6 +92,7 @@ export class AyudaPublicaListaPage implements OnInit {
     this.ayudaApi.listar({ texto: texto || undefined, categoriaId }).subscribe({
       next: (lista) => {
         this.guias.set(lista);
+        this.paginaActual.set(0);
         this.cargando.set(false);
       },
       error: () => {
@@ -88,6 +100,11 @@ export class AyudaPublicaListaPage implements OnInit {
         this.cargando.set(false);
       },
     });
+  }
+
+  irAPagina(pagina: number): void {
+    const max = this.totalPaginas() - 1;
+    this.paginaActual.set(Math.min(Math.max(0, pagina), max));
   }
 
   seleccionarCategoria(id: number | null): void {

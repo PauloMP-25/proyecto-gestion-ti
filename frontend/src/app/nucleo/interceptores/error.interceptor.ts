@@ -48,8 +48,13 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => err);
       }
 
-      // Las vistas de detalle ya renderizan su propia pantalla de recurso no encontrado en GET 404
-      if (!(req.method === 'GET' && err.status === 404)) {
+      // Las vistas de detalle ya renderizan su propia pantalla en GET 404,
+      // y las vistas de autenticación/cambio de clave muestran su error inline
+      const esFormularioAuth =
+        req.url.includes('/auth/login') ||
+        req.url.includes('/auth/cambiar-contrasena') ||
+        req.url.includes('/cuenta/contrasena');
+      if (!(req.method === 'GET' && err.status === 404) && !esFormularioAuth) {
         notificacion.mostrarError(err);
       }
       return throwError(() => err);

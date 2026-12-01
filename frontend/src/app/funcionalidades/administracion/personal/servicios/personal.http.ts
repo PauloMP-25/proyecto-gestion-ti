@@ -101,11 +101,12 @@ export class PersonalHttp extends PersonalApi {
       .pipe(map(aPersonalItem));
   }
 
-  restablecerContrasena(id: number): Observable<ContrasenaTemporalInfo> {
+  restablecerContrasena(id: number, nuevaContrasena?: string): Observable<ContrasenaTemporalInfo> {
+    const body = nuevaContrasena?.trim() ? { nuevaContrasena: nuevaContrasena.trim() } : {};
     return this.http
       .post<RestablecerContrasenaRespuestaDto>(
         `${API_ENDPOINTS.admin.personal}/${id}/restablecer-contrasena`,
-        {}
+        body
       )
       .pipe(map(aContrasenaTemporalInfo));
   }

@@ -76,17 +76,79 @@
   ></app-dialogo-confirmacion>
 }
 
-<!-- CONFIRMACIÓN DE RESTABLECER CONTRASEÑA -->
+<!-- CONFIRMACIÓN DE RESTABLECER CONTRASEÑA (TEMPORAL O MANUAL) -->
 @if (itemParaRestablecer(); as item) {
-  <app-dialogo-confirmacion
-    titulo="¿Restablecer contraseña de acceso?"
-    [mensaje]="
-      'Se generará una nueva contraseña temporal para ' +
-      item.nombreVisible +
-      '. Se le exigirá cambiarla en su siguiente ingreso.'
-    "
-    textoConfirmar="Generar contraseña"
-    (confirmar)="ejecutarRestablecerContrasena()"
+  <app-dialogo-formulario
+    titulo="Restablecer contraseña de acceso"
+    [subtitulo]="'Defina cómo asignar la nueva contraseña para ' + item.nombreVisible + '. Se exigirá cambiarla en su siguiente ingreso.'"
     (cancelar)="itemParaRestablecer.set(null)"
-  ></app-dialogo-confirmacion>
+  >
+    <div cuerpo style="display: flex; flex-direction: column; gap: 1rem;">
+      <label style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer;">
+        <input
+          type="radio"
+          name="modoRestablecer"
+          [checked]="modoRestablecer() === 'AUTO'"
+          (change)="modoRestablecer.set('AUTO')"
+        />
+        <span>
+          <strong>Generar contraseña temporal automáticamente</strong><br />
+          <small>El sistema creará una clave segura aleatoria lista para copiar.</small>
+        </span>
+      </label>
+
+      <label style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer;">
+        <input
+          type="radio"
+          name="modoRestablecer"
+          [checked]="modoRestablecer() === 'MANUAL'"
+          (change)="modoRestablecer.set('MANUAL')"
+        />
+        <span>
+          <strong>Escribir contraseña manualmente</strong><br />
+          <small>Debe tener mínimo 8 caracteres, al menos una mayúscula, una minúscula y un número.</small>
+        </span>
+      </label>
+
+      @if (modoRestablecer() === 'MANUAL') {
+        <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+          <label for="claveManualAdmin" style="font-weight: 600; font-size: 0.875rem;">
+            Nueva contraseña *
+          </label>
+          <input
+            id="claveManualAdmin"
+            type="text"
+            autocomplete="new-password"
+            placeholder="Ej: Hospital2026"
+            [value]="claveManualRestablecer()"
+            (input)="claveManualRestablecer.set($any($event.target).value)"
+            style="min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--color-border-strong, #cbd5e1); border-radius: 6px;"
+          />
+          @if (claveManualRestablecer() && !claveManualValida()) {
+            <small style="color: var(--color-error-text, #b91c1c);">
+              Debe incluir mínimo 8 caracteres, una mayúscula, una minúscula y un número.
+            </small>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="dialogo-acciones" acciones style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+      <button
+        type="button"
+        class="btn btn--secundario"
+        (click)="itemParaRestablecer.set(null)"
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="btn btn--primario"
+        [disabled]="modoRestablecer() === 'MANUAL' && !claveManualValida()"
+        (click)="ejecutarRestablecerContrasena()"
+      >
+        {{ modoRestablecer() === 'MANUAL' ? 'Asignar contraseña' : 'Generar contraseña' }}
+      </button>
+    </div>
+  </app-dialogo-formulario>
 }

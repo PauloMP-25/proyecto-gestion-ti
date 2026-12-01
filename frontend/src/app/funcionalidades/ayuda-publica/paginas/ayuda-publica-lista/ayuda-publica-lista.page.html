@@ -129,7 +129,7 @@
         </div>
       } @else {
         <div class="guias-grid">
-          @for (guia of guias(); track guia.id) {
+          @for (guia of guiasPaginadas(); track guia.id) {
             <article class="guia-card">
               <div class="guia-card__superior">
                 <span class="guia-card__categoria">{{ guia.categoriaNombre }}</span>
@@ -166,6 +166,30 @@
             </article>
           }
         </div>
+
+        @if (totalPaginas() > 1) {
+          <nav class="paginacion-ayuda" aria-label="Paginación de guías">
+            <button
+              type="button"
+              class="btn-secundario"
+              [disabled]="paginaActual() === 0"
+              (click)="irAPagina(paginaActual() - 1)"
+            >
+              Anterior
+            </button>
+            <span class="paginacion-ayuda__info">
+              Página {{ paginaActual() + 1 }} de {{ totalPaginas() }}
+            </span>
+            <button
+              type="button"
+              class="btn-secundario"
+              [disabled]="paginaActual() >= totalPaginas() - 1"
+              (click)="irAPagina(paginaActual() + 1)"
+            >
+              Siguiente
+            </button>
+          </nav>
+        }
       }
     </section>
 

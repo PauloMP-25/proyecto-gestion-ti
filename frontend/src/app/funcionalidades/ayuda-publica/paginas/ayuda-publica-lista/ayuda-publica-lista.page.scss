@@ -316,6 +316,20 @@
   }
 }
 
+.paginacion-ayuda {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-4, 1rem);
+  margin-top: var(--espacio-6, 1.5rem);
+
+  &__info {
+    font-size: var(--font-size-sm, 0.875rem);
+    color: var(--color-text-muted, #475569);
+    font-weight: 500;
+  }
+}
+
 .guias-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
