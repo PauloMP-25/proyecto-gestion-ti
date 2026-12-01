@@ -58,14 +58,20 @@
           }
         </td>
         <td class="text-center">
-          <span
-            class="insignia-estado"
-            [class.insignia-estado--activo]="item.activo && item.estado === 'EN_SERVICIO'"
-            [class.insignia-estado--mantenimiento]="item.estado === 'EN_MANTENIMIENTO'"
-            [class.insignia-estado--inactivo]="item.estado === 'DE_BAJA' || !item.activo"
-          >
-            {{ etiquetaEstado(item.estado) }}
-          </span>
+          @if (idsEnPrestamo().has(item.id)) {
+            <span class="insignia-estado insignia-estado--mantenimiento">
+              En préstamo
+            </span>
+          } @else {
+            <span
+              class="insignia-estado"
+              [class.insignia-estado--activo]="item.activo && item.estado === 'EN_SERVICIO'"
+              [class.insignia-estado--mantenimiento]="item.estado === 'EN_MANTENIMIENTO'"
+              [class.insignia-estado--inactivo]="item.estado === 'DE_BAJA' || !item.activo"
+            >
+              {{ etiquetaEstado(item.estado) }}
+            </span>
+          }
         </td>
         <td class="text-right">
           <div class="celda-acciones">

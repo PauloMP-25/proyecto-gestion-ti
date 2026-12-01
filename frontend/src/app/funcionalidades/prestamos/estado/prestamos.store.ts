@@ -27,12 +27,12 @@ export class PrestamosStore {
 
   readonly metricas = computed<MetricasPrestamo>(() => {
     const lista = this._prestamos();
-    const vigentes = lista.filter((p) => p.estado === 'VIGENTE').length;
     const vencidos = lista.filter((p) => p.estado === 'VENCIDO').length;
     const devueltos = lista.filter((p) => p.estado === 'DEVUELTO').length;
+    const activos = lista.filter((p) => p.estado === 'VIGENTE' || p.estado === 'VENCIDO').length;
     return {
       total: lista.length,
-      vigentes,
+      vigentes: activos,
       vencidos,
       devueltos,
     };
@@ -71,12 +71,15 @@ export class PrestamosStore {
     this._cargando.set(true);
 
     this.api
-      .listar(this._filtro())
+      .listar()
       .pipe(finalize(() => this._cargando.set(false)))
       .subscribe({
         next: (items) => this._prestamos.set(items),
         error: (err) => {
-          const mensaje = err?.error?.mensaje || 'Error al cargar el registro de préstamos de equipos.';
+          const mensaje =
+            err?.error?.message ||
+            err?.error?.mensaje ||
+            'Error al cargar el registro de préstamos de equipos.';
           this.notificacion.error(mensaje);
         },
       });
@@ -94,7 +97,10 @@ export class PrestamosStore {
           callbackExito?.();
         },
         error: (err) => {
-          const mensaje = err?.error?.mensaje || 'No fue posible registrar la entrega del equipo.';
+          const mensaje =
+            err?.error?.message ||
+            err?.error?.mensaje ||
+            'No fue posible registrar la entrega del equipo.';
           this.notificacion.error(mensaje);
         },
       });
@@ -112,7 +118,10 @@ export class PrestamosStore {
           callbackExito?.();
         },
         error: (err) => {
-          const mensaje = err?.error?.mensaje || 'No fue posible registrar la devolución del equipo.';
+          const mensaje =
+            err?.error?.message ||
+            err?.error?.mensaje ||
+            'No fue posible registrar la devolución del equipo.';
           this.notificacion.error(mensaje);
         },
       });

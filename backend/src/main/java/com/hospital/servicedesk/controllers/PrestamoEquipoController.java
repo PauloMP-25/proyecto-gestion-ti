@@ -2,6 +2,7 @@ package com.hospital.servicedesk.controllers;
 
 import com.hospital.servicedesk.dtos.PrestamoDTOs.CrearPrestamoRequest;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.DevolverPrestamoRequest;
+import com.hospital.servicedesk.dtos.PrestamoDTOs.EquipoDisponiblePrestamoDTO;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.PrestamoResumenDTO;
 import com.hospital.servicedesk.services.PrestamoEquipoService;
 import jakarta.validation.Valid;
@@ -34,6 +35,11 @@ public class PrestamoEquipoController {
     @GetMapping("/vencidos")
     public ResponseEntity<List<PrestamoResumenDTO>> getPrestamosVencidos() {
         return ResponseEntity.ok(prestamoService.getPrestamosVencidos());
+    }
+
+    @GetMapping("/equipos-disponibles")
+    public ResponseEntity<List<EquipoDisponiblePrestamoDTO>> listarEquiposDisponibles() {
+        return ResponseEntity.ok(prestamoService.listarEquiposDisponibles());
     }
 
     @GetMapping("/{id}")

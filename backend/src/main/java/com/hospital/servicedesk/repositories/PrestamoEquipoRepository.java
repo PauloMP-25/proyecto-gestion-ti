@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Set;
 
 @Repository
 public interface PrestamoEquipoRepository extends JpaRepository<PrestamoEquipo, Integer> {
@@ -16,4 +17,7 @@ public interface PrestamoEquipoRepository extends JpaRepository<PrestamoEquipo, 
     boolean existsByElementoConfiguracion_IdCiAndFechaDevolucionIsNull(Integer idCi);
 
     List<PrestamoEquipo> findByFechaDevolucionIsNull();
+
+    @Query("SELECT DISTINCT p.elementoConfiguracion.idCi FROM PrestamoEquipo p WHERE p.fechaDevolucion IS NULL")
+    Set<Integer> findIdsCiEnPrestamoActivo();
 }

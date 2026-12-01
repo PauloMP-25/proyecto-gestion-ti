@@ -2,6 +2,7 @@ package com.hospital.servicedesk.services.impl;
 
 import com.hospital.servicedesk.dtos.PrestamoDTOs.CrearPrestamoRequest;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.DevolverPrestamoRequest;
+import com.hospital.servicedesk.dtos.PrestamoDTOs.EquipoDisponiblePrestamoDTO;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.PrestamoResumenDTO;
 import com.hospital.servicedesk.entities.*;
 import com.hospital.servicedesk.exceptions.ConflictoNegocioException;
@@ -16,8 +17,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -81,6 +86,13 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
         ElementoConfiguracion ci = ciRepo.findById(req.idCi())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Equipo no encontrado con id: " + req.idCi()));
 
+        if (ci.getEstado() != null && ci.getEstado() != EstadoCI.ACTIVO) {
+            throw new ReglaNegocioException("idCi", "El equipo «" + ci.getCodigoInventario() + "» no está activo para préstamo.");
+        }
+        if (ci.getTipoCi() == TipoCI.SERVIDOR || ci.getTipoCi() == TipoCI.RED) {
+            throw new ReglaNegocioException("idCi", "Los equipos de infraestructura fija (servidores y red) no pueden entregarse en préstamo.");
+        }
+
         if (prestamoRepo.existsByElementoConfiguracion_IdCiAndFechaDevolucionIsNull(req.idCi())) {
             throw new ConflictoNegocioException("idCi", "El equipo «" + ci.getCodigoInventario() + "» ya cuenta con un préstamo activo vigente.");
         }
@@ -103,24 +115,28 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
                 .or(() -> usuarioRepo.findByNombreUsuario(usernameTecnico.trim()))
                 .orElseThrow(() -> new NoAutorizadoException("No se encontró la cuenta del técnico autenticado."));
 
-        LocalDateTime fechaPactada = null;
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime fechaPactada;
         if (req.fechaDevolucionPactada() != null && !req.fechaDevolucionPactada().isBlank()) {
-            try {
-                fechaPactada = LocalDateTime.parse(req.fechaDevolucionPactada().replace("Z", ""), DateTimeFormatter.ISO_LOCAL_DATE_TIME);
-            } catch (Exception e) {
-                fechaPactada = LocalDateTime.now().plusDays(7);
+            fechaPactada = parsearFechaLocal(req.fechaDevolucionPactada());
+            if (!fechaPactada.isAfter(ahora)) {
+                throw new ReglaNegocioException("fechaDevolucionPactada",
+                        "La fecha y hora de devolución pactada debe ser posterior a la fecha y hora actual.");
             }
         } else {
-            fechaPactada = LocalDateTime.now().plusDays(7);
+            fechaPactada = ahora.plusDays(7);
         }
+
+        Usuario receptor = (ticket != null && ticket.getUsuarioReporta() != null) ? ticket.getUsuarioReporta() : null;
 
         PrestamoEquipo nuevo = PrestamoEquipo.builder()
                 .elementoConfiguracion(ci)
                 .areaDestino(areaDestino)
                 .ticket(ticket)
+                .usuarioReceptor(receptor)
                 .usuarioTecnico(tecnico)
                 .solicitante(req.solicitante() != null && !req.solicitante().isBlank() ? req.solicitante().trim() : "Personal Asistencial")
-                .fechaPrestamo(LocalDateTime.now())
+                .fechaPrestamo(ahora)
                 .fechaDevolucionPactada(fechaPactada)
                 .observaciones(req.observaciones())
                 .build();
@@ -171,6 +187,41 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
         return listarPrestamos("VENCIDO", null, null);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<EquipoDisponiblePrestamoDTO> listarEquiposDisponibles() {
+        Set<Integer> prestadosActivos = prestamoRepo.findIdsCiEnPrestamoActivo();
+        return ciRepo.findAll().stream()
+                .filter(ci -> ci.getEstado() == null || ci.getEstado() == EstadoCI.ACTIVO)
+                .filter(ci -> ci.getTipoCi() != TipoCI.SERVIDOR && ci.getTipoCi() != TipoCI.RED)
+                .filter(ci -> !prestadosActivos.contains(ci.getIdCi()))
+                .sorted(Comparator.comparing(ci -> ci.getCodigoInventario() != null ? ci.getCodigoInventario() : ""))
+                .map(ci -> new EquipoDisponiblePrestamoDTO(
+                        ci.getIdCi(),
+                        ci.getCodigoInventario(),
+                        ci.getNombre(),
+                        ci.getTipoCi() != null ? ci.getTipoCi().name() : "OTRO",
+                        ci.getMarcaModelo(),
+                        ci.getEstado() != null ? ci.getEstado().name() : EstadoCI.ACTIVO.name()
+                ))
+                .toList();
+    }
+
+    private LocalDateTime parsearFechaLocal(String valor) {
+        String limpio = valor.trim();
+        try {
+            if (limpio.endsWith("Z") || limpio.matches(".*[+-]\\d{2}:\\d{2}$")) {
+                return OffsetDateTime.parse(limpio)
+                        .atZoneSameInstant(ZoneId.of("America/Lima"))
+                        .toLocalDateTime();
+            }
+            return LocalDateTime.parse(limpio, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        } catch (Exception ex) {
+            throw new ReglaNegocioException("fechaDevolucionPactada",
+                    "El formato de fecha y hora de devolución pactada no es válido.");
+        }
+    }
+
     private String calcularEstado(PrestamoEquipo p, LocalDateTime ahora) {
         if (p.getFechaDevolucion() != null) {
             return "DEVUELTO";
@@ -197,7 +248,7 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
                 area != null ? area.getIdArea() : null,
                 area != null ? area.getNombre() : "Área no especificada",
                 ticket != null ? ticket.getIdTicket() : null,
-                ticket != null ? "INC-" + ticket.getIdTicket() : null,
+                ticket != null ? "TCK-" + String.format("%05d", ticket.getIdTicket()) : null,
                 p.getSolicitante() != null ? p.getSolicitante() : "Personal Asistencial",
                 tec != null ? tec.getNombreVisible() : "Mesa de Ayuda",
                 p.getFechaPrestamo(),
