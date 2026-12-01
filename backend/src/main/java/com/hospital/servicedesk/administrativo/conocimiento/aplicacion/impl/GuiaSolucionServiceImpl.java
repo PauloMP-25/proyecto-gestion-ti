@@ -8,6 +8,7 @@ import com.hospital.servicedesk.compartido.auditoria.ContextoActor;
 import com.hospital.servicedesk.compartido.util.NormalizadorBusqueda;
 import com.hospital.servicedesk.dtos.PaginaRespuesta;
 import com.hospital.servicedesk.entities.*;
+import com.hospital.servicedesk.exceptions.NoAutorizadoException;
 import com.hospital.servicedesk.exceptions.RecursoNoEncontradoException;
 import com.hospital.servicedesk.repositories.ErrorConocidoRepository;
 import com.hospital.servicedesk.repositories.UsuarioRepository;
@@ -131,6 +132,7 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
     public GuiaRespuesta actualizar(Integer id, GuiaFormulario f, ContextoActor ctx) {
         ErrorConocido g = repository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Guía no encontrada: " + id));
+        validarPermisoEdicion(g, ctx);
         LocalDateTime ahora = LocalDateTime.now(clock);
 
         g.setTitulo(f.titulo().trim());
@@ -160,6 +162,7 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
     public void archivar(Integer id, ContextoActor ctx) {
         ErrorConocido g = repository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Guía no encontrada: " + id));
+        validarPermisoEdicion(g, ctx);
         g.setPublicado(false);
         g.setFechaActualizacion(LocalDateTime.now(clock));
         repository.save(g);
@@ -204,13 +207,16 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
 
     private GuiaRespuesta mapearResumen(ErrorConocido g, ContextoActor ctx) {
         boolean esUtilMi = false;
+        Usuario actor = null;
         if (ctx != null && ctx.correo() != null) {
-            Usuario u = usuarioRepository.findByCorreo(ctx.correo()).orElse(null);
-            if (u != null) {
-                esUtilMi = votoRepository.findByGuia_IdErrorAndUsuario_IdUsuario(g.getIdError(), u.getIdUsuario())
+            actor = usuarioRepository.findByCorreo(ctx.correo()).orElse(null);
+            if (actor != null) {
+                esUtilMi = votoRepository.findByGuia_IdErrorAndUsuario_IdUsuario(g.getIdError(), actor.getIdUsuario())
                         .map(VotoGuia::isEsUtil).orElse(false);
             }
         }
+        Integer autorId = g.getAutor() != null ? g.getAutor().getIdUsuario() : null;
+        boolean puedeEditar = puedeEditarGuia(g, ctx, actor);
         List<PasoRespuesta> pasosResp = new ArrayList<>();
         if (g.getPasos() != null) {
             for (int i = 0; i < g.getPasos().size(); i++) {
@@ -245,6 +251,8 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
                 g.getFechaActualizacion(),
                 g.isRequiereTecnico(),
                 g.getAutor() != null ? g.getAutor().getNombreVisible() : "Sistema",
+                autorId,
+                puedeEditar,
                 g.getIdError(),
                 g.getDescripcionProblema(),
                 g.getSolucionTrabajo(),
@@ -259,10 +267,35 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
     public void cambiarEstadoPublicado(Integer id, boolean publicado, ContextoActor ctx) {
         ErrorConocido g = repository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Guía no encontrada: " + id));
+        validarPermisoEdicion(g, ctx);
         g.setPublicado(publicado);
         g.setFechaActualizacion(LocalDateTime.now(clock));
         repository.save(g);
         log.info("Guía {} estado publicado cambiado a {} por {}", id, publicado, ctx.correo());
+    }
+
+    private void validarPermisoEdicion(ErrorConocido guia, ContextoActor ctx) {
+        if (ctx == null || ctx.correo() == null) {
+            throw new NoAutorizadoException("Debe iniciar sesión para modificar guías.");
+        }
+        Usuario actor = usuarioRepository.findByCorreo(ctx.correo()).orElse(null);
+        if (!puedeEditarGuia(guia, ctx, actor)) {
+            throw new NoAutorizadoException(
+                    "Solo el administrador o el autor de esta guía pueden modificarla o archivarla.");
+        }
+    }
+
+    private boolean puedeEditarGuia(ErrorConocido guia, ContextoActor ctx, Usuario actor) {
+        if (ctx == null) {
+            return false;
+        }
+        if (ctx.esAdministrador()) {
+            return true;
+        }
+        if (!ctx.esPersonalTecnico() || actor == null || guia.getAutor() == null) {
+            return false;
+        }
+        return Objects.equals(guia.getAutor().getIdUsuario(), actor.getIdUsuario());
     }
 
 }

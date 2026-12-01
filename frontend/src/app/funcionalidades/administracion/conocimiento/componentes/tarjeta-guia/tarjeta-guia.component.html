@@ -42,18 +42,22 @@
         Actualizado {{ guia().fechaActualizacion | date: 'dd/MM/yyyy' }}
       </span>
       <span class="tarjeta-guia__acciones">
-        <app-boton-icono
-          icono="edit"
-          etiqueta="Editar guía"
-          variante="suave"
-          (alHacerClick)="editar($event)"
-        />
-        <app-boton-icono
-          icono="delete"
-          etiqueta="Eliminar guía"
-          variante="peligro"
-          (alHacerClick)="eliminar($event)"
-        />
+        @if (guia().puedeEditar !== false) {
+          <app-boton-icono
+            icono="edit"
+            etiqueta="Editar guía"
+            variante="suave"
+            (alHacerClick)="editar($event)"
+          />
+          <app-boton-icono
+            icono="delete"
+            etiqueta="Eliminar guía"
+            variante="peligro"
+            (alHacerClick)="eliminar($event)"
+          />
+        } @else {
+          <app-insignia texto="Solo lectura" tono="neutro" />
+        }
       </span>
     </footer>
   </div>

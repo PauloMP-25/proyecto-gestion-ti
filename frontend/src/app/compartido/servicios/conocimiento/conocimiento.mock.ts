@@ -439,12 +439,17 @@ function articuloCompleto(
     minutosEstimados: base.minutosEstimados ?? 5,
     requiereTecnico: base.requiereTecnico ?? false,
     autorNombre: base.autorNombre ?? 'Mesa de Ayuda',
+    autorId: base.autorId ?? 1,
+    puedeEditar: base.puedeEditar ?? true,
   };
 }
 
 @Injectable()
 export class ConocimientoMock extends ConocimientoApi {
-  private articulos: ArticuloConocimiento[] = ARTICULOS_INICIALES.map((a) => ({ ...a }));
+  private articulos: ArticuloConocimiento[] = ARTICULOS_INICIALES.map((a) => ({
+    ...a,
+    puedeEditar: a.puedeEditar ?? true,
+  }));
 
   listar(filtros?: FiltrosConocimiento): Observable<ArticuloConocimiento[]> {
     let resultado = [...this.articulos];

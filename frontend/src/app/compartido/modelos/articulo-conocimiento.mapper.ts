@@ -25,6 +25,8 @@ export interface ArticuloConocimientoDto {
   minutosEstimados?: number;
   requiereTecnico?: boolean;
   autorNombre?: string;
+  autorId?: number | null;
+  puedeEditar?: boolean;
   palabrasClave?: string[] | string;
   equiposCompatibles?: string[] | string;
   precauciones?: string[];
@@ -118,6 +120,8 @@ export function mapearArticuloConocimiento(dto: ArticuloConocimientoDto): Articu
     minutosEstimados: dto.minutosEstimados ?? 5,
     requiereTecnico: dto.requiereTecnico ?? false,
     autorNombre: dto.autorNombre ?? 'Equipo de soporte',
+    autorId: dto.autorId ?? null,
+    puedeEditar: dto.puedeEditar ?? false,
   };
 }
 

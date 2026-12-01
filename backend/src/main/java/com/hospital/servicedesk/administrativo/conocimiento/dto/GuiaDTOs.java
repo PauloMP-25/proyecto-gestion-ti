@@ -73,6 +73,8 @@ public final class GuiaDTOs {
             @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime fechaActualizacionIso,
             boolean requiereTecnicoBadge,
             String autorNombre,
+            Integer autorId,
+            boolean puedeEditar,
             Integer idError,
             String descripcionProblema,
             String solucionTrabajo,

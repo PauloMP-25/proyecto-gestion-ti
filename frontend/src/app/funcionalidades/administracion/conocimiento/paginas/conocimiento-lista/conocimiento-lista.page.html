@@ -45,17 +45,19 @@
 
     @if (store.seleccionada(); as guia) {
       <div acciones class="detalle-acciones">
-        <app-boton variante="secundario" icono="edit" (alHacerClick)="abrirEditar(guia)">
-          Editar
-        </app-boton>
+        @if (guia.puedeEditar !== false) {
+          <app-boton variante="secundario" icono="edit" (alHacerClick)="abrirEditar(guia)">
+            Editar
+          </app-boton>
+        }
         @if (guia.esPublico) {
           <a
             class="detalle-acciones__enlace"
-            [href]="'/portal/ayuda/' + guia.id"
+            [href]="'/ayuda/' + guia.id"
             target="_blank"
             rel="noopener"
           >
-            Ver en portal
+            Ver en portal público
           </a>
         }
       </div>

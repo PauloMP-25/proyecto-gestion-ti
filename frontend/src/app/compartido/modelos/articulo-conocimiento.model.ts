@@ -21,6 +21,8 @@ export interface ArticuloConocimiento {
   minutosEstimados?: number;
   requiereTecnico?: boolean;
   autorNombre?: string;
+  autorId?: number | null;
+  puedeEditar?: boolean;
 }
 
 export interface ArticuloResumen {

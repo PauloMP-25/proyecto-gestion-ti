@@ -1,0 +1,186 @@
+<div class="portal-publico">
+  <header class="barra-publica">
+    <div class="barra-publica__interior">
+      <a routerLink="/ayuda" class="barra-publica__marca">
+        <img
+          src="assets/logo.ico"
+          alt="Escudo del Hospital Santa María del Socorro"
+          class="barra-publica__logo"
+        />
+        <span class="barra-publica__textos">
+          <span class="barra-publica__titulo">Mesa de Ayuda</span>
+          <span class="barra-publica__subtitulo">Hospital Santa María del Socorro</span>
+        </span>
+      </a>
+
+      <nav class="barra-publica__acciones" aria-label="Acceso al sistema">
+        @if (usuarioActual()) {
+          <a [routerLink]="rutaPanel()" class="btn-acceso">
+            <app-icono nombre="home" tamano="sm" aria-hidden="true" />
+            <span>Ir a mi panel</span>
+          </a>
+        } @else {
+          <a routerLink="/login" class="btn-acceso">
+            <app-icono nombre="login" tamano="sm" aria-hidden="true" />
+            <span>Iniciar sesión</span>
+          </a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <main class="contenido-publico" aria-labelledby="ayuda-publica-titulo">
+    <section class="hero">
+      <h1 id="ayuda-publica-titulo" class="hero__titulo">
+        Guías de ayuda rápida para el personal del hospital
+      </h1>
+      <p class="hero__bajada">
+        Consulte manuales paso a paso sin necesidad de iniciar sesión para resolver fallas
+        frecuentes en sistemas, impresoras, red y equipos.
+      </p>
+
+      <div class="buscador">
+        <label for="buscador-ayuda-publica" class="visually-hidden">Buscar guía de ayuda</label>
+        <div class="buscador__campo">
+          <span class="buscador__icono" aria-hidden="true">
+            <app-icono nombre="search" tamano="sm" />
+          </span>
+          <input
+            id="buscador-ayuda-publica"
+            type="search"
+            class="buscador__input"
+            placeholder="¿Qué inconveniente presenta? (Ej.: GalenHos, impresora, red, contraseña...)"
+            [formControl]="busquedaControl"
+          />
+          @if (busquedaControl.value) {
+            <button
+              type="button"
+              class="buscador__limpiar"
+              aria-label="Limpiar búsqueda"
+              (click)="limpiarFiltros()"
+            >
+              <app-icono nombre="close" tamano="xs" />
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="temas" aria-label="Temas frecuentes">
+        @for (tema of temasFrecuentes; track tema.id) {
+          <button
+            type="button"
+            class="tema-chip"
+            (click)="seleccionarTema(tema.busqueda)"
+          >
+            <app-icono [nombre]="tema.icono" tamano="xs" aria-hidden="true" />
+            <span>{{ tema.nombre }}</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="filtros-categoria" aria-label="Filtrar por categoría">
+      @for (cat of categorias; track cat.id) {
+        <button
+          type="button"
+          class="cat-chip"
+          [class.cat-chip--activa]="categoriaActiva() === cat.id"
+          (click)="seleccionarCategoria(cat.id)"
+        >
+          {{ cat.nombre }}
+        </button>
+      }
+    </section>
+
+    <section class="catalogo" aria-labelledby="catalogo-titulo">
+      <div class="catalogo__cabecera">
+        <h2 id="catalogo-titulo" class="catalogo__titulo">
+          @if (busquedaControl.value) {
+            Resultados de búsqueda
+          } @else {
+            Guías disponibles para el personal
+          }
+        </h2>
+        @if (!cargando() && !error()) {
+          <span class="catalogo__conteo">{{ guias().length }} guía(s)</span>
+        }
+      </div>
+
+      @if (cargando()) {
+        <div class="estado-panel" aria-live="polite">
+          <p>Cargando guías disponibles...</p>
+        </div>
+      } @else if (error()) {
+        <div class="estado-panel estado-panel--error" role="alert">
+          <p>No pudimos cargar las guías en este momento. Intente nuevamente.</p>
+          <button type="button" class="btn-secundario" (click)="cargarGuias()">Reintentar</button>
+        </div>
+      } @else if (guias().length === 0) {
+        <div class="estado-panel">
+          <app-icono nombre="search" tamano="lg" aria-hidden="true" />
+          <h3>No encontramos guías con ese criterio</h3>
+          <p>Pruebe con otras palabras o inicie sesión para registrar una solicitud de soporte.</p>
+          <div class="estado-panel__acciones">
+            <button type="button" class="btn-secundario" (click)="limpiarFiltros()">
+              Ver todas las guías
+            </button>
+            <a routerLink="/login" class="btn-acceso">Iniciar sesión para reportar</a>
+          </div>
+        </div>
+      } @else {
+        <div class="guias-grid">
+          @for (guia of guias(); track guia.id) {
+            <article class="guia-card">
+              <div class="guia-card__superior">
+                <span class="guia-card__categoria">{{ guia.categoriaNombre }}</span>
+                @if (guia.minutosEstimados) {
+                  <span class="guia-card__tiempo">
+                    <app-icono nombre="schedule" tamano="xs" aria-hidden="true" />
+                    {{ guia.minutosEstimados }} min
+                  </span>
+                }
+              </div>
+
+              <h3 class="guia-card__titulo">
+                <a [routerLink]="['/ayuda', guia.id]" class="guia-card__enlace">
+                  {{ guia.titulo }}
+                </a>
+              </h3>
+
+              <p class="guia-card__resumen">{{ guia.sintoma || guia.resumen }}</p>
+
+              <div class="guia-card__pie">
+                <span class="guia-card__util">
+                  <app-icono nombre="thumb_up" tamano="xs" aria-hidden="true" />
+                  {{ guia.conteoUtil }} útil
+                </span>
+                <a
+                  [routerLink]="['/ayuda', guia.id]"
+                  class="guia-card__ver"
+                  [attr.aria-label]="'Ver pasos de ' + guia.titulo"
+                >
+                  <span>Ver guía</span>
+                  <app-icono nombre="chevron_right" tamano="xs" aria-hidden="true" />
+                </a>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="banner-soporte" aria-labelledby="banner-soporte-titulo">
+      <div class="banner-soporte__texto">
+        <h2 id="banner-soporte-titulo">¿El inconveniente continúa?</h2>
+        <p>
+          Inicie sesión con su cuenta institucional para registrar una solicitud ante el equipo de
+          informática del hospital.
+        </p>
+      </div>
+      <a [routerLink]="usuarioActual() ? '/solicitudes/nuevo' : '/login'" class="btn-acceso">
+        <app-icono nombre="add_circle" tamano="sm" aria-hidden="true" />
+        <span>{{ usuarioActual() ? 'Registrar solicitud' : 'Iniciar sesión y reportar' }}</span>
+      </a>
+    </section>
+  </main>
+</div>
