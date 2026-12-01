@@ -199,7 +199,7 @@ export class PanelControlService implements OnDestroy {
       {
         id: 'kpi-01',
         codigo: 'KPI-01',
-        titulo: 'Cumplimiento de SLA',
+        titulo: 'Cumplimiento de Compromisos',
         valor: cumplimientoPct,
         unidad: '%',
         meta: '90.0%',

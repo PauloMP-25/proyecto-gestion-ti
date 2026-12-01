@@ -43,7 +43,7 @@ export class SlaMonitorComponent {
       case EstadoSla.ALERTA:
         return 'Próximo a Vencer (≤ 20%)';
       case EstadoSla.INCUMPLIDO:
-        return 'SLA Incumplido';
+        return 'Plazo Excedido';
       default:
         return 'En Plazo';
     }

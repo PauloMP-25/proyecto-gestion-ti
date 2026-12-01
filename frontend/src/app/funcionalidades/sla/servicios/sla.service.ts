@@ -23,7 +23,7 @@ export class SlaService {
   readonly metasKpis = signal<ConfiguracionKpiItem[]>([
     {
       codigo: 'KPI-01',
-      titulo: 'Cumplimiento de SLA',
+      titulo: 'Cumplimiento de Compromisos',
       metaValor: 90.0,
       unidad: '%',
       comparador: '≥',
@@ -91,7 +91,7 @@ export class SlaService {
       denominadorFormula: null,
       multiplicadorFormula: null,
       esFraccion: false,
-      formula: 'Conteo total de tickets asociados a un mismo Error Conocido (KEDB)',
+      formula: 'Conteo total de tickets asociados a una misma guía del Centro de Soluciones',
       descripcion: 'Aparición repetitiva de fallas similares enfocadas en la Gestión de Problemas.',
       orden: 5,
       activo: true,

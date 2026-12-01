@@ -93,7 +93,7 @@
           title="Registrar nuevo incidente"
           aria-label="Registrar nuevo incidente">
           <span class="material-symbols-outlined" aria-hidden="true">add</span>
-          <span>Nuevo Incidente</span>
+          <span>Nueva Solicitud</span>
         </button>
       </div>
     </div>
@@ -103,14 +103,14 @@
 
   <!-- PESTAÑA 1: Control en vivo (Métricas y Cronómetro) -->
   @if (pestanaActiva() === 'metricas') {
-    <div class="pestana-contenido" role="tabpanel" aria-label="Métricas y Cronómetro SLA">
+    <div class="pestana-contenido" role="tabpanel" aria-label="Métricas y Cronómetro de Compromisos">
       <!-- 4 Métricas Esenciales -->
       <section class="seccion-kpis" aria-label="Indicadores Operativos Clave">
         <app-kpi-panel [kpis]="kpis()" [rol]="rolActual()"></app-kpi-panel>
       </section>
 
       <!-- Cronómetro y Reloj de Ticket en Atención -->
-      <section class="seccion-cronometro" aria-label="Cronómetro de Atención y SLA">
+      <section class="seccion-cronometro" aria-label="Cronómetro de Atención y Compromisos">
         <app-reloj-ticket-activo
           [ticket]="ticketEnAtencion()"
           [ticketsDisponibles]="ticketsFiltrados()"

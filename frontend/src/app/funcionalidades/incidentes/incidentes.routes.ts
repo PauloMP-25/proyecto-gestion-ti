@@ -38,8 +38,8 @@ export const INCIDENTES_ROUTES: Routes = [
         (m) => m.IncidentesCriticosComponent,
       ),
     canActivate: [rolGuard],
-    data: { roles: ROLES_SOPORTE, miga: 'Incidentes Críticos' },
-    title: 'Incidentes Críticos - Mesa de Ayuda HSMSI',
+    data: { roles: ROLES_SOPORTE, miga: 'Atenciones Críticas' },
+    title: 'Atenciones Críticas - Mesa de Ayuda HSMSI',
   },
   {
     path: 'nuevo',
