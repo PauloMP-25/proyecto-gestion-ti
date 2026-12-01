@@ -1,5 +1,6 @@
 package com.hospital.servicedesk.dtos;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.hospital.servicedesk.entities.Impacto;
 import com.hospital.servicedesk.entities.TipoTicket;
 import com.hospital.servicedesk.entities.Urgencia;
@@ -41,7 +42,10 @@ public class TicketDTOs {
     @Builder
     public static class AssignRequest {
         @NotNull(message = "El ID del técnico es obligatorio")
+        @JsonAlias({"idTecnico", "id_tecnico"})
         private Integer tecnicoId;
+
+        private String comentario;
     }
 
     @Data

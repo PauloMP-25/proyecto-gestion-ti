@@ -100,7 +100,7 @@ export class TicketsHttpService extends TicketsService {
   }
 
   asignar(id: number, idTecnico: number, comentario?: string): Observable<Ticket> {
-    return this.accion(id, 'asignar', { idTecnico, comentario });
+    return this.accion(id, 'asignar', { tecnicoId: idTecnico, idTecnico, comentario });
   }
 
   tomar(id: number): Observable<Ticket> {

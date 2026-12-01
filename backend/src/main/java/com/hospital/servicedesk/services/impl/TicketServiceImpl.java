@@ -427,6 +427,13 @@ public class TicketServiceImpl implements TicketService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
         Usuario tech = userRepo.findById(req.getTecnicoId())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Técnico", req.getTecnicoId()));
+        if (Boolean.FALSE.equals(tech.getActivo())) {
+            throw new ReglaNegocioException("tecnicoId", "El técnico seleccionado se encuentra inactivo.");
+        }
+        String rolTech = tech.getRol() != null ? tech.getRol().toUpperCase() : "";
+        if (!"PRACTICANTE".equals(rolTech) && !"ADMINISTRADOR".equals(rolTech) && !"TECNICO".equals(rolTech)) {
+            throw new ReglaNegocioException("tecnicoId", "El usuario seleccionado no pertenece al equipo de soporte técnico.");
+        }
         t.setTecnicoAsignado(tech);
         t.setEstado(EstadoTicket.EN_PROGRESO);
         t = tRepo.save(t);
