@@ -10,4 +10,5 @@ export abstract class AyudaPublicaApi {
   abstract listar(filtros?: FiltrosAyudaPublica): Observable<ArticuloConocimiento[]>;
   abstract destacadas(limite?: number): Observable<ArticuloConocimiento[]>;
   abstract obtenerPorId(id: number): Observable<ArticuloConocimiento>;
+  abstract urlDescargaAdjunto(idAdjunto: number): string;
 }

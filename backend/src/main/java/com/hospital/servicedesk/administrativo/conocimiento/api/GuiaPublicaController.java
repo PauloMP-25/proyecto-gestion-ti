@@ -6,8 +6,14 @@ import com.hospital.servicedesk.administrativo.conocimiento.dto.GuiaDTOs.GuiaRes
 import com.hospital.servicedesk.dtos.PaginaRespuesta;
 import com.hospital.servicedesk.entities.AmbitoGuia;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -43,5 +49,18 @@ public class GuiaPublicaController {
     @GetMapping("/{id}")
     public GuiaRespuesta obtener(@PathVariable Integer id) {
         return service.obtener(id, null);
+    }
+
+    @GetMapping("/adjuntos/{idAdjunto}/descargar")
+    public ResponseEntity<Resource> descargarAdjunto(@PathVariable Integer idAdjunto) {
+        GuiaSolucionService.DescargaAdjunto descarga = service.descargarAdjunto(idAdjunto, null);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(descarga.tipoMime()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(descarga.nombreOriginal(), StandardCharsets.UTF_8)
+                                .build()
+                                .toString())
+                .body(descarga.recurso());
     }
 }

@@ -33,4 +33,8 @@ export class AyudaPublicaMock extends AyudaPublicaApi {
       }),
     );
   }
+
+  urlDescargaAdjunto(idAdjunto: number): string {
+    return `/api/publico/guias/adjuntos/${idAdjunto}/descargar`;
+  }
 }

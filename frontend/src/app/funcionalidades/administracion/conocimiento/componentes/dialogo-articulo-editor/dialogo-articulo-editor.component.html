@@ -246,6 +246,76 @@
           </p>
         }
       </fieldset>
+
+      <fieldset class="grupo">
+        <legend class="grupo__titulo">Material de apoyo (video y documentos)</legend>
+
+        <div class="campo">
+          <label class="campo__label" for="editor-url-video">Enlace de video explicativo</label>
+          <input
+            id="editor-url-video"
+            type="url"
+            class="campo__input"
+            formControlName="urlVideo"
+            placeholder="Opcional: https://www.youtube.com/watch?v=... o enlace de Vimeo / Google Drive"
+          />
+          @if (urlVideoInvalida()) {
+            <p class="campo__error">
+              Ingrese un enlace HTTPS válido de YouTube, Vimeo o Google Drive.
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label class="campo__label" for="editor-adjuntos">
+            Documentos descargables (PDF o Word, máx. 15 MB por archivo)
+          </label>
+          <input
+            id="editor-adjuntos"
+            type="file"
+            class="campo__input"
+            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            multiple
+            (change)="alSeleccionarArchivos($event)"
+          />
+          @if (errorArchivo()) {
+            <p class="campo__error">{{ errorArchivo() }}</p>
+          }
+        </div>
+
+        @if (adjuntosExistentes().length > 0 || archivosNuevos().length > 0) {
+          <ul class="lista-adjuntos-editor">
+            @for (adj of adjuntosExistentes(); track adj.id) {
+              <li class="adjunto-item">
+                <span class="adjunto-item__nombre">
+                  {{ adj.nombreOriginal }} ({{ formatearTamano(adj.tamanoBytes) }})
+                </span>
+                <app-boton-icono
+                  icono="delete"
+                  [etiqueta]="'Eliminar documento ' + adj.nombreOriginal"
+                  variante="peligro"
+                  tamano="sm"
+                  (alHacerClick)="marcarAdjuntoParaEliminar(adj.id)"
+                />
+              </li>
+            }
+            @for (archivo of archivosNuevos(); track archivo.name; let idx = $index) {
+              <li class="adjunto-item adjunto-item--nuevo">
+                <span class="adjunto-item__nombre">
+                  {{ archivo.name }} ({{ formatearTamano(archivo.size) }}) · Nuevo
+                </span>
+                <app-boton-icono
+                  icono="delete"
+                  [etiqueta]="'Quitar archivo ' + archivo.name"
+                  variante="peligro"
+                  tamano="sm"
+                  (alHacerClick)="quitarArchivoNuevo(idx)"
+                />
+              </li>
+            }
+          </ul>
+        }
+      </fieldset>
     }
   </form>
 

@@ -110,6 +110,9 @@ public class ErrorConocido {
     @Column(name = "texto_busqueda", nullable = false, length = 1000)
     private String textoBusqueda;
 
+    @Column(name = "url_video", length = 500)
+    private String urlVideo;
+
     public boolean esPublica() {
         return Boolean.TRUE.equals(publicado) && ambito == AmbitoGuia.PUBLICO_ASISTENCIAL;
     }

@@ -1,5 +1,13 @@
 export type NivelDificultad = 'BASICO' | 'INTERMEDIO' | 'AVANZADO';
 
+export interface AdjuntoGuia {
+  id: number;
+  nombreOriginal: string;
+  tipoMime: string;
+  tamanoBytes: number;
+  fechaSubida?: string;
+}
+
 export interface ArticuloConocimiento {
   id: number;
   titulo: string;
@@ -23,6 +31,8 @@ export interface ArticuloConocimiento {
   autorNombre?: string;
   autorId?: number | null;
   puedeEditar?: boolean;
+  urlVideo?: string | null;
+  adjuntos?: AdjuntoGuia[];
 }
 
 export interface ArticuloResumen {

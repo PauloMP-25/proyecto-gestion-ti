@@ -60,6 +60,48 @@
     </section>
   }
 
+  @if (videoEmbedSeguro(); as videoSrc) {
+    <section class="seccion">
+      <h3 class="seccion__titulo">Video explicativo</h3>
+      <div class="detalle-guia__video-wrap">
+        <iframe
+          [src]="videoSrc"
+          [title]="'Video explicativo de ' + guia().titulo"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+          loading="lazy"
+        ></iframe>
+      </div>
+    </section>
+  }
+
+  @if (adjuntos().length > 0) {
+    <section class="seccion">
+      <h3 class="seccion__titulo">Documentos adjuntos (PDF / Word)</h3>
+      <ul class="detalle-guia__adjuntos">
+        @for (adj of adjuntos(); track adj.id) {
+          <li class="detalle-guia__adjunto">
+            <div class="detalle-guia__adjunto-info">
+              <app-icono nombre="description" tamano="sm" aria-hidden="true" />
+              <div class="detalle-guia__adjunto-textos">
+                <span class="detalle-guia__adjunto-nombre">{{ adj.nombreOriginal }}</span>
+                <span class="detalle-guia__adjunto-meta">{{ formatearTamano(adj.tamanoBytes) }}</span>
+              </div>
+            </div>
+            <app-boton
+              variante="secundario"
+              tamano="sm"
+              icono="arrow_downward"
+              (alHacerClick)="alDescargarAdjunto.emit(adj)"
+            >
+              Descargar
+            </app-boton>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <section class="utilidad">
     <h3 class="seccion__titulo">¿Le sirvió esta guía?</h3>
     <div class="utilidad__acciones">

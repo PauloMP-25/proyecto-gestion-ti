@@ -4,11 +4,13 @@ import com.hospital.servicedesk.administrativo.conocimiento.aplicacion.impl.Guia
 import com.hospital.servicedesk.administrativo.conocimiento.dto.GuiaDTOs.GuiaFormulario;
 import com.hospital.servicedesk.administrativo.conocimiento.dto.GuiaDTOs.GuiaRespuesta;
 import com.hospital.servicedesk.administrativo.conocimiento.dto.GuiaDTOs.PasoFormulario;
+import com.hospital.servicedesk.administrativo.conocimiento.infraestructura.AlmacenamientoAdjuntosService;
 import com.hospital.servicedesk.compartido.auditoria.ContextoActor;
 import com.hospital.servicedesk.entities.*;
 import com.hospital.servicedesk.exceptions.NoAutorizadoException;
 import com.hospital.servicedesk.exceptions.RecursoNoEncontradoException;
 import com.hospital.servicedesk.repositories.ErrorConocidoRepository;
+import com.hospital.servicedesk.repositories.GuiaAdjuntoRepository;
 import com.hospital.servicedesk.repositories.UsuarioRepository;
 import com.hospital.servicedesk.repositories.VotoGuiaRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -41,6 +44,10 @@ class GuiaSolucionServiceTest {
     private VotoGuiaRepository votoRepository;
     @Mock
     private UsuarioRepository usuarioRepository;
+    @Mock
+    private GuiaAdjuntoRepository adjuntoRepository;
+    @Mock
+    private AlmacenamientoAdjuntosService almacenamientoAdjuntos;
 
     private GuiaSolucionServiceImpl service;
 
@@ -52,7 +59,8 @@ class GuiaSolucionServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-12-01T10:00:00Z"), ZoneId.of("America/Lima"));
-        service = new GuiaSolucionServiceImpl(repository, votoRepository, usuarioRepository, clock);
+        service = new GuiaSolucionServiceImpl(
+                repository, votoRepository, usuarioRepository, adjuntoRepository, almacenamientoAdjuntos, clock);
 
         admin = Usuario.builder()
                 .idUsuario(1)
@@ -89,7 +97,8 @@ class GuiaSolucionServiceTest {
                 List.of("galenhos"),
                 List.of("PC Admisión"),
                 List.of("No apague el equipo bruscamente"),
-                List.of(new PasoFormulario("Reinicie la aplicación clínica", null))
+                List.of(new PasoFormulario("Reinicie la aplicación clínica", null)),
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         );
     }
 
@@ -198,5 +207,31 @@ class GuiaSolucionServiceTest {
         assertThat(publica.id()).isEqualTo(41);
         assertThat(publica.esPublico()).isTrue();
         assertThat(publica.puedeEditar()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Descarga pública rechaza adjuntos de guías internas y practicante no puede adjuntar en guía ajena")
+    void seguridadDeAdjuntosPorVisibilidadYAutor() {
+        ErrorConocido guiaInterna = guiaExistente(50, admin, AmbitoGuia.INTERNO_TECNICO);
+        GuiaAdjunto adjuntoInterno = GuiaAdjunto.builder()
+                .idAdjunto(99)
+                .guia(guiaInterna)
+                .nombreOriginal("manual_galenhos.pdf")
+                .nombreArchivo("uuid.pdf")
+                .tipoMime("application/pdf")
+                .tamanoBytes(1200)
+                .fechaSubida(LocalDateTime.of(2026, 12, 1, 9, 0))
+                .build();
+
+        when(adjuntoRepository.findById(99)).thenReturn(Optional.of(adjuntoInterno));
+        assertThatThrownBy(() -> service.descargarAdjunto(99, null))
+                .isInstanceOf(RecursoNoEncontradoException.class);
+
+        when(repository.findById(50)).thenReturn(Optional.of(guiaInterna));
+        when(usuarioRepository.findByCorreo(ctxPracticante.correo())).thenReturn(Optional.of(practicante));
+        MockMultipartFile pdf = new MockMultipartFile("archivo", "test.pdf", "application/pdf", "%PDF-1.4".getBytes());
+
+        assertThatThrownBy(() -> service.subirAdjunto(50, pdf, ctxPracticante))
+                .isInstanceOf(NoAutorizadoException.class);
     }
 }

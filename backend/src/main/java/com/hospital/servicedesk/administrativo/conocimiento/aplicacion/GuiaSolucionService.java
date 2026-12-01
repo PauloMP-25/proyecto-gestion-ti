@@ -4,6 +4,8 @@ import com.hospital.servicedesk.administrativo.conocimiento.dto.GuiaDTOs.*;
 import com.hospital.servicedesk.compartido.auditoria.ContextoActor;
 import com.hospital.servicedesk.dtos.PaginaRespuesta;
 import com.hospital.servicedesk.entities.AmbitoGuia;
+import org.springframework.core.io.Resource;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -19,4 +21,9 @@ public interface GuiaSolucionService {
     void cambiarEstadoPublicado(Integer id, boolean publicado, ContextoActor ctx);
     GuiaRespuesta votar(Integer id, boolean esUtil, ContextoActor ctx);
     void registrarVisita(Integer id, ContextoActor ctx);
+    AdjuntoRespuesta subirAdjunto(Integer idGuia, MultipartFile archivo, ContextoActor ctx);
+    void eliminarAdjunto(Integer idGuia, Integer idAdjunto, ContextoActor ctx);
+    DescargaAdjunto descargarAdjunto(Integer idAdjunto, ContextoActor ctx);
+
+    record DescargaAdjunto(Resource recurso, String nombreOriginal, String tipoMime, long tamanoBytes) {}
 }

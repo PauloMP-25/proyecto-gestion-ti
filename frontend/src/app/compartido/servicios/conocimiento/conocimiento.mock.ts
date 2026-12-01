@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { delay } from 'rxjs/operators';
-import { ArticuloConocimiento } from '../../modelos/articulo-conocimiento.model';
+import { AdjuntoGuia, ArticuloConocimiento } from '../../modelos/articulo-conocimiento.model';
 import { ConocimientoApi, FiltrosConocimiento } from './conocimiento.api';
 
 const NOMBRE_CATEGORIA: Record<number, string> = {
@@ -441,6 +441,8 @@ function articuloCompleto(
     autorNombre: base.autorNombre ?? 'Mesa de Ayuda',
     autorId: base.autorId ?? 1,
     puedeEditar: base.puedeEditar ?? true,
+    urlVideo: base.urlVideo ?? null,
+    adjuntos: base.adjuntos ?? [],
   };
 }
 
@@ -539,5 +541,32 @@ export class ConocimientoMock extends ConocimientoApi {
   eliminar(id: number): Observable<void> {
     this.articulos = this.articulos.filter((a) => a.id !== id);
     return of(undefined).pipe(delay(400));
+  }
+
+  subirAdjunto(idGuia: number, archivo: File): Observable<AdjuntoGuia> {
+    const art = this.articulos.find((a) => a.id === idGuia);
+    const nuevo: AdjuntoGuia = {
+      id: Date.now(),
+      nombreOriginal: archivo.name,
+      tipoMime: archivo.type || 'application/pdf',
+      tamanoBytes: archivo.size,
+      fechaSubida: new Date().toISOString(),
+    };
+    if (art) {
+      art.adjuntos = [...(art.adjuntos ?? []), nuevo];
+    }
+    return of(structuredClone(nuevo)).pipe(delay(200));
+  }
+
+  eliminarAdjunto(idGuia: number, idAdjunto: number): Observable<void> {
+    const art = this.articulos.find((a) => a.id === idGuia);
+    if (art) {
+      art.adjuntos = (art.adjuntos ?? []).filter((adj) => adj.id !== idAdjunto);
+    }
+    return of(undefined).pipe(delay(200));
+  }
+
+  descargarAdjunto(_idAdjunto: number): Observable<Blob> {
+    return of(new Blob(['%PDF-1.4\n'], { type: 'application/pdf' })).pipe(delay(100));
   }
 }

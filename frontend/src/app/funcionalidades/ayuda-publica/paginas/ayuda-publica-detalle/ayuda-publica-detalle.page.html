@@ -107,6 +107,49 @@
           </section>
         }
 
+        @if (videoEmbedSeguro(); as videoSrc) {
+          <section class="bloque-multimedia" aria-labelledby="video-publico-titulo">
+            <h2 id="video-publico-titulo">Video explicativo</h2>
+            <div class="video-contenedor">
+              <iframe
+                [src]="videoSrc"
+                [title]="'Video explicativo de ' + guia.titulo"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+                loading="lazy"
+              ></iframe>
+            </div>
+          </section>
+        }
+
+        @if (guia.adjuntos && guia.adjuntos.length > 0) {
+          <section class="bloque-multimedia" aria-labelledby="adjuntos-publicos-titulo">
+            <h2 id="adjuntos-publicos-titulo">Documentos descargables</h2>
+            <ul class="lista-adjuntos">
+              @for (adj of guia.adjuntos; track adj.id) {
+                <li class="lista-adjuntos__item">
+                  <div class="lista-adjuntos__info">
+                    <app-icono nombre="description" tamano="sm" aria-hidden="true" />
+                    <div>
+                      <span class="lista-adjuntos__nombre">{{ adj.nombreOriginal }}</span>
+                      <span class="lista-adjuntos__tamano">{{ formatearTamano(adj.tamanoBytes) }}</span>
+                    </div>
+                  </div>
+                  <a
+                    [href]="urlDescarga(adj.id)"
+                    class="lista-adjuntos__btn"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <app-icono nombre="arrow_downward" tamano="xs" aria-hidden="true" />
+                    <span>Descargar</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
         <footer class="ficha-guia__pie">
           <p>¿El problema persiste después de seguir estos pasos?</p>
           <a

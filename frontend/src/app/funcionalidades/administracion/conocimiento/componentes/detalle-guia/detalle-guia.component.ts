@@ -2,15 +2,22 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DatoEtiquetadoComponent } from '../../../../../compartido/ui/moleculas/dato-etiquetado/dato-etiquetado.component';
 import { AlertaEnLineaComponent } from '../../../../../compartido/ui/moleculas/alerta-en-linea/alerta-en-linea.component';
 import { BotonComponent } from '../../../../../compartido/ui/atomos/boton/boton.component';
 import { IconoComponent } from '../../../../../compartido/ui/atomos/icono/icono.component';
+import { AdjuntoGuia } from '../../../../../compartido/modelos/articulo-conocimiento.model';
+import {
+  convertirAUrlEmbedSeguro,
+  formatearTamanoArchivo,
+} from '../../../../../compartido/utilidades/video-embed.util';
 import { ETIQUETA_DIFICULTAD, GuiaVista } from '../../modelos/guias.model';
 import { SeccionSintomaCausaComponent } from './secciones/seccion-sintoma-causa/seccion-sintoma-causa.component';
 import { SeccionPrecaucionesComponent } from './secciones/seccion-precauciones/seccion-precauciones.component';
@@ -34,11 +41,21 @@ import { SeccionPasosSolucionComponent } from './secciones/seccion-pasos-solucio
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetalleGuiaComponent {
+  private readonly sanitizer = inject(DomSanitizer);
+
   readonly guia = input.required<GuiaVista>();
 
   readonly alVotar = output<boolean>();
+  readonly alDescargarAdjunto = output<AdjuntoGuia>();
 
   private readonly _voto = signal<{ id: number; util: boolean } | null>(null);
+  protected readonly formatearTamano = formatearTamanoArchivo;
+
+  protected readonly adjuntos = computed<readonly AdjuntoGuia[]>(() => this.guia().adjuntos ?? []);
+  protected readonly videoEmbedSeguro = computed<SafeResourceUrl | null>(() => {
+    const embed = convertirAUrlEmbedSeguro(this.guia().urlVideo);
+    return embed ? this.sanitizer.bypassSecurityTrustResourceUrl(embed) : null;
+  });
 
   protected readonly sintoma = computed(() => this.guia().sintoma || this.guia().resumen);
   protected readonly pasos = computed<readonly string[]>(() => this.guia().pasos ?? []);

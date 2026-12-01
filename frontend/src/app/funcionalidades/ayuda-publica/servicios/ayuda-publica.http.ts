@@ -47,4 +47,8 @@ export class AyudaPublicaHttp extends AyudaPublicaApi {
       .get<ArticuloConocimientoDto>(`${this.base}/${id}`)
       .pipe(map(mapearArticuloConocimiento));
   }
+
+  urlDescargaAdjunto(idAdjunto: number): string {
+    return `${this.base}/adjuntos/${idAdjunto}/descargar`;
+  }
 }

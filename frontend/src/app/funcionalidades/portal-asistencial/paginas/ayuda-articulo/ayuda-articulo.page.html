@@ -72,6 +72,51 @@
       }
     </section>
 
+    @if (videoEmbedSeguro(); as videoSrc) {
+      <section class="ayuda-articulo__seccion" aria-labelledby="articulo-video-titulo">
+        <h2 id="articulo-video-titulo" class="ayuda-articulo__seccion-titulo">
+          Video explicativo
+        </h2>
+        <div class="ayuda-articulo__video">
+          <iframe
+            [src]="videoSrc"
+            [title]="'Video explicativo de ' + art.titulo"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            loading="lazy"
+          ></iframe>
+        </div>
+      </section>
+    }
+
+    @if (art.adjuntos && art.adjuntos.length > 0) {
+      <section class="ayuda-articulo__seccion" aria-labelledby="articulo-adjuntos-titulo">
+        <h2 id="articulo-adjuntos-titulo" class="ayuda-articulo__seccion-titulo">
+          Documentos de apoyo descargables
+        </h2>
+        <ul class="ayuda-articulo__adjuntos">
+          @for (adj of art.adjuntos; track adj.id) {
+            <li class="ayuda-articulo__adjunto-item">
+              <div class="ayuda-articulo__adjunto-info">
+                <app-icono nombre="description" tamano="sm" aria-hidden="true"></app-icono>
+                <span>
+                  {{ adj.nombreOriginal }} ({{ formatearTamano(adj.tamanoBytes) }})
+                </span>
+              </div>
+              <button
+                type="button"
+                class="ayuda-articulo__btn-descargar"
+                (click)="descargarAdjunto(adj)"
+              >
+                <app-icono nombre="arrow_downward" tamano="xs" aria-hidden="true"></app-icono>
+                <span>Descargar</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     <!-- Feedback: ¿Le sirvió esta guía? -->
     <section class="ayuda-articulo__feedback" aria-labelledby="feedback-titulo">
       @if (resueltoPorGuia()) {

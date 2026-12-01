@@ -7,7 +7,12 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ArticuloConocimiento } from '../../../../compartido/modelos/articulo-conocimiento.model';
+import {
+  convertirAUrlEmbedSeguro,
+  formatearTamanoArchivo,
+} from '../../../../compartido/utilidades/video-embed.util';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
 import { AuthService } from '../../../../nucleo/auth/auth.service';
 import { rutaInicioPorRol } from '../../../../nucleo/auth/ruta-inicio';
@@ -25,10 +30,21 @@ export class AyudaPublicaDetallePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly ayudaApi = inject(AyudaPublicaApi);
   private readonly authService = inject(AuthService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly cargando = signal(true);
   readonly articulo = signal<ArticuloConocimiento | null>(null);
   readonly noEncontrado = signal(false);
+  readonly formatearTamano = formatearTamanoArchivo;
+
+  readonly videoEmbedSeguro = computed<SafeResourceUrl | null>(() => {
+    const embed = convertirAUrlEmbedSeguro(this.articulo()?.urlVideo);
+    return embed ? this.sanitizer.bypassSecurityTrustResourceUrl(embed) : null;
+  });
+
+  urlDescarga(idAdjunto: number): string {
+    return this.ayudaApi.urlDescargaAdjunto(idAdjunto);
+  }
 
   readonly usuarioActual = this.authService.usuarioActual;
   readonly rutaPanel = computed(() => {

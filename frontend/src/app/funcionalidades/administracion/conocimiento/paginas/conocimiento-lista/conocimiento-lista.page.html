@@ -40,7 +40,11 @@
     (alCerrar)="cerrarDetalle()"
   >
     @if (store.seleccionada(); as guia) {
-      <app-detalle-guia [guia]="guia" (alVotar)="store.votarUtil(guia.id, $event)" />
+      <app-detalle-guia
+        [guia]="guia"
+        (alVotar)="store.votarUtil(guia.id, $event)"
+        (alDescargarAdjunto)="store.descargarAdjunto($event)"
+      />
     }
 
     @if (store.seleccionada(); as guia) {

@@ -8,13 +8,19 @@ import com.hospital.servicedesk.entities.AmbitoGuia;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -93,6 +99,42 @@ public class GuiaSolucionController {
     public void cambiarActivo(@PathVariable Integer id, @RequestParam boolean activo,
                               Authentication auth, HttpServletRequest request) {
         service.cambiarEstadoPublicado(id, activo, resolutorActor.resolver(auth, request));
+    }
+
+    @PostMapping(value = "/{id}/adjuntos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'TECNICO', 'PRACTICANTE')")
+    public ResponseEntity<AdjuntoRespuesta> subirAdjunto(
+            @PathVariable Integer id,
+            @RequestParam("archivo") MultipartFile archivo,
+            Authentication auth, HttpServletRequest request) {
+        AdjuntoRespuesta creado = service.subirAdjunto(id, archivo, resolutorActor.resolver(auth, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
+    }
+
+    @DeleteMapping("/{id}/adjuntos/{idAdjunto}")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'TECNICO', 'PRACTICANTE')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminarAdjunto(
+            @PathVariable Integer id,
+            @PathVariable Integer idAdjunto,
+            Authentication auth, HttpServletRequest request) {
+        service.eliminarAdjunto(id, idAdjunto, resolutorActor.resolver(auth, request));
+    }
+
+    @GetMapping("/adjuntos/{idAdjunto}/descargar")
+    public ResponseEntity<Resource> descargarAdjunto(
+            @PathVariable Integer idAdjunto,
+            Authentication auth, HttpServletRequest request) {
+        GuiaSolucionService.DescargaAdjunto descarga =
+                service.descargarAdjunto(idAdjunto, resolutorActor.resolver(auth, request));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(descarga.tipoMime()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(descarga.nombreOriginal(), StandardCharsets.UTF_8)
+                                .build()
+                                .toString())
+                .body(descarga.recurso());
     }
 
 }

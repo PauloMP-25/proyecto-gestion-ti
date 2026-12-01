@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
-import { ArticuloConocimiento } from '../../modelos/articulo-conocimiento.model';
+import { AdjuntoGuia, ArticuloConocimiento } from '../../modelos/articulo-conocimiento.model';
 import { ArticuloConocimientoDto, mapearArticuloConocimiento } from '../../modelos/articulo-conocimiento.mapper';
 import { ConocimientoApi, FiltrosConocimiento } from './conocimiento.api';
 
@@ -71,6 +71,22 @@ export class ConocimientoHttp extends ConocimientoApi {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
+  subirAdjunto(idGuia: number, archivo: File): Observable<AdjuntoGuia> {
+    const formData = new FormData();
+    formData.append('archivo', archivo);
+    return this.http.post<AdjuntoGuia>(`${this.base}/${idGuia}/adjuntos`, formData);
+  }
+
+  eliminarAdjunto(idGuia: number, idAdjunto: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${idGuia}/adjuntos/${idAdjunto}`);
+  }
+
+  descargarAdjunto(idAdjunto: number): Observable<Blob> {
+    return this.http.get(`${this.base}/adjuntos/${idAdjunto}/descargar`, {
+      responseType: 'blob',
+    });
+  }
+
   private construirFormulario(payload: Partial<ArticuloConocimiento>): Record<string, unknown> {
     const pasos = (payload.pasos ?? [])
       .map((p) => p.trim())
@@ -97,6 +113,7 @@ export class ConocimientoHttp extends ConocimientoApi {
       equiposCompatibles: (payload.equiposCompatibles ?? []).map((e) => e.trim()).filter((e) => e.length > 0),
       precauciones: (payload.precauciones ?? []).map((p) => p.trim()).filter((p) => p.length > 0),
       pasos,
+      urlVideo: payload.urlVideo?.trim() || null,
     };
   }
 }

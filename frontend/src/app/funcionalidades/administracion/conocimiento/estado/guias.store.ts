@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { NotificacionService } from '../../../../nucleo/servicios/notificacion.service';
-import { ArticuloConocimiento } from '../../../../compartido/modelos/articulo-conocimiento.model';
+import { AdjuntoGuia, ArticuloConocimiento } from '../../../../compartido/modelos/articulo-conocimiento.model';
 import { ConocimientoApi } from '../../../../compartido/servicios/conocimiento/conocimiento.api';
 import {
   AmbitoGuia,
@@ -129,16 +129,20 @@ export class GuiasStore {
     });
   }
 
-  crear(payload: Partial<ArticuloConocimiento>): Observable<ArticuloConocimiento> {
+  crear(
+    payload: Partial<ArticuloConocimiento>,
+    archivosNuevos: readonly File[] = [],
+  ): Observable<ArticuloConocimiento> {
     this._guardando.set(true);
     return this.api.crear(payload).pipe(
+      switchMap((creada) => this.sincronizarAdjuntos(creada, archivosNuevos, [])),
       tap({
         next: (creada) => {
           this._guias.update((lista) => [creada, ...lista]);
           this.notificacion.exito('Guía publicada correctamente.');
         },
         error: (err) => this.notificacion.error(
-          err?.error?.mensaje || 'No se pudo publicar la guía.',
+          err?.error?.mensaje || err?.error?.message || 'No se pudo publicar la guía.',
         ),
         finalize: () => this._guardando.set(false),
       }),
@@ -148,9 +152,14 @@ export class GuiasStore {
   actualizar(
     id: number,
     payload: Partial<ArticuloConocimiento>,
+    archivosNuevos: readonly File[] = [],
+    adjuntosAEliminar: readonly number[] = [],
   ): Observable<ArticuloConocimiento> {
     this._guardando.set(true);
     return this.api.actualizar(id, payload).pipe(
+      switchMap((actualizada) =>
+        this.sincronizarAdjuntos(actualizada, archivosNuevos, adjuntosAEliminar),
+      ),
       tap({
         next: (actualizada) => {
           this._guias.update((lista) =>
@@ -159,9 +168,50 @@ export class GuiasStore {
           this.notificacion.exito('Guía actualizada correctamente.');
         },
         error: (err) => this.notificacion.error(
-          err?.error?.mensaje || 'No se pudo actualizar la guía.',
+          err?.error?.mensaje || err?.error?.message || 'No se pudo actualizar la guía.',
         ),
         finalize: () => this._guardando.set(false),
+      }),
+    );
+  }
+
+  descargarAdjunto(adjunto: AdjuntoGuia): void {
+    this.api.descargarAdjunto(adjunto.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = adjunto.nombreOriginal;
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: () => this.notificacion.error('No se pudo descargar el documento adjunto.'),
+    });
+  }
+
+  private sincronizarAdjuntos(
+    guia: ArticuloConocimiento,
+    archivosNuevos: readonly File[],
+    adjuntosAEliminar: readonly number[],
+  ): Observable<ArticuloConocimiento> {
+    const eliminaciones$ = adjuntosAEliminar.map((idAdj) =>
+      this.api.eliminarAdjunto(guia.id, idAdj),
+    );
+    const subidas$ = archivosNuevos.map((archivo) => this.api.subirAdjunto(guia.id, archivo));
+
+    if (eliminaciones$.length === 0 && subidas$.length === 0) {
+      return of(guia);
+    }
+
+    const ejecutarEliminaciones$ = eliminaciones$.length > 0 ? forkJoin(eliminaciones$) : of([]);
+    return ejecutarEliminaciones$.pipe(
+      switchMap(() => (subidas$.length > 0 ? forkJoin(subidas$) : of([] as AdjuntoGuia[]))),
+      map((subidos) => {
+        const restantes = (guia.adjuntos ?? []).filter((a) => !adjuntosAEliminar.includes(a.id));
+        return {
+          ...guia,
+          adjuntos: [...restantes, ...subidos],
+        };
       }),
     );
   }

@@ -2,7 +2,9 @@ package com.hospital.servicedesk.administrativo.conocimiento.aplicacion.impl;
 
 import com.hospital.servicedesk.administrativo.conocimiento.aplicacion.GuiaSolucionService;
 import com.hospital.servicedesk.administrativo.conocimiento.dominio.PuntuadorGuias;
+import com.hospital.servicedesk.administrativo.conocimiento.dominio.ValidadorUrlVideo;
 import com.hospital.servicedesk.administrativo.conocimiento.dto.GuiaDTOs.*;
+import com.hospital.servicedesk.administrativo.conocimiento.infraestructura.AlmacenamientoAdjuntosService;
 import com.hospital.servicedesk.administrativo.conocimiento.infraestructura.EspecificacionesGuia;
 import com.hospital.servicedesk.compartido.auditoria.ContextoActor;
 import com.hospital.servicedesk.compartido.util.NormalizadorBusqueda;
@@ -11,14 +13,17 @@ import com.hospital.servicedesk.entities.*;
 import com.hospital.servicedesk.exceptions.NoAutorizadoException;
 import com.hospital.servicedesk.exceptions.RecursoNoEncontradoException;
 import com.hospital.servicedesk.repositories.ErrorConocidoRepository;
+import com.hospital.servicedesk.repositories.GuiaAdjuntoRepository;
 import com.hospital.servicedesk.repositories.UsuarioRepository;
 import com.hospital.servicedesk.repositories.VotoGuiaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -32,6 +37,8 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
     private final ErrorConocidoRepository repository;
     private final VotoGuiaRepository votoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final GuiaAdjuntoRepository adjuntoRepository;
+    private final AlmacenamientoAdjuntosService almacenamientoAdjuntos;
     private final Clock clock;
 
     @Override
@@ -119,6 +126,7 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
                 .pasos(f.pasos() != null ? new ArrayList<>(f.pasos().stream().map(p -> new PasoSolucion(p.descripcion(), p.advertencia())).toList()) : new ArrayList<>())
                 .autor(autor)
                 .fechaActualizacion(ahora)
+                .urlVideo(ValidadorUrlVideo.validarYNormalizar(f.urlVideo()))
                 .build();
 
         g.recalcularTextoBusqueda();
@@ -149,6 +157,7 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
         g.setEquiposCompatibles(f.equiposCompatibles() != null ? new ArrayList<>(f.equiposCompatibles()) : new ArrayList<>());
         g.setPrecauciones(f.precauciones() != null ? new ArrayList<>(f.precauciones()) : new ArrayList<>());
         g.setPasos(f.pasos() != null ? new ArrayList<>(f.pasos().stream().map(p -> new PasoSolucion(p.descripcion(), p.advertencia())).toList()) : new ArrayList<>());
+        g.setUrlVideo(ValidadorUrlVideo.validarYNormalizar(f.urlVideo()));
         g.setFechaActualizacion(ahora);
         g.recalcularTextoBusqueda();
 
@@ -227,6 +236,11 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
             }
         }
         CategoriaGuia cat = g.getCategoria() != null ? g.getCategoria() : CategoriaGuia.SOFTWARE_ASISTENCIAL;
+        List<AdjuntoRespuesta> adjuntosResp = g.getIdError() == null
+                ? List.of()
+                : adjuntoRepository.findByGuia_IdErrorOrderByFechaSubidaAsc(g.getIdError()).stream()
+                        .map(this::mapearAdjunto)
+                        .toList();
         return new GuiaRespuesta(
                 g.getIdError(),
                 g.getTitulo(),
@@ -258,8 +272,69 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
                 g.getSolucionTrabajo(),
                 Boolean.TRUE.equals(g.getPublicado()),
                 g.esPublica(),
-                g.getFechaCreacion()
+                g.getFechaCreacion(),
+                g.getUrlVideo(),
+                adjuntosResp
         );
+    }
+
+    private AdjuntoRespuesta mapearAdjunto(GuiaAdjunto a) {
+        return new AdjuntoRespuesta(
+                a.getIdAdjunto(),
+                a.getNombreOriginal(),
+                a.getTipoMime(),
+                a.getTamanoBytes(),
+                a.getFechaSubida()
+        );
+    }
+
+    @Override
+    @Transactional
+    public AdjuntoRespuesta subirAdjunto(Integer idGuia, MultipartFile archivo, ContextoActor ctx) {
+        ErrorConocido g = repository.findById(idGuia)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Guía no encontrada: " + idGuia));
+        validarPermisoEdicion(g, ctx);
+
+        AlmacenamientoAdjuntosService.ArchivoGuardado guardado = almacenamientoAdjuntos.guardar(archivo);
+        GuiaAdjunto entidad = GuiaAdjunto.builder()
+                .guia(g)
+                .nombreOriginal(guardado.nombreOriginal())
+                .nombreArchivo(guardado.nombreArchivo())
+                .tipoMime(guardado.tipoMime())
+                .tamanoBytes(guardado.tamanoBytes())
+                .fechaSubida(LocalDateTime.now(clock))
+                .build();
+        GuiaAdjunto persistido = adjuntoRepository.save(entidad);
+        log.info("Adjunto '{}' agregado a guía {} por {}", guardado.nombreOriginal(), idGuia, ctx.correo());
+        return mapearAdjunto(persistido);
+    }
+
+    @Override
+    @Transactional
+    public void eliminarAdjunto(Integer idGuia, Integer idAdjunto, ContextoActor ctx) {
+        ErrorConocido g = repository.findById(idGuia)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Guía no encontrada: " + idGuia));
+        validarPermisoEdicion(g, ctx);
+
+        GuiaAdjunto adjunto = adjuntoRepository.findById(idAdjunto)
+                .filter(a -> Objects.equals(a.getGuia().getIdError(), idGuia))
+                .orElseThrow(() -> new RecursoNoEncontradoException("Adjunto no encontrado: " + idAdjunto));
+        adjuntoRepository.delete(adjunto);
+        almacenamientoAdjuntos.eliminar(adjunto.getNombreArchivo());
+        log.info("Adjunto {} eliminado de guía {} por {}", idAdjunto, idGuia, ctx.correo());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DescargaAdjunto descargarAdjunto(Integer idAdjunto, ContextoActor ctx) {
+        GuiaAdjunto adjunto = adjuntoRepository.findById(idAdjunto)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Adjunto no encontrado: " + idAdjunto));
+        ErrorConocido guia = adjunto.getGuia();
+        if (!guia.esPublica() && (ctx == null || !ctx.esPersonalTecnico())) {
+            throw new RecursoNoEncontradoException("Adjunto no encontrado: " + idAdjunto);
+        }
+        Resource recurso = almacenamientoAdjuntos.cargar(adjunto.getNombreArchivo());
+        return new DescargaAdjunto(recurso, adjunto.getNombreOriginal(), adjunto.getTipoMime(), adjunto.getTamanoBytes());
     }
 
     @Override

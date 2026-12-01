@@ -1,4 +1,4 @@
-import { ArticuloConocimiento, NivelDificultad } from './articulo-conocimiento.model';
+import { AdjuntoGuia, ArticuloConocimiento, NivelDificultad } from './articulo-conocimiento.model';
 
 export interface PasoGuiaDto {
   orden?: number;
@@ -37,6 +37,8 @@ export interface ArticuloConocimientoDto {
   fechaCreacion?: string;
   fechaActualizacion?: string;
   fechaActualizacionIso?: string;
+  urlVideo?: string | null;
+  adjuntos?: AdjuntoGuia[];
 }
 
 const CATEGORIAS_POR_CLAVE: Record<string, { id: number; nombre: string }> = {
@@ -122,6 +124,8 @@ export function mapearArticuloConocimiento(dto: ArticuloConocimientoDto): Articu
     autorNombre: dto.autorNombre ?? 'Equipo de soporte',
     autorId: dto.autorId ?? null,
     puedeEditar: dto.puedeEditar ?? false,
+    urlVideo: dto.urlVideo ?? null,
+    adjuntos: Array.isArray(dto.adjuntos) ? dto.adjuntos : [],
   };
 }
 

@@ -83,10 +83,11 @@ export class ConocimientoListaPage implements OnInit {
   }
 
   protected guardarArticulo(payload: GuardarArticuloPayload): void {
+    const { archivosNuevos, adjuntosAEliminar, ...datosGuia } = payload;
     const actual = this.articuloParaEditar();
     const peticion = actual
-      ? this.store.actualizar(actual.id, payload)
-      : this.store.crear(payload);
+      ? this.store.actualizar(actual.id, datosGuia, archivosNuevos, adjuntosAEliminar)
+      : this.store.crear(datosGuia, archivosNuevos);
 
     peticion.subscribe({
       next: () => this.cerrarEditor(),

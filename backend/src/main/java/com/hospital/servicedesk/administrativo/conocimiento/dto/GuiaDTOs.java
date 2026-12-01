@@ -42,7 +42,15 @@ public final class GuiaDTOs {
             List<@NotBlank @Size(max = 50) String> palabrasClave,
             List<@NotBlank @Size(max = 30) String> equiposCompatibles,
             List<@Size(max = 300) String> precauciones,
-            List<@Valid PasoFormulario> pasos) {}
+            List<@Valid PasoFormulario> pasos,
+            @Size(max = 500, message = "El enlace de video no puede superar los 500 caracteres.") String urlVideo) {}
+
+    public record AdjuntoRespuesta(
+            Integer id,
+            String nombreOriginal,
+            String tipoMime,
+            long tamanoBytes,
+            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime fechaSubida) {}
 
     public record VotoFormulario(
             @NotNull(message = "Indique si la guía le fue útil.") Boolean util) {}
@@ -80,7 +88,9 @@ public final class GuiaDTOs {
             String solucionTrabajo,
             boolean publicado,
             boolean esPublico,
-            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime fechaCreacion) {}
+            @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime fechaCreacion,
+            String urlVideo,
+            List<AdjuntoRespuesta> adjuntos) {}
 
     public record GuiaDetalleRespuesta(
             Integer id,

@@ -1,15 +1,24 @@
 import {
   Component,
   OnInit,
+  computed,
   inject,
   signal,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
 import { ConocimientoApi } from '../../../../compartido/servicios/conocimiento/conocimiento.api';
-import { ArticuloConocimiento } from '../../../../compartido/modelos/articulo-conocimiento.model';
+import {
+  AdjuntoGuia,
+  ArticuloConocimiento,
+} from '../../../../compartido/modelos/articulo-conocimiento.model';
+import {
+  convertirAUrlEmbedSeguro,
+  formatearTamanoArchivo,
+} from '../../../../compartido/utilidades/video-embed.util';
 
 @Component({
   selector: 'app-ayuda-articulo-page',
@@ -23,11 +32,31 @@ export class AyudaArticuloPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly conocimientoApi = inject(ConocimientoApi);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly cargando = signal(true);
   readonly articulo = signal<ArticuloConocimiento | null>(null);
   readonly noEncontrado = signal(false);
   readonly resueltoPorGuia = signal(false);
+  readonly formatearTamano = formatearTamanoArchivo;
+
+  readonly videoEmbedSeguro = computed<SafeResourceUrl | null>(() => {
+    const embed = convertirAUrlEmbedSeguro(this.articulo()?.urlVideo);
+    return embed ? this.sanitizer.bypassSecurityTrustResourceUrl(embed) : null;
+  });
+
+  descargarAdjunto(adjunto: AdjuntoGuia): void {
+    this.conocimientoApi.descargarAdjunto(adjunto.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = adjunto.nombreOriginal;
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+    });
+  }
 
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('articuloId');

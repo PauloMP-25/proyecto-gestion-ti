@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { ArticuloConocimiento } from '../../modelos/articulo-conocimiento.model';
+import { AdjuntoGuia, ArticuloConocimiento } from '../../modelos/articulo-conocimiento.model';
 
 export interface FiltrosConocimiento {
   texto?: string;
@@ -28,4 +28,13 @@ export abstract class ConocimientoApi {
 
   /** Elimina un artículo de la base de conocimientos */
   abstract eliminar(id: number): Observable<void>;
+
+  /** Adjunta un documento PDF o Word a una guía */
+  abstract subirAdjunto(idGuia: number, archivo: File): Observable<AdjuntoGuia>;
+
+  /** Elimina un documento adjunto de una guía */
+  abstract eliminarAdjunto(idGuia: number, idAdjunto: number): Observable<void>;
+
+  /** Descarga un documento adjunto con sesión autenticada */
+  abstract descargarAdjunto(idAdjunto: number): Observable<Blob>;
 }

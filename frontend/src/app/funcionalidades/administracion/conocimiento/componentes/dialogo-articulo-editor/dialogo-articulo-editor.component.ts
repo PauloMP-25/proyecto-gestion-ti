@@ -18,9 +18,14 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import {
+  AdjuntoGuia,
   ArticuloConocimiento,
   NivelDificultad,
 } from '../../../../../compartido/modelos/articulo-conocimiento.model';
+import {
+  convertirAUrlEmbedSeguro,
+  formatearTamanoArchivo,
+} from '../../../../../compartido/utilidades/video-embed.util';
 import { DialogoFormularioComponent } from '../../../../../compartido/ui/organismos/dialogo-formulario/dialogo-formulario.component';
 import {
   BarraPestanasComponent,
@@ -49,6 +54,9 @@ export interface GuardarArticuloPayload {
   esPublico: boolean;
   palabrasClave: string[];
   equiposCompatibles: string[];
+  urlVideo: string | null;
+  archivosNuevos: File[];
+  adjuntosAEliminar: number[];
 }
 
 const PESTANAS_EDITOR: readonly Pestana[] = [
@@ -108,6 +116,11 @@ export class DialogoArticuloEditorComponent implements OnInit {
   protected readonly PESTANAS = PESTANAS_EDITOR;
   protected readonly pestanaActiva = signal('formulario');
   protected readonly intentado = signal(false);
+  protected readonly archivosNuevos = signal<File[]>([]);
+  protected readonly adjuntosExistentes = signal<AdjuntoGuia[]>([]);
+  protected readonly adjuntosAEliminar = signal<number[]>([]);
+  protected readonly errorArchivo = signal<string | null>(null);
+  protected readonly formatearTamano = formatearTamanoArchivo;
 
   private contenidoHtmlOriginal = '';
 
@@ -117,6 +130,7 @@ export class DialogoArticuloEditorComponent implements OnInit {
     sintoma: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(300)]],
     causaRaiz: ['', [Validators.maxLength(300)]],
     solucionTemporal: ['', [Validators.maxLength(300)]],
+    urlVideo: ['', [Validators.maxLength(500)]],
     nivelDificultad: this.fb.control<NivelDificultad>('BASICO'),
     minutosEstimados: [5, [Validators.required, Validators.min(1), Validators.max(240)]],
     requiereTecnico: [false],
@@ -174,8 +188,15 @@ export class DialogoArticuloEditorComponent implements OnInit {
       minutosEstimados: valor.minutosEstimados,
       requiereTecnico: valor.requiereTecnico,
       autorNombre: this.articulo()?.autorNombre ?? 'Equipo de soporte',
+      urlVideo: valor.urlVideo.trim() || null,
+      adjuntos: this.adjuntosExistentes(),
       categoria,
     };
+  });
+
+  protected readonly urlVideoInvalida = computed(() => {
+    const raw = this.valorFormulario().urlVideo.trim();
+    return raw.length > 0 && convertirAUrlEmbedSeguro(raw) === null;
   });
 
   protected get pasos(): FormArray<FormControl<string>> {
@@ -199,6 +220,7 @@ export class DialogoArticuloEditorComponent implements OnInit {
       sintoma: articulo.sintoma ?? articulo.resumen,
       causaRaiz: articulo.causaRaiz ?? '',
       solucionTemporal: articulo.solucionTemporal ?? '',
+      urlVideo: articulo.urlVideo ?? '',
       nivelDificultad: articulo.nivelDificultad ?? 'BASICO',
       minutosEstimados: articulo.minutosEstimados ?? 5,
       requiereTecnico: articulo.requiereTecnico ?? false,
@@ -207,8 +229,47 @@ export class DialogoArticuloEditorComponent implements OnInit {
       equiposCompatibles: articulo.equiposCompatibles.join(', '),
     });
 
+    this.adjuntosExistentes.set([...(articulo.adjuntos ?? [])]);
     this.reemplazarPasos(articulo.pasos ?? []);
     this.reemplazarPrecauciones(articulo.precauciones ?? []);
+  }
+
+  protected alSeleccionarArchivos(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const lista = input.files ? Array.from(input.files) : [];
+    this.errorArchivo.set(null);
+
+    const permitidos: File[] = [];
+    for (const archivo of lista) {
+      const lower = archivo.name.toLowerCase();
+      const extensionValida =
+        lower.endsWith('.pdf') || lower.endsWith('.doc') || lower.endsWith('.docx');
+      if (!extensionValida) {
+        this.errorArchivo.set(
+          `«${archivo.name}» no es un documento válido. Solo se permiten PDF o Word (.doc, .docx).`,
+        );
+        continue;
+      }
+      if (archivo.size > 15 * 1024 * 1024) {
+        this.errorArchivo.set(`«${archivo.name}» supera el límite máximo de 15 MB.`);
+        continue;
+      }
+      permitidos.push(archivo);
+    }
+
+    if (permitidos.length > 0) {
+      this.archivosNuevos.update((prev) => [...prev, ...permitidos]);
+    }
+    input.value = '';
+  }
+
+  protected quitarArchivoNuevo(indice: number): void {
+    this.archivosNuevos.update((prev) => prev.filter((_, i) => i !== indice));
+  }
+
+  protected marcarAdjuntoParaEliminar(idAdjunto: number): void {
+    this.adjuntosExistentes.update((prev) => prev.filter((a) => a.id !== idAdjunto));
+    this.adjuntosAEliminar.update((prev) => (prev.includes(idAdjunto) ? prev : [...prev, idAdjunto]));
   }
 
   protected agregarPaso(): void {
@@ -248,7 +309,7 @@ export class DialogoArticuloEditorComponent implements OnInit {
       return;
     }
 
-    if (this.requierePrecauciones()) {
+    if (this.requierePrecauciones() || this.urlVideoInvalida()) {
       this.precauciones.markAsTouched();
       this.pestanaActiva.set('formulario');
       return;
@@ -278,6 +339,9 @@ export class DialogoArticuloEditorComponent implements OnInit {
       esPublico: valor.esPublico,
       palabrasClave: separarEtiquetas(valor.palabrasClave),
       equiposCompatibles: separarEtiquetas(valor.equiposCompatibles),
+      urlVideo: valor.urlVideo.trim() || null,
+      archivosNuevos: this.archivosNuevos(),
+      adjuntosAEliminar: this.adjuntosAEliminar(),
     });
   }
 
