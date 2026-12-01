@@ -1,6 +1,6 @@
 package com.hospital.servicedesk.dtos;
 
-import jakarta.validation.constraints.Email;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
@@ -8,8 +8,8 @@ public class AuthDTOs {
 
     @Data
     public static class LoginRequest {
-        @NotBlank(message = "El correo es obligatorio")
-        @Email(message = "Formato de correo inválido")
+        @NotBlank(message = "El usuario o correo es obligatorio")
+        @JsonAlias("usuario")
         private String correo;
 
         @NotBlank(message = "La contraseña es obligatoria")

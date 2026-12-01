@@ -48,8 +48,8 @@ export class LoginComponent implements OnInit {
   private tokenStorage = inject(TokenStorageService);
   private http = inject(HttpClient);
 
-  public usuario = signal<string>('admin');
-  public password = signal<string>('admin');
+  public usuario = signal<string>('');
+  public password = signal<string>('');
   public mostrarPassword = signal<boolean>(false);
   public recordarCredenciales = signal<boolean>(false);
   public cargando = signal<boolean>(false);
@@ -113,7 +113,10 @@ export class LoginComponent implements OnInit {
           debeCambiarContrasena: !!me.debeCambiarContrasena,
         };
         this.authService.establecerUsuario(sesion);
-        this.router.navigateByUrl(rutaInicioPorRol(rolNormalizado));
+        const destino = sesion.debeCambiarContrasena
+          ? '/cuenta/cambiar-contrasena'
+          : rutaInicioPorRol(rolNormalizado);
+        this.router.navigateByUrl(destino);
       },
       error: (err) => {
         this.cargando.set(false);

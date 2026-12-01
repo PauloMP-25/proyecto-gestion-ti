@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { LayoutService } from '../layout.service';
 import { BotonHamburguesaComponent } from './componentes/boton-hamburguesa/boton-hamburguesa.component';
@@ -24,6 +25,7 @@ import { UsuarioPerfilMenuComponent } from '../../../compartido/ui/moleculas/usu
 export class BarraSuperiorComponent {
   private readonly authService = inject(AuthService);
   private readonly layoutService = inject(LayoutService);
+  private readonly router = inject(Router);
 
   readonly usuarioActual = this.authService.usuarioActual;
   readonly esMovil = this.layoutService.esMovil;
@@ -40,6 +42,10 @@ export class BarraSuperiorComponent {
 
   alternarSidebar(): void {
     this.layoutService.alternarSidebar();
+  }
+
+  irACambiarContrasena(): void {
+    this.router.navigate(['/cuenta/cambiar-contrasena']);
   }
 
   cerrarSesion(): void {

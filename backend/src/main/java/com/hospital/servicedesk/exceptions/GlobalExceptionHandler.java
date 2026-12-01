@@ -83,27 +83,29 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials(
             BadCredentialsException ex, HttpServletRequest request) {
-        ErrorResponse response = ErrorResponse.builder()
-                .status(HttpStatus.UNAUTHORIZED.value())
-                .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
-                .message("Credenciales inválidas")
-                .path(request.getRequestURI())
-                .correlationId(obtenerCorrelationId())
-                .build();
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+        return construir(HttpStatus.UNAUTHORIZED, "Credenciales inválidas", request, null);
+    }
+
+    @ExceptionHandler(CredencialesInvalidasException.class)
+    public ResponseEntity<ErrorResponse> handleCredencialesInvalidas(
+            CredencialesInvalidasException ex, HttpServletRequest request) {
+        log.warn("Autenticación rechazada en {}: {}", request.getRequestURI(), ex.getMessage());
+        return construir(HttpStatus.UNAUTHORIZED,
+                ex.getMessage() != null ? ex.getMessage() : "Credenciales inválidas", request, null);
+    }
+
+    @ExceptionHandler(UsuarioInactivoException.class)
+    public ResponseEntity<ErrorResponse> handleUsuarioInactivo(
+            UsuarioInactivoException ex, HttpServletRequest request) {
+        log.warn("Acceso bloqueado por cuenta inactiva/bloqueada en {}: {}", request.getRequestURI(), ex.getMessage());
+        return construir(HttpStatus.UNAUTHORIZED,
+                ex.getMessage() != null ? ex.getMessage() : "Usuario inactivo o bloqueado", request, null);
     }
 
     @ExceptionHandler(DisabledException.class)
     public ResponseEntity<ErrorResponse> handleDisabled(
             DisabledException ex, HttpServletRequest request) {
-        ErrorResponse response = ErrorResponse.builder()
-                .status(HttpStatus.UNAUTHORIZED.value())
-                .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
-                .message("Usuario inactivo")
-                .path(request.getRequestURI())
-                .correlationId(obtenerCorrelationId())
-                .build();
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+        return construir(HttpStatus.UNAUTHORIZED, "Usuario inactivo", request, null);
     }
 
     @ExceptionHandler(NoAutorizadoException.class)
