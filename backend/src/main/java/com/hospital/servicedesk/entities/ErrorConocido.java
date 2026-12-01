@@ -17,7 +17,7 @@ public class ErrorConocido {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_error_conocido")
+    @Column(name = "id_error")
     private Integer idError;
 
     @Column(name = "titulo", nullable = false, length = 150)

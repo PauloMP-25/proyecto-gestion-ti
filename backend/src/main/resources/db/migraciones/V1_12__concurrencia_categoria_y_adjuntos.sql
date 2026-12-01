@@ -47,7 +47,7 @@ IF OBJECT_ID('dbo.guia_adjunto') IS NULL
 BEGIN
     CREATE TABLE dbo.guia_adjunto (
         id_adjunto      INT IDENTITY(1,1) PRIMARY KEY,
-        id_error        INT NOT NULL CONSTRAINT FK_guia_adjunto_error REFERENCES dbo.error_conocido(id_error_conocido),
+        id_error        INT NOT NULL CONSTRAINT FK_guia_adjunto_error REFERENCES dbo.error_conocido(id_error),
         nombre_original NVARCHAR(255) NOT NULL,
         nombre_archivo  NVARCHAR(120) NOT NULL,
         tipo_mime       NVARCHAR(120) NOT NULL,
