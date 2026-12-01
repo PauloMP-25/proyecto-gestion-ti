@@ -32,8 +32,12 @@ public class SolucionTicket {
     @Column(name = "descripcion", nullable = false, length = 2000)
     private String descripcion;
 
-    @Column(name = "fecha_solucion", nullable = false, insertable = false, updatable = false)
-    private LocalDateTime fechaSolucion;
+    @Column(name = "causa_raiz", length = 1000)
+    private String causaRaiz;
+
+    @Builder.Default
+    @Column(name = "fecha_solucion", nullable = false)
+    private LocalDateTime fechaSolucion = LocalDateTime.now();
 
     @Builder.Default
     @Column(name = "es_solucion_final", nullable = false)

@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,14 +26,18 @@ public class TicketController {
     private final com.hospital.servicedesk.asistencial.atencion.aplicacion.ReportarProblemaService reportarProblemaService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<TicketResponse> createTicket(
             @Valid @RequestBody CreateTicketRequest request,
-            HttpServletRequest httpRequest) {
+            HttpServletRequest httpRequest,
+            Authentication authentication) {
         String clientIp = resolutorIpCliente.resolverIp(httpRequest);
-        return new ResponseEntity<>(ticketService.createTicket(request, clientIp), HttpStatus.CREATED);
+        String correo = authentication != null ? authentication.getName() : null;
+        return new ResponseEntity<>(ticketService.createTicket(request, clientIp, correo), HttpStatus.CREATED);
     }
 
     @PostMapping("/reportar")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<TicketResponse> reportarProblema(
             @Valid @RequestBody com.hospital.servicedesk.asistencial.atencion.dto.ReportarProblemaSolicitud request,
             HttpServletRequest httpRequest,
@@ -40,10 +45,11 @@ public class TicketController {
         String clientIp = resolutorIpCliente.resolverIp(httpRequest);
         String correo = authentication != null ? authentication.getName() : null;
         com.hospital.servicedesk.entities.Ticket ticket = reportarProblemaService.reportar(request, correo, clientIp);
-        return new ResponseEntity<>(ticketService.getTicketById(ticket.getIdTicket()), HttpStatus.CREATED);
+        return new ResponseEntity<>(ticketService.getTicketById(ticket.getIdTicket(), correo), HttpStatus.CREATED);
     }
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<com.hospital.servicedesk.dtos.PaginaRespuesta<TicketResponse>> getAllTickets(
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "10") int tamano,
@@ -61,11 +67,13 @@ public class TicketController {
     }
 
     @GetMapping("/panel-control")
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<List<TicketResponse>> getTicketsPanelControl() {
         return ResponseEntity.ok(ticketService.getTicketsPanelControl());
     }
 
     @GetMapping("/mis-tickets")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<com.hospital.servicedesk.dtos.PaginaRespuesta<TicketResponse>> getMisTickets(
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "10") int tamano,
@@ -75,29 +83,37 @@ public class TicketController {
     }
 
     @GetMapping("/turno/resumen")
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<Map<String, Object>> getResumenTurno(Authentication authentication) {
         String userEmail = authentication != null ? authentication.getName() : null;
         return ResponseEntity.ok(ticketService.getResumenTurno(userEmail));
     }
 
     @GetMapping("/mis-solicitudes/por-confirmar/conteo")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Long> contarPorConfirmar(Authentication authentication) {
         String userEmail = authentication != null ? authentication.getName() : null;
         return ResponseEntity.ok(ticketService.contarPorConfirmar(userEmail));
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<TicketResponse> getTicketById(@PathVariable Integer id, Authentication authentication) {
         String userEmail = authentication != null ? authentication.getName() : null;
         return ResponseEntity.ok(ticketService.getTicketById(id, userEmail));
     }
 
     @GetMapping("/{id}/historial")
-    public ResponseEntity<List<Object>> getHistorialTicket(@PathVariable Integer id) {
-        return ResponseEntity.ok(ticketService.getHistorialTicket(id));
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<HistorialTicketResponse>> getHistorialTicket(
+            @PathVariable Integer id,
+            Authentication authentication) {
+        String userEmail = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(ticketService.getHistorialTicket(id, userEmail));
     }
 
     @RequestMapping(value = "/{id}/asignar", method = {RequestMethod.PUT, RequestMethod.POST})
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<TicketResponse> assignTicket(
             @PathVariable Integer id,
             @Valid @RequestBody AssignRequest request,
@@ -107,6 +123,7 @@ public class TicketController {
     }
 
     @RequestMapping(value = "/{id}/tomar", method = {RequestMethod.PUT, RequestMethod.POST})
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<TicketResponse> tomarTicket(
             @PathVariable Integer id,
             Authentication authentication) {
@@ -115,51 +132,75 @@ public class TicketController {
     }
 
     @RequestMapping(value = {"/{id}/iniciar", "/{id}/iniciar-atencion"}, method = {RequestMethod.PUT, RequestMethod.POST})
-    public ResponseEntity<TicketResponse> iniciarTicket(@PathVariable Integer id) {
-        return ResponseEntity.ok(ticketService.iniciarTicket(id));
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
+    public ResponseEntity<TicketResponse> iniciarTicket(
+            @PathVariable Integer id,
+            Authentication authentication) {
+        String userEmail = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(ticketService.iniciarTicket(id, userEmail));
     }
 
     @RequestMapping(value = "/{id}/escalar", method = {RequestMethod.PUT, RequestMethod.POST})
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<TicketResponse> escalarTicket(
             @PathVariable Integer id,
-            @RequestBody(required = false) Map<String, Object> request) {
-        return ResponseEntity.ok(ticketService.escalarTicket(id, request != null ? request : Map.of()));
+            @RequestBody(required = false) Map<String, Object> request,
+            Authentication authentication) {
+        String userEmail = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(ticketService.escalarTicket(id, request != null ? request : Map.of(), userEmail));
     }
 
     @RequestMapping(value = {"/{id}/resolver", "/{id}/solucion"}, method = {RequestMethod.PUT, RequestMethod.POST})
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<TicketResponse> resolverTicket(
             @PathVariable Integer id,
-            @RequestBody(required = false) Map<String, Object> request) {
-        return ResponseEntity.ok(ticketService.resolverTicket(id, request != null ? request : Map.of()));
+            @RequestBody(required = false) Map<String, Object> request,
+            Authentication authentication) {
+        String userEmail = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(ticketService.resolverTicket(id, request != null ? request : Map.of(), userEmail));
     }
 
     @RequestMapping(value = "/{id}/cerrar", method = {RequestMethod.PUT, RequestMethod.POST})
-    public ResponseEntity<TicketResponse> cerrarTicket(@PathVariable Integer id) {
-        return ResponseEntity.ok(ticketService.cerrarTicket(id));
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<TicketResponse> cerrarTicket(
+            @PathVariable Integer id,
+            Authentication authentication) {
+        String userEmail = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(ticketService.cerrarTicket(id, userEmail));
     }
 
     @RequestMapping(value = "/{id}/reabrir", method = {RequestMethod.PUT, RequestMethod.POST})
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<TicketResponse> reabrirTicket(
             @PathVariable Integer id,
-            @RequestBody(required = false) Map<String, Object> request) {
-        return ResponseEntity.ok(ticketService.reabrirTicket(id, request != null ? request : Map.of()));
+            @RequestBody(required = false) Map<String, Object> request,
+            Authentication authentication) {
+        String userEmail = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(ticketService.reabrirTicket(id, request != null ? request : Map.of(), userEmail));
     }
 
     @RequestMapping(value = {"/{id}/conformidad", "/{id}/confirmar"}, method = {RequestMethod.PUT, RequestMethod.POST})
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<TicketResponse> registrarConformidad(
             @PathVariable Integer id,
-            @RequestBody(required = false) Map<String, Object> request) {
-        return ResponseEntity.ok(ticketService.registrarConformidad(id, request != null ? request : Map.of()));
+            @RequestBody(required = false) Map<String, Object> request,
+            Authentication authentication) {
+        String userEmail = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(ticketService.registrarConformidad(id, request != null ? request : Map.of(), userEmail));
     }
 
     @RequestMapping(value = {"/{id}/encuesta", "/{id}/calificar"}, method = {RequestMethod.PUT, RequestMethod.POST})
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<TicketResponse> registrarEncuesta(
             @PathVariable Integer id,
-            @RequestBody(required = false) Map<String, Object> request) {
-        return ResponseEntity.ok(ticketService.registrarEncuesta(id, request != null ? request : Map.of()));
+            @RequestBody(required = false) Map<String, Object> request,
+            Authentication authentication) {
+        String userEmail = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(ticketService.registrarEncuesta(id, request != null ? request : Map.of(), userEmail));
     }
 
     @PutMapping("/{id}/equipo")
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<TicketResponse> vincularEquipo(
             @PathVariable Integer id,
             @RequestBody(required = false) Map<String, Object> request) {

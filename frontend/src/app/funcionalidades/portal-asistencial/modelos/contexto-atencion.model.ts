@@ -62,4 +62,5 @@ export interface ReportarProblemaSolicitud {
   readonly objetivo: ObjetivoFalla;
   readonly idImpresora?: number | null;
   readonly idAreaManual?: number | null;
+  readonly idCategoria?: number | null;
 }

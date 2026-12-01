@@ -34,6 +34,9 @@ public class TicketDTOs {
 
         @NotNull(message = "La urgencia es obligatoria")
         private Urgencia urgencia;
+
+        private Integer idCategoria;
+        private Integer idArea;
     }
 
     @Data
@@ -90,7 +93,9 @@ public class TicketDTOs {
         private String tecnicoNombre;
         private Integer tecnicoId;
         private String solicitanteNombre;
+        private Integer categoriaId;
         private String categoriaNombre;
+        private String nivelSoporte;
         private String anexoContacto;
         private java.util.List<java.util.Map<String, Object>> historial;
         private LocalDateTime fechaLimiteRespuesta;
@@ -116,7 +121,7 @@ public class TicketDTOs {
 
         public java.util.Map<String, Object> getCategoria() {
             java.util.Map<String, Object> c = new java.util.HashMap<>();
-            c.put("id", 1);
+            c.put("id", categoriaId != null ? categoriaId : 1);
             c.put("nombre", categoriaNombre != null && !categoriaNombre.isBlank() ? categoriaNombre : "Sistemas e Infraestructura TI");
             return c;
         }

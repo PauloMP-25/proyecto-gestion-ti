@@ -1,16 +1,20 @@
 package com.hospital.servicedesk.services.impl;
 
+import com.hospital.servicedesk.compartido.auditoria.AuditoriaTicketService;
+import com.hospital.servicedesk.compartido.auditoria.AuditoriaTicketService.RegistroAuditoriaTicket;
 import com.hospital.servicedesk.operaciones.compromisos.dominio.PoliticaCompromisoAtencion;
 import java.time.Clock;
 
 
 import com.hospital.servicedesk.dtos.TicketDTOs.*;
 import com.hospital.servicedesk.entities.*;
+import com.hospital.servicedesk.exceptions.ConflictoNegocioException;
 import com.hospital.servicedesk.exceptions.RecursoNoEncontradoException;
 import com.hospital.servicedesk.exceptions.ReglaNegocioException;
 import com.hospital.servicedesk.repositories.*;
 import com.hospital.servicedesk.services.TicketService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,18 +38,31 @@ public class TicketServiceImpl implements TicketService {
     private final ElementoConfiguracionRepository ciRepo;
     private final PoliticaCompromisoAtencion politicaCompromiso;
     private final Clock clock;
+    private final AuditoriaTicketService auditoriaTicketService;
+    private final CategoriaRepository categoriaRepo;
+    private final EscalamientoRepository escalamientoRepo;
+    private final SolucionTicketRepository solucionRepo;
 
     @Override
     @Transactional
     public TicketResponse createTicket(CreateTicketRequest req, String clientIp) {
+        return createTicket(req, clientIp, null);
+    }
+
+    @Override
+    @Transactional
+    public TicketResponse createTicket(CreateTicketRequest req, String clientIp, String userEmail) {
         Area area = null;
         ElementoConfiguracion ci = null;
+        if (req.getIdArea() != null) {
+            area = areaRepo.findById(req.getIdArea()).orElse(null);
+        }
         if (clientIp != null && !clientIp.isBlank()) {
             if ("0:0:0:0:0:0:0:1".equals(clientIp) || "::1".equals(clientIp)) clientIp = "127.0.0.1";
             Optional<HistorialAsignacionIP> assignment = ipRepo.findActiveAssignmentByIp(clientIp);
             if (assignment.isPresent()) {
                 ci = assignment.get().getElementoConfiguracion();
-                if (ci != null) area = ci.getArea();
+                if (area == null && ci != null) area = ci.getArea();
             }
         }
         if (area == null) {
@@ -53,7 +70,24 @@ public class TicketServiceImpl implements TicketService {
                     .orElseThrow(() -> new ReglaNegocioException("No hay áreas configuradas en el sistema hospitalario"));
         }
 
-        Prioridad pri = calcPri(req.getImpacto(), req.getUrgencia());
+        Usuario reportante = buscarUsuarioPorIdentificador(userEmail).orElse(null);
+        Categoria categoria = (req.getIdCategoria() != null && categoriaRepo != null)
+                ? categoriaRepo.findById(req.getIdCategoria()).orElse(null)
+                : null;
+
+        LocalDateTime ahora = LocalDateTime.now(clock);
+        Prioridad pri = politicaCompromiso != null
+                ? politicaCompromiso.calcularPrioridad(req.getImpacto(), req.getUrgencia())
+                : null;
+        if (pri == null) {
+            pri = calcPriRespaldo(req.getImpacto(), req.getUrgencia());
+        }
+        LocalDateTime limiteRespuesta = politicaCompromiso != null
+                ? politicaCompromiso.calcularLimiteRespuesta(ahora, req.getImpacto(), req.getUrgencia(), pri)
+                : ahora.plusHours(1);
+        LocalDateTime limiteResolucion = politicaCompromiso != null
+                ? politicaCompromiso.calcularLimite(ahora, req.getImpacto(), req.getUrgencia(), pri)
+                : ahora.plusHours(4);
 
         Ticket ticket = Ticket.builder()
                 .tipo(req.getTipo())
@@ -63,23 +97,22 @@ public class TicketServiceImpl implements TicketService {
                 .urgencia(req.getUrgencia())
                 .prioridad(pri)
                 .estado(EstadoTicket.ABIERTO)
+                .nivelSoporte("N1")
+                .categoria(categoria)
                 .area(area)
                 .elementoConfiguracion(ci)
+                .usuarioReporta(reportante)
                 .ipOrigen(clientIp)
-                .fechaCreacion(LocalDateTime.now(clock))
-                .fechaLimiteResolucion(politicaCompromiso.calcularLimite(LocalDateTime.now(clock), req.getImpacto(), req.getUrgencia(), pri))
+                .fechaCreacion(ahora)
+                .fechaLimiteRespuesta(limiteRespuesta)
+                .fechaLimiteResolucion(limiteResolucion)
                 .estadoSla(EstadoSLA.DENTRO_TIEMPO)
                 .build();
 
         ticket = tRepo.save(ticket);
 
-        HistorialTicket audit = HistorialTicket.builder()
-                .ticket(ticket)
-                .accion("CREACION")
-                .detalle("Ticket creado desde IP: " + clientIp)
-                .fechaAccion(LocalDateTime.now())
-                .build();
-        auditRepo.save(audit);
+        registrarAuditoria(ticket, reportante, "CREACION", null, EstadoTicket.ABIERTO.name(), null,
+                "Ticket creado desde IP: " + clientIp, clientIp);
 
         return map(ticket);
     }
@@ -320,8 +353,13 @@ public class TicketServiceImpl implements TicketService {
                 .filter(t -> t.getEstadoSla() == EstadoSLA.VENCIDO)
                 .count();
 
+        LocalDate hoy = LocalDate.now(clock);
         long resueltosHoy = todos.stream()
-                .filter(t -> t.getEstado() == EstadoTicket.RESUELTO)
+                .filter(t -> t.getEstado() == EstadoTicket.RESUELTO || t.getEstado() == EstadoTicket.CERRADO)
+                .filter(t -> {
+                    LocalDateTime ref = t.getFechaResolucionReal() != null ? t.getFechaResolucionReal() : t.getFechaCreacion();
+                    return ref != null && ref.toLocalDate().isEqual(hoy);
+                })
                 .count();
 
         boolean hayP1SinTomar = todos.stream()
@@ -414,10 +452,26 @@ public class TicketServiceImpl implements TicketService {
     }
 
     @Override
-    public List<Object> getHistorialTicket(Integer id) {
+    @Transactional(readOnly = true)
+    public List<HistorialTicketResponse> getHistorialTicket(Integer id) {
+        return getHistorialTicket(id, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<HistorialTicketResponse> getHistorialTicket(Integer id, String userEmail) {
         Ticket t = tRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
-        return auditRepo.findByTicketIdTicket(id).stream().map(h -> (Object) h).collect(Collectors.toList());
+        validarAccesoLectura(t, userEmail);
+        return auditRepo.findByTicketIdTicket(id).stream()
+                .map(h -> HistorialTicketResponse.builder()
+                        .idHistorial(h.getIdHistorial())
+                        .usuarioNombre(h.getUsuario() != null ? h.getUsuario().getNombreVisible() : "Sistema HSMSI")
+                        .accion(h.getAccion())
+                        .detalle(h.getDetalle())
+                        .fechaAccion(h.getFechaAccion())
+                        .build())
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -425,6 +479,9 @@ public class TicketServiceImpl implements TicketService {
     public TicketResponse assignTicket(Integer id, AssignRequest req, String userEmail) {
         Ticket t = tRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
+        if (t.getEstado() == EstadoTicket.CERRADO) {
+            throw new ConflictoNegocioException("estado", "No se puede asignar un ticket que ya se encuentra cerrado.");
+        }
         Usuario tech = userRepo.findById(req.getTecnicoId())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Técnico", req.getTecnicoId()));
         if (Boolean.FALSE.equals(tech.getActivo())) {
@@ -434,17 +491,21 @@ public class TicketServiceImpl implements TicketService {
         if (!"PRACTICANTE".equals(rolTech) && !"ADMINISTRADOR".equals(rolTech) && !"TECNICO".equals(rolTech)) {
             throw new ReglaNegocioException("tecnicoId", "El usuario seleccionado no pertenece al equipo de soporte técnico.");
         }
+
+        Usuario actor = buscarUsuarioPorIdentificador(userEmail).orElse(null);
+        String estadoAnt = t.getEstado() != null ? t.getEstado().name() : null;
         t.setTecnicoAsignado(tech);
+        t.setNivelSoporte("ADMINISTRADOR".equals(rolTech) ? "N2" : "N1");
         t.setEstado(EstadoTicket.EN_PROGRESO);
+        if (t.getFechaRespuestaReal() == null) {
+            t.setFechaRespuestaReal(LocalDateTime.now(clock));
+        }
         t = tRepo.save(t);
 
-        HistorialTicket audit = HistorialTicket.builder()
-                .ticket(t)
-                .accion("ASIGNACION")
-                .detalle("Ticket asignado al técnico: " + tech.getCorreo())
-                .fechaAccion(LocalDateTime.now())
-                .build();
-        auditRepo.save(audit);
+        String obs = (req.getComentario() != null && !req.getComentario().isBlank())
+                ? " | Observación: " + req.getComentario().trim() : "";
+        registrarAuditoria(t, actor, "ASIGNACION", estadoAnt, EstadoTicket.EN_PROGRESO.name(), req.getComentario(),
+                "Ticket asignado al técnico: " + tech.getNombreVisible() + " (" + tech.getCorreo() + ")" + obs, null);
 
         return map(t);
     }
@@ -454,69 +515,179 @@ public class TicketServiceImpl implements TicketService {
     public TicketResponse tomarTicket(Integer id, String userEmail) {
         Ticket t = tRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
-        if (userEmail != null) {
-            userRepo.findByCorreo(userEmail).ifPresent(t::setTecnicoAsignado);
+        if (t.getEstado() == EstadoTicket.RESUELTO || t.getEstado() == EstadoTicket.CERRADO) {
+            throw new ConflictoNegocioException("estado", "No se puede tomar un ticket que ya está resuelto o cerrado.");
+        }
+        Usuario actor = buscarUsuarioPorIdentificador(userEmail).orElse(null);
+        if (t.getTecnicoAsignado() != null) {
+            boolean esMismo = actor != null && actor.getIdUsuario().equals(t.getTecnicoAsignado().getIdUsuario());
+            if (!esMismo) {
+                throw new ConflictoNegocioException("tecnicoAsignado",
+                        "Otro técnico (" + t.getTecnicoAsignado().getNombreVisible() + ") ya tomó este ticket.");
+            }
+            return map(t);
+        }
+
+        String estadoAnt = t.getEstado() != null ? t.getEstado().name() : null;
+        if (actor != null) {
+            t.setTecnicoAsignado(actor);
+            if ("ADMINISTRADOR".equalsIgnoreCase(actor.getRol())) {
+                t.setNivelSoporte("N2");
+            }
         }
         t.setEstado(EstadoTicket.EN_PROGRESO);
+        if (t.getFechaRespuestaReal() == null) {
+            t.setFechaRespuestaReal(LocalDateTime.now(clock));
+        }
         t = tRepo.save(t);
+
+        registrarAuditoria(t, actor, "TOMAR_TICKET", estadoAnt, EstadoTicket.EN_PROGRESO.name(), null,
+                "Ticket tomado por " + (actor != null ? actor.getNombreVisible() : "soporte técnico"), null);
         return map(t);
     }
 
     @Override
     @Transactional
     public TicketResponse iniciarTicket(Integer id) {
+        return iniciarTicket(id, null);
+    }
+
+    @Override
+    @Transactional
+    public TicketResponse iniciarTicket(Integer id, String userEmail) {
         Ticket t = tRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
+        if (t.getEstado() == EstadoTicket.RESUELTO || t.getEstado() == EstadoTicket.CERRADO) {
+            throw new ConflictoNegocioException("estado", "No se puede iniciar atención en un ticket resuelto o cerrado.");
+        }
+        Usuario actor = buscarUsuarioPorIdentificador(userEmail).orElse(null);
+        String estadoAnt = t.getEstado() != null ? t.getEstado().name() : null;
         t.setEstado(EstadoTicket.EN_PROGRESO);
+        if (t.getFechaRespuestaReal() == null) {
+            t.setFechaRespuestaReal(LocalDateTime.now(clock));
+        }
+        if (t.getTecnicoAsignado() == null && actor != null) {
+            t.setTecnicoAsignado(actor);
+        }
         t = tRepo.save(t);
+
+        registrarAuditoria(t, actor, "INICIO_ATENCION", estadoAnt, EstadoTicket.EN_PROGRESO.name(), null,
+                "Atención técnica iniciada.", null);
         return map(t);
     }
 
     @Override
     @Transactional
     public TicketResponse escalarTicket(Integer id, Map<String, Object> req) {
+        return escalarTicket(id, req, null);
+    }
+
+    @Override
+    @Transactional
+    public TicketResponse escalarTicket(Integer id, Map<String, Object> req, String userEmail) {
         Ticket t = tRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
+        if (t.getEstado() == EstadoTicket.RESUELTO || t.getEstado() == EstadoTicket.CERRADO) {
+            throw new ConflictoNegocioException("estado", "No se puede escalar un ticket resuelto o cerrado.");
+        }
+        String motivo = req != null && req.get("motivo") != null ? req.get("motivo").toString().trim() : "";
+        if (motivo.length() < 20) {
+            throw new ReglaNegocioException("motivo", "Debe indicar un motivo técnico de al menos 20 caracteres para escalar el ticket.");
+        }
+
+        Usuario actor = buscarUsuarioPorIdentificador(userEmail).orElse(t.getTecnicoAsignado());
+        String nivelOrigen = t.getNivelSoporte() != null ? t.getNivelSoporte() : "N1";
+        String estadoAnt = t.getEstado() != null ? t.getEstado().name() : null;
+
+        // Buscar un administrador activo disponible para N2
+        Usuario destinoN2 = userRepo.findAll().stream()
+                .filter(u -> "ADMINISTRADOR".equalsIgnoreCase(u.getRol()) && !Boolean.FALSE.equals(u.getActivo()))
+                .filter(u -> actor == null || !u.getIdUsuario().equals(actor.getIdUsuario()))
+                .findFirst()
+                .orElse(null);
+
         t.setEstado(EstadoTicket.ESCALADO);
-        t.setTecnicoAsignado(null);
+        t.setNivelSoporte("N2");
+        t.setTecnicoAsignado(destinoN2);
         t = tRepo.save(t);
 
-        String motivo = req != null && req.get("motivo") != null ? req.get("motivo").toString() : "Derivado a Soporte Nivel 2";
-        String detalles = req != null && req.get("detallesTecnicos") != null ? req.get("detallesTecnicos").toString() : null;
+        if (escalamientoRepo != null && actor != null) {
+            Escalamiento esc = Escalamiento.builder()
+                    .ticket(t)
+                    .nivelOrigen(nivelOrigen)
+                    .nivelDestino("N2")
+                    .usuarioOrigen(actor)
+                    .usuarioDestino(destinoN2)
+                    .motivo(motivo.length() > 300 ? motivo.substring(0, 300) : motivo)
+                    .fechaEscalamiento(LocalDateTime.now(clock))
+                    .build();
+            escalamientoRepo.save(esc);
+        }
+
+        String detalles = req.get("detallesTecnicos") != null ? req.get("detallesTecnicos").toString().trim() : null;
         String detalleAudit = "Ticket derivado a Soporte Nivel 2. Motivo: " + motivo;
         if (detalles != null && !detalles.isBlank()) {
             detalleAudit += " | Pruebas realizadas: " + detalles;
         }
 
-        HistorialTicket audit = HistorialTicket.builder()
-                .ticket(t)
-                .accion("ESCALAMIENTO")
-                .detalle(detalleAudit)
-                .fechaAccion(LocalDateTime.now())
-                .build();
-        auditRepo.save(audit);
-
+        registrarAuditoria(t, actor, "ESCALAMIENTO", estadoAnt, EstadoTicket.ESCALADO.name(), motivo, detalleAudit, null);
         return map(t);
     }
 
     @Override
     @Transactional
     public TicketResponse resolverTicket(Integer id, Map<String, Object> req) {
+        return resolverTicket(id, req, null);
+    }
+
+    @Override
+    @Transactional
+    public TicketResponse resolverTicket(Integer id, Map<String, Object> req, String userEmail) {
         Ticket t = tRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
+        if (t.getEstado() == EstadoTicket.CERRADO) {
+            throw new ConflictoNegocioException("estado", "No se puede resolver un ticket que ya fue cerrado.");
+        }
+
+        String accionRealizada = extraerTexto(req, "accionRealizada", "solucion", "solucionAplicada");
+        String diagnostico = extraerTexto(req, "diagnostico");
+        String causaRaiz = extraerTexto(req, "causaRaiz");
+        String solucionTexto = !accionRealizada.isBlank() ? accionRealizada : diagnostico;
+        if (solucionTexto.isBlank()) {
+            throw new ReglaNegocioException("solucion", "Debe ingresar el diagnóstico o detalle de la solución aplicada.");
+        }
+
+        Usuario actor = buscarUsuarioPorIdentificador(userEmail).orElse(t.getTecnicoAsignado());
+        String estadoAnt = t.getEstado() != null ? t.getEstado().name() : null;
+        LocalDateTime ahora = LocalDateTime.now(clock);
+
         t.setEstado(EstadoTicket.RESUELTO);
+        if (t.getFechaRespuestaReal() == null) {
+            t.setFechaRespuestaReal(ahora);
+        }
+        t.setFechaResolucionReal(ahora);
         t = tRepo.save(t);
 
-        String solucion = req != null && req.get("solucion") != null 
-                ? req.get("solucion").toString() 
-                : (req != null && req.get("diagnostico") != null ? req.get("diagnostico").toString() : "Problema resuelto satisfactoriamente.");
-        HistorialTicket audit = HistorialTicket.builder()
-                .ticket(t)
-                .accion("RESOLUCION")
-                .detalle("Ticket resuelto. Detalle técnico: " + solucion)
-                .fechaAccion(LocalDateTime.now())
-                .build();
-        auditRepo.save(audit);
+        StringBuilder descSol = new StringBuilder();
+        if (!diagnostico.isBlank()) descSol.append("Diagnóstico: ").append(diagnostico).append(". ");
+        if (!accionRealizada.isBlank()) descSol.append("Acción realizada: ").append(accionRealizada);
+        String descripcionFinal = descSol.toString().trim();
+        if (descripcionFinal.isBlank()) descripcionFinal = solucionTexto;
+
+        if (solucionRepo != null && actor != null) {
+            SolucionTicket sol = SolucionTicket.builder()
+                    .ticket(t)
+                    .usuario(actor)
+                    .descripcion(descripcionFinal.length() > 2000 ? descripcionFinal.substring(0, 2000) : descripcionFinal)
+                    .causaRaiz(!causaRaiz.isBlank() ? (causaRaiz.length() > 1000 ? causaRaiz.substring(0, 1000) : causaRaiz) : null)
+                    .fechaSolucion(ahora)
+                    .esSolucionFinal(true)
+                    .build();
+            solucionRepo.save(sol);
+        }
+
+        registrarAuditoria(t, actor, "RESOLUCION", estadoAnt, EstadoTicket.RESUELTO.name(), null,
+                "Ticket resuelto. Detalle técnico: " + descripcionFinal, null);
 
         return map(t);
     }
@@ -524,18 +695,29 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional
     public TicketResponse cerrarTicket(Integer id) {
+        return cerrarTicket(id, null);
+    }
+
+    @Override
+    @Transactional
+    public TicketResponse cerrarTicket(Integer id, String userEmail) {
         Ticket t = tRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
+        Usuario actor = validarPropietarioOAdmin(t, userEmail);
+        if (t.getEstado() == EstadoTicket.CERRADO) {
+            throw new ConflictoNegocioException("estado", "El ticket ya se encuentra cerrado.");
+        }
+        if (t.getEstado() != EstadoTicket.RESUELTO && (actor == null || !"ADMINISTRADOR".equalsIgnoreCase(actor.getRol()))) {
+            throw new ConflictoNegocioException("estado", "Solo se pueden cerrar tickets que hayan sido marcados como resueltos.");
+        }
+
+        String estadoAnt = t.getEstado() != null ? t.getEstado().name() : null;
         t.setEstado(EstadoTicket.CERRADO);
+        t.setFechaCierre(LocalDateTime.now(clock));
         t = tRepo.save(t);
 
-        HistorialTicket audit = HistorialTicket.builder()
-                .ticket(t)
-                .accion("CIERRE")
-                .detalle("Ticket cerrado formalmente en el sistema.")
-                .fechaAccion(LocalDateTime.now())
-                .build();
-        auditRepo.save(audit);
+        registrarAuditoria(t, actor, "CIERRE", estadoAnt, EstadoTicket.CERRADO.name(), null,
+                "Ticket cerrado formalmente en el sistema.", null);
 
         return map(t);
     }
@@ -543,19 +725,29 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional
     public TicketResponse reabrirTicket(Integer id, Map<String, Object> req) {
+        return reabrirTicket(id, req, null);
+    }
+
+    @Override
+    @Transactional
+    public TicketResponse reabrirTicket(Integer id, Map<String, Object> req, String userEmail) {
         Ticket t = tRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
+        Usuario actor = validarPropietarioOAdmin(t, userEmail);
+        if (t.getEstado() != EstadoTicket.RESUELTO && t.getEstado() != EstadoTicket.CERRADO) {
+            throw new ConflictoNegocioException("estado", "Solo se pueden reabrir tickets en estado Resuelto o Cerrado.");
+        }
+
+        String estadoAnt = t.getEstado().name();
         t.setEstado(EstadoTicket.ABIERTO);
+        t.setFechaCierre(null);
         t = tRepo.save(t);
 
-        String motivo = req != null && req.get("motivo") != null ? req.get("motivo").toString() : "Reapertura de ticket por disconformidad";
-        HistorialTicket audit = HistorialTicket.builder()
-                .ticket(t)
-                .accion("REAPERTURA")
-                .detalle("Ticket reabierto. Motivo indicado: " + motivo)
-                .fechaAccion(LocalDateTime.now())
-                .build();
-        auditRepo.save(audit);
+        String motivo = req != null && req.get("motivo") != null && !req.get("motivo").toString().isBlank()
+                ? req.get("motivo").toString().trim()
+                : "Reapertura de ticket por disconformidad";
+        registrarAuditoria(t, actor, "REAPERTURA", estadoAnt, EstadoTicket.ABIERTO.name(), motivo,
+                "Ticket reabierto. Motivo indicado: " + motivo, null);
 
         return map(t);
     }
@@ -563,15 +755,36 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional
     public TicketResponse registrarConformidad(Integer id, Map<String, Object> req) {
-        return cerrarTicket(id);
+        return cerrarTicket(id, null);
+    }
+
+    @Override
+    @Transactional
+    public TicketResponse registrarConformidad(Integer id, Map<String, Object> req, String userEmail) {
+        return cerrarTicket(id, userEmail);
     }
 
     @Override
     @Transactional
     public TicketResponse registrarEncuesta(Integer id, Map<String, Object> req) {
+        return registrarEncuesta(id, req, null);
+    }
+
+    @Override
+    @Transactional
+    public TicketResponse registrarEncuesta(Integer id, Map<String, Object> req, String userEmail) {
         Ticket t = tRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Ticket", id));
+        Usuario actor = validarPropietarioOAdmin(t, userEmail);
+        if (t.getEstado() != EstadoTicket.RESUELTO && t.getEstado() != EstadoTicket.CERRADO) {
+            throw new ConflictoNegocioException("estado", "Solo se puede calificar una atención que haya sido resuelta.");
+        }
+
+        String estadoAnt = t.getEstado().name();
         t.setEstado(EstadoTicket.CERRADO);
+        if (t.getFechaCierre() == null) {
+            t.setFechaCierre(LocalDateTime.now(clock));
+        }
         t = tRepo.save(t);
 
         int calificacion = 5;
@@ -588,15 +801,10 @@ public class TicketServiceImpl implements TicketService {
                 ? " | Oportunidad: " + req.get("velocidadRespuesta").toString()
                 : "";
 
-        HistorialTicket audit = HistorialTicket.builder()
-                .ticket(t)
-                .accion("CALIFICACION")
-                .detalle(String.format("Encuesta CSAT: %d/5 estrellas%s. Observaciones: %s", calificacion, velocidad, comentario))
-                .fechaAccion(LocalDateTime.now())
-                .build();
-        auditRepo.save(audit);
+        registrarAuditoria(t, actor, "CALIFICACION", estadoAnt, EstadoTicket.CERRADO.name(), null,
+                String.format("Encuesta CSAT: %d/5 estrellas%s. Observaciones: %s", calificacion, velocidad, comentario), null);
 
-        return getTicketById(id);
+        return getTicketById(id, userEmail);
     }
 
     @Override
@@ -638,14 +846,87 @@ public class TicketServiceImpl implements TicketService {
         return ctx;
     }
 
-    private Prioridad calcPri(Impacto imp, Urgencia urg) {
+    private Optional<Usuario> buscarUsuarioPorIdentificador(String identificador) {
+        if (identificador == null || identificador.isBlank()) return Optional.empty();
+        return userRepo.findByCorreoIgnoreCase(identificador.trim())
+                .or(() -> userRepo.findByNombreUsuario(identificador.trim()));
+    }
+
+    private void validarAccesoLectura(Ticket t, String userEmail) {
+        if (userEmail == null || userEmail.isBlank()) return;
+        Usuario u = buscarUsuarioPorIdentificador(userEmail).orElse(null);
+        if (u != null && "USUARIO_FINAL".equalsIgnoreCase(u.getRol())) {
+            if (t.getUsuarioReporta() == null || !userEmail.equalsIgnoreCase(t.getUsuarioReporta().getCorreo())) {
+                throw new AccessDeniedException("No tiene permisos para acceder a esta solicitud");
+            }
+        }
+    }
+
+    private Usuario validarPropietarioOAdmin(Ticket t, String userEmail) {
+        if (userEmail == null || userEmail.isBlank()) return null;
+        Usuario actor = buscarUsuarioPorIdentificador(userEmail).orElse(null);
+        if (actor == null) return null;
+        if ("ADMINISTRADOR".equalsIgnoreCase(actor.getRol())) {
+            return actor;
+        }
+        boolean esDueno = t.getUsuarioReporta() != null
+                && t.getUsuarioReporta().getIdUsuario().equals(actor.getIdUsuario());
+        if (!esDueno) {
+            throw new AccessDeniedException("Solo el solicitante o el Administrador TI pueden ejecutar esta acción.");
+        }
+        return actor;
+    }
+
+    private String extraerTexto(Map<String, Object> req, String... claves) {
+        if (req == null) return "";
+        for (String k : claves) {
+            Object v = req.get(k);
+            if (v != null && !v.toString().isBlank()) {
+                return v.toString().trim();
+            }
+        }
+        return "";
+    }
+
+    private void registrarAuditoria(Ticket ticket, Usuario actor, String accion, String estadoAnt, String estadoNuevo,
+                                    String motivo, String detalle, String ipOrigen) {
+        if (auditoriaTicketService != null) {
+            auditoriaTicketService.registrar(RegistroAuditoriaTicket.builder()
+                    .ticket(ticket)
+                    .actor(actor)
+                    .accion(accion)
+                    .estadoAnterior(estadoAnt)
+                    .estadoNuevo(estadoNuevo)
+                    .motivo(motivo)
+                    .detalle(detalle)
+                    .ipOrigen(ipOrigen)
+                    .build());
+        } else {
+            auditRepo.save(HistorialTicket.builder()
+                    .ticket(ticket)
+                    .usuario(actor)
+                    .accion(accion)
+                    .estadoAnterior(estadoAnt)
+                    .estadoNuevo(estadoNuevo)
+                    .motivo(motivo)
+                    .detalle(detalle)
+                    .ipOrigen(ipOrigen)
+                    .fechaAccion(LocalDateTime.now(clock))
+                    .build());
+        }
+    }
+
+    private Prioridad calcPriRespaldo(Impacto imp, Urgencia urg) {
         if (imp == Impacto.ALTO && urg == Urgencia.ALTA) return Prioridad.CRITICA;
-        if (imp == Impacto.ALTO || urg == Urgencia.ALTA) return Prioridad.ALTA;
+        if ((imp == Impacto.ALTO && urg == Urgencia.MEDIA) || (imp == Impacto.MEDIO && urg == Urgencia.ALTA)) return Prioridad.ALTA;
         if (imp == Impacto.BAJO && urg == Urgencia.BAJA) return Prioridad.BAJA;
         return Prioridad.MEDIA;
     }
 
     private String deducirCategoria(Ticket t) {
+        if (t.getCategoria() != null && t.getCategoria().getNombre() != null && !t.getCategoria().getNombre().isBlank()) {
+            return t.getCategoria().getNombre();
+        }
         String texto = ((t.getAsunto() != null ? t.getAsunto() : "") + " " + (t.getDescripcion() != null ? t.getDescripcion() : "")).toLowerCase();
         if (texto.contains("internet") || texto.contains("red") || texto.contains("conexion") || texto.contains("conexión") || texto.contains("wifi")) {
             return "Conectividad a Internet";
@@ -665,15 +946,18 @@ public class TicketServiceImpl implements TicketService {
         if (t.getElementoConfiguracion() != null && t.getElementoConfiguracion().getTipoCi() != null) {
             String tipoCi = t.getElementoConfiguracion().getTipoCi().name();
             if (tipoCi.contains("COMPUTADORA")) return "Computadora Asistencial (PC)";
-            if (tipoCi.contains("IMPRESORA")) return "Impresoras y Periféricos";
+            if (tipoCi.contains("IMPRESORA")) return "Impresora Departamental (Grande)";
         }
-        return "Sistemas e Infraestructura TI";
+        return "Soporte Técnico General";
     }
 
     private TicketResponse map(Ticket t) {
         String categoria = deducirCategoria(t);
+        Integer categoriaId = t.getCategoria() != null ? t.getCategoria().getIdCategoria() : null;
         String anexo = (t.getArea() != null && t.getArea().getAnexo() != null) ? t.getArea().getAnexo() : null;
-        LocalDateTime fechaLimiteRespuesta = t.getFechaCreacion() != null ? t.getFechaCreacion().plusHours(1) : null;
+        LocalDateTime fechaLimiteRespuesta = t.getFechaLimiteRespuesta() != null
+                ? t.getFechaLimiteRespuesta()
+                : (t.getFechaCreacion() != null ? t.getFechaCreacion().plusHours(1) : null);
 
         return TicketResponse.builder()
                 .idTicket(t.getIdTicket())
@@ -684,16 +968,21 @@ public class TicketServiceImpl implements TicketService {
                 .urgencia(t.getUrgencia() != null ? t.getUrgencia().name() : null)
                 .prioridad(t.getPrioridad() != null ? t.getPrioridad().name() : null)
                 .estado(t.getEstado() != null ? t.getEstado().name() : null)
+                .nivelSoporte(t.getNivelSoporte() != null ? t.getNivelSoporte() : "N1")
                 .areaNombre(t.getArea() != null ? t.getArea().getNombre() : null)
                 .ciNombre(t.getElementoConfiguracion() != null ? t.getElementoConfiguracion().getNombre() : null)
                 .ipOrigen(t.getIpOrigen())
                 .fechaCreacion(t.getFechaCreacion())
                 .fechaLimiteResolucion(t.getFechaLimiteResolucion())
                 .fechaLimiteRespuesta(fechaLimiteRespuesta)
+                .fechaRespuestaReal(t.getFechaRespuestaReal())
+                .fechaResolucionReal(t.getFechaResolucionReal())
+                .fechaCierre(t.getFechaCierre())
                 .estadoSla(t.getEstadoSla() != null ? t.getEstadoSla().name() : null)
                 .tecnicoId(t.getTecnicoAsignado() != null ? t.getTecnicoAsignado().getIdUsuario() : null)
                 .tecnicoNombre(t.getTecnicoAsignado() != null ? t.getTecnicoAsignado().getNombreVisible() : null)
                 .solicitanteNombre(t.getUsuarioReporta() != null ? t.getUsuarioReporta().getNombreVisible() : "Personal Asistencial")
+                .categoriaId(categoriaId)
                 .categoriaNombre(categoria)
                 .anexoContacto(anexo)
                 .build();

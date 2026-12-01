@@ -2,7 +2,9 @@ package com.hospital.servicedesk.services;
 
 import com.hospital.servicedesk.dtos.TicketDTOs.*;
 import com.hospital.servicedesk.entities.*;
+import com.hospital.servicedesk.exceptions.ConflictoNegocioException;
 import com.hospital.servicedesk.exceptions.RecursoNoEncontradoException;
+import com.hospital.servicedesk.exceptions.ReglaNegocioException;
 import com.hospital.servicedesk.repositories.*;
 import com.hospital.servicedesk.services.impl.TicketServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,11 +14,11 @@ import org.mockito.Mock;
 import com.hospital.servicedesk.operaciones.compromisos.dominio.PoliticaCompromisoAtencion;
 import com.hospital.servicedesk.compartido.auditoria.AuditoriaTicketService;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.AccessDeniedException;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Map;
 import org.mockito.MockitoAnnotations;
-
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -103,12 +105,14 @@ class SlaAndAuditServiceTest {
                 .nombres("Carlos")
                 .apellidos("Pérez")
                 .correo("carlos@hospital.com")
+                .rol("PRACTICANTE")
+                .activo(true)
                 .build();
 
         when(ticketRepository.findById(5)).thenReturn(Optional.of(existingTicket));
         when(usuarioRepository.findById(2)).thenReturn(Optional.of(tecnico));
-        when(usuarioRepository.findByCorreo("admin@hospital.com")).thenReturn(Optional.of(
-                Usuario.builder().idUsuario(1).nombres("Admin").apellidos("Root").correo("admin@hospital.com").build()
+        when(usuarioRepository.findByCorreoIgnoreCase("admin@hospital.com")).thenReturn(Optional.of(
+                Usuario.builder().idUsuario(1).nombres("Admin").apellidos("Root").correo("admin@hospital.com").rol("ADMINISTRADOR").build()
         ));
         when(ticketRepository.save(any(Ticket.class))).thenReturn(existingTicket);
 
@@ -117,7 +121,49 @@ class SlaAndAuditServiceTest {
 
         assertNotNull(response);
         assertEquals("EN_PROGRESO", response.getEstado());
-        verify(auditRepo, times(1)).save(any(HistorialTicket.class));
+        verify(auditoriaTicketService, times(1)).registrar(any());
+    }
+
+    @Test
+    void testDobleTomaLanzaConflicto409() {
+        Usuario tec1 = Usuario.builder().idUsuario(2).nombres("Carlos").apellidos("H").correo("c@h.pe").rol("PRACTICANTE").build();
+        Usuario tec2 = Usuario.builder().idUsuario(3).nombres("Luis").apellidos("A").correo("l@h.pe").rol("PRACTICANTE").build();
+        Ticket ticket = Ticket.builder().idTicket(10).estado(EstadoTicket.EN_PROGRESO).tecnicoAsignado(tec1).build();
+
+        when(ticketRepository.findById(10)).thenReturn(Optional.of(ticket));
+        when(usuarioRepository.findByCorreoIgnoreCase("l@h.pe")).thenReturn(Optional.of(tec2));
+
+        assertThrows(ConflictoNegocioException.class, () -> ticketService.tomarTicket(10, "l@h.pe"));
+    }
+
+    @Test
+    void testEscalamientoSinMotivoMinimo20CaracteresRechazado() {
+        Ticket ticket = Ticket.builder().idTicket(11).estado(EstadoTicket.EN_PROGRESO).build();
+        when(ticketRepository.findById(11)).thenReturn(Optional.of(ticket));
+
+        assertThrows(ReglaNegocioException.class,
+                () -> ticketService.escalarTicket(11, Map.of("motivo", "Muy corto"), "c@h.pe"));
+    }
+
+    @Test
+    void testCerrarTicketAjenoComoUsuarioFinalRechazado403() {
+        Usuario dueno = Usuario.builder().idUsuario(10).correo("dueno@h.pe").rol("USUARIO_FINAL").build();
+        Usuario otro = Usuario.builder().idUsuario(11).correo("otro@h.pe").rol("USUARIO_FINAL").build();
+        Ticket ticket = Ticket.builder().idTicket(12).estado(EstadoTicket.RESUELTO).usuarioReporta(dueno).build();
+
+        when(ticketRepository.findById(12)).thenReturn(Optional.of(ticket));
+        when(usuarioRepository.findByCorreoIgnoreCase("otro@h.pe")).thenReturn(Optional.of(otro));
+
+        assertThrows(AccessDeniedException.class, () -> ticketService.cerrarTicket(12, "otro@h.pe"));
+    }
+
+    @Test
+    void testResolverTicketCerradoLanzaConflicto409() {
+        Ticket ticket = Ticket.builder().idTicket(13).estado(EstadoTicket.CERRADO).build();
+        when(ticketRepository.findById(13)).thenReturn(Optional.of(ticket));
+
+        assertThrows(ConflictoNegocioException.class,
+                () -> ticketService.resolverTicket(13, Map.of("solucion", "Intento tardío"), "c@h.pe"));
     }
 
     @Test

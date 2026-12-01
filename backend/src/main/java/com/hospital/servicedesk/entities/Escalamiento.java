@@ -42,6 +42,7 @@ public class Escalamiento {
     @Column(name = "motivo", nullable = false, length = 300)
     private String motivo;
 
-    @Column(name = "fecha_escalamiento", nullable = false, insertable = false, updatable = false)
-    private LocalDateTime fechaEscalamiento;
+    @Builder.Default
+    @Column(name = "fecha_escalamiento", nullable = false)
+    private LocalDateTime fechaEscalamiento = LocalDateTime.now();
 }

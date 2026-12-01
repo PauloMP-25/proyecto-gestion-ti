@@ -40,8 +40,24 @@ public record ReportarProblemaSolicitud(
         Integer idImpresora,
 
         @Positive(message = "El identificador del área manual debe ser positivo")
-        Integer idAreaManual
+        Integer idAreaManual,
+
+        @Positive(message = "El identificador de la categoría debe ser positivo")
+        Integer idCategoria
 ) {
+    public ReportarProblemaSolicitud(
+            TipoTicket tipo,
+            String asunto,
+            String descripcion,
+            Impacto impacto,
+            Urgencia urgencia,
+            ObjetivoFalla objetivo,
+            Integer idImpresora,
+            Integer idAreaManual
+    ) {
+        this(tipo, asunto, descripcion, impacto, urgencia, objetivo, idImpresora, idAreaManual, null);
+    }
+
     public ReportarProblemaSolicitud {
         asunto = Texto.normalizar(asunto);
         descripcion = Texto.vacioANulo(descripcion);

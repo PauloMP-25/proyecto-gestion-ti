@@ -453,7 +453,7 @@ export class SolicitudFormularioComponent implements OnInit {
     }
     if (this.esTecnico() && valores.solicitanteNombre?.trim()) {
       const cargo = valores.solicitanteCargo?.trim() ? ` (${valores.solicitanteCargo.trim()})` : '';
-      const equipo = valores.equipoInventario?.trim() ? `\n[EQUIPO AFECTADO / CMDB: ${valores.equipoInventario.trim()}]` : '';
+      const equipo = valores.equipoInventario?.trim() ? `\n[EQUIPO AFECTADO: ${valores.equipoInventario.trim()}]` : '';
       descripcionFinal = `[REGISTRADO PARA: ${valores.solicitanteNombre.trim()}${cargo}]${equipo}\n\n${descripcionFinal}`;
     }
 
@@ -496,6 +496,7 @@ export class SolicitudFormularioComponent implements OnInit {
       objetivo: objetivoFinal,
       idImpresora: objetivoFinal === 'IMPRESORA_AREA' ? this.idImpresora() : undefined,
       idAreaManual: areaIdFinal ?? undefined,
+      idCategoria: valores.idCategoria ?? undefined,
     };
 
     this.contextoApi
