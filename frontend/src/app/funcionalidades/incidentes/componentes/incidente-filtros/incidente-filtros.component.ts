@@ -27,7 +27,15 @@ export class IncidenteFiltrosComponent implements OnInit {
   readonly idArea = signal<number | ''>('');
   readonly texto = signal('');
 
-  readonly estados = Object.values(EstadoTicket);
+  readonly estados: EstadoTicket[] = [
+    EstadoTicket.NUEVO,
+    EstadoTicket.ASIGNADO,
+    EstadoTicket.EN_PROCESO,
+    EstadoTicket.ESCALADO,
+    EstadoTicket.RESUELTO,
+    EstadoTicket.CERRADO,
+    EstadoTicket.REABIERTO,
+  ];
   readonly prioridades: PrioridadTicket[] = [
     PrioridadTicket.P1,
     PrioridadTicket.P2,
@@ -41,7 +49,12 @@ export class IncidenteFiltrosComponent implements OnInit {
     if (this.estadoInicial()) {
       this.estado.set(this.estadoInicial());
     }
-    this.ticketsService.areas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(a => this.areas.set(a));
+    this.ticketsService
+      .areas()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(a =>
+        this.areas.set([...a].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es', { sensitivity: 'base' })))
+      );
 
     this.busquedaTexto$.pipe(
       debounceTime(300),

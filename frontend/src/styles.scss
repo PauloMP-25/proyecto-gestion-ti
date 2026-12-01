@@ -111,4 +111,21 @@ input[type='search']::-webkit-search-decoration {
   td:last-child {
     padding-right: 1.5rem !important;
   }
+
+  .col-codigo,
+  .tabla-tickets__codigo,
+  .codigo-texto {
+    white-space: nowrap !important;
+  }
+
+  th.col-codigo,
+  td.col-codigo {
+    min-width: 120px;
+  }
+
+  th.col-prioridad,
+  td.col-prioridad {
+    width: 96px;
+    white-space: nowrap;
+  }
 }

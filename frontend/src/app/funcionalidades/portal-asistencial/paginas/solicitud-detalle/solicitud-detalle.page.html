@@ -53,18 +53,7 @@
 
     <!-- Resumen de solución aplicada y confirmación antes de calificar (etapa RESUELTO) -->
     @if (s.etapa === 'RESUELTO') {
-      @if (s.solucionAplicada) {
-        <section class="solicitud-detalle__seccion" aria-labelledby="solucion-titulo">
-          <h2 id="solucion-titulo" class="solicitud-detalle__seccion-titulo">
-            Solución aplicada por la Mesa de Ayuda
-          </h2>
-          <p class="solicitud-detalle__descripcion-texto">
-            {{ s.solucionAplicada }}
-          </p>
-        </section>
-      }
-
-      <div class="solicitud-detalle__confirmacion">
+      <div class="solicitud-detalle__confirmacion" style="box-sizing: border-box; width: 100%; padding-inline: 2px;">
         <app-tarjeta-confirmacion-solucion
           [ticketId]="s.id"
           (solucionConfirmada)="onSolucionConfirmada()"
@@ -222,11 +211,22 @@
       </section>
     }
 
-    <!-- Novedades y seguimiento asistencial -->
+    <!-- Detalles y seguimiento asistencial -->
     <section class="solicitud-detalle__seccion" aria-labelledby="novedades-titulo">
       <h2 id="novedades-titulo" class="solicitud-detalle__seccion-titulo">
-        Novedades
+        Detalles
       </h2>
+
+      @if (s.solucionAplicada) {
+        <div class="solicitud-detalle__solucion-bloque" style="margin-bottom: 1rem; padding: 0.875rem 1rem; border-radius: 8px; background: var(--color-surface-sunken, #f8fafc); border-left: 3px solid var(--color-secondary-base, #1b5e20);">
+          <strong style="display: block; margin-bottom: 0.35rem; color: var(--color-secondary-base, #1b5e20);">
+            Solución aplicada por la Mesa de Ayuda
+          </strong>
+          <p class="solicitud-detalle__descripcion-texto" style="margin: 0; white-space: pre-line;">
+            {{ s.solucionAplicada }}
+          </p>
+        </div>
+      }
 
       @if (s.hitos && s.hitos.length > 0) {
         <ol class="solicitud-detalle__hitos-lista" aria-label="Novedades de la atención">

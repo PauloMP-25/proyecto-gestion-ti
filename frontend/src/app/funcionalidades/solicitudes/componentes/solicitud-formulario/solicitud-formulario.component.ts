@@ -92,8 +92,8 @@ export class SolicitudFormularioComponent implements OnInit {
   readonly pasoActual = signal<number>(1);
 
   readonly tipo = signal<TipoTicket>('INCIDENTE');
-  readonly impacto = signal<Impacto>('MEDIO');
-  readonly urgencia = signal<Urgencia>('MEDIA');
+  readonly impacto = signal<Impacto>('BAJO');
+  readonly urgencia = signal<Urgencia>('BAJA');
   readonly contexto = signal<ContextoAtencion | null>(null);
   readonly objetivo = signal<ObjetivoFalla>('OTRO');
   readonly idImpresora = signal<number | null>(null);
@@ -453,9 +453,6 @@ export class SolicitudFormularioComponent implements OnInit {
     const valores = this.formulario.getRawValue();
 
     let descripcionFinal = valores.descripcion!.trim();
-    if (valores.anexoContacto?.trim()) {
-      descripcionFinal = `${descripcionFinal}\n\n[CONTACTO / ANEXO: ${valores.anexoContacto.trim()}]`;
-    }
     if (this.esTecnico() && valores.solicitanteNombre?.trim()) {
       const cargo = valores.solicitanteCargo?.trim() ? ` (${valores.solicitanteCargo.trim()})` : '';
       const equipo = valores.equipoInventario?.trim() ? `\n[EQUIPO AFECTADO: ${valores.equipoInventario.trim()}]` : '';

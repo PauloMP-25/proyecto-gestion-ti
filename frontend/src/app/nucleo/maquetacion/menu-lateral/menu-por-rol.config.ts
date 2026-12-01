@@ -18,7 +18,7 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly SeccionMenu[]> = {
     {
       encabezado: 'Mesa de Ayuda (Mi Turno)',
       items: [
-        { titulo: 'Mi turno', ruta: '/mi-turno', icono: 'schedule', exacto: true },
+        { titulo: 'Mi turno', ruta: '/mi-turno', icono: 'schedule' },
         { titulo: 'Consulta rápida', ruta: '/mi-turno/consulta', icono: 'search' },
         { titulo: 'Nueva solicitud', ruta: '/solicitudes/nuevo', icono: 'add_circle' },
         { titulo: 'Bandeja', ruta: '/incidentes/bandeja', icono: 'inbox' },

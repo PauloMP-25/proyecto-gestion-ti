@@ -10,6 +10,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, interval } from 'rxjs';
 import { TurnoApi } from '../../servicios/turno.api';
 import { TicketTurno } from '../../modelos/ticket-turno.model';
 import { RelojService } from '../../../../nucleo/servicios/reloj.service';
@@ -221,6 +222,33 @@ export class FichaAtencionPage implements OnInit {
     }
 
     this.cargarDetalle();
+
+    fromEvent(document, 'visibilitychange')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso();
+        }
+      });
+
+    interval(15000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso();
+        }
+      });
+  }
+
+  private refrescarSilencioso(): void {
+    const id = this.ticketId();
+    if (!id) return;
+    this.turnoApi.obtener(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (t) => this.ticket.set(t),
+        error: () => {},
+      });
   }
 
   cargarDetalle(): void {

@@ -39,45 +39,12 @@
         <app-icono nombre="trending_up" aria-hidden="true" />
         <div>
           <strong>Derivación al Administrador</strong>
-          <p>El ticket saldrá de su turno y pasará a atención del Administrador.</p>
-        </div>
-      </div>
-
-      <!-- Sugerencias rápidas -->
-      <div class="dialogo__sugerencias">
-        <span class="dialogo__sugerencias-label">Sugerencias rápidas:</span>
-        <div class="dialogo__chips" role="group" aria-label="Sugerencias de motivo técnico">
-          @for (sug of sugerencias; track sug) {
-            <button
-              type="button"
-              class="dialogo__chip"
-              (click)="aplicarSugerencia(sug)"
-              [disabled]="procesando()"
-            >
-              + {{ sug }}
-            </button>
-          }
+          <p>El ticket saldrá de su turno y quedará disponible para que un Administrador lo atienda.</p>
         </div>
       </div>
 
       <!-- Formulario -->
       <form [formGroup]="form" (ngSubmit)="enviar()" id="form-escalar" novalidate>
-        <div class="dialogo__campo">
-          <label class="dialogo__label" for="escalar-categoria">
-            Especialidad o área técnica sugerida (opcional)
-          </label>
-          <select
-            id="escalar-categoria"
-            class="dialogo__select"
-            formControlName="categoriaN2Id"
-          >
-            <option [ngValue]="null">-- Sin área específica (Bandeja del Administrador) --</option>
-            @for (esp of especialidadesN2; track esp.id) {
-              <option [ngValue]="esp.id">{{ esp.nombre }}</option>
-            }
-          </select>
-        </div>
-
         <div class="dialogo__campo">
           <label class="dialogo__label" for="escalar-motivo">
             Motivo de la derivación al Administrador *

@@ -66,7 +66,7 @@ export class BandejaTurnoPage implements OnInit {
   readonly ultimoAnuncio = this.alertas.ultimoAnuncio;
 
   // Estados reactivos principales
-  readonly vistaActual = signal<VistaTurno>('EN_ATENCION');
+  readonly vistaActual = signal<VistaTurno>('POR_TOMAR');
   readonly terminoBusqueda = signal<string>('');
   readonly soloUrgentes = signal<boolean>(false);
   readonly cargando = signal<boolean>(true);
@@ -256,9 +256,8 @@ export class BandejaTurnoPage implements OnInit {
   etiquetaAccion(accion: AccionTurno): string {
     switch (accion) {
       case 'TOMAR':
-        return 'Tomar ticket';
       case 'TOMAR_Y_COMENZAR':
-        return 'Tomar y comenzar';
+        return 'Tomar ticket';
       case 'INICIAR':
         return 'Iniciar atención';
       case 'RESOLVER':
@@ -273,10 +272,8 @@ export class BandejaTurnoPage implements OnInit {
   ejecutarAccion(ticket: TicketTurno, accion: AccionTurno, evento: Event): void {
     evento.stopPropagation();
 
-    if (accion === 'TOMAR') {
+    if (accion === 'TOMAR' || accion === 'TOMAR_Y_COMENZAR') {
       this.tomarTicket(ticket.id, false);
-    } else if (accion === 'TOMAR_Y_COMENZAR') {
-      this.tomarTicket(ticket.id, true);
     } else if (accion === 'INICIAR') {
       this.iniciarAtencion(ticket.id);
     } else if (accion === 'RESOLVER') {

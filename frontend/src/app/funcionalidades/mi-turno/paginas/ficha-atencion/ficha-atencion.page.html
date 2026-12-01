@@ -61,6 +61,9 @@
           {{ t.prioridad }}
         </span>
         <span class="ficha-cabecera__codigo">{{ t.codigo }}</span>
+        <span class="insignia-estado-cabecera">
+          {{ t.estado === 'ESCALADO' ? 'Escalado a Administrador' : t.estado === 'EN_PROCESO' ? 'En atención' : t.estado === 'ASIGNADO' ? 'Asignado' : t.estado === 'RESUELTO' ? 'Resuelto' : t.estado === 'CERRADO' ? 'Cerrado' : 'Nuevo' }}
+        </span>
         @if (t.reabierto) {
           <span class="insignia-reabierto">Reabierto</span>
         }

@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   OnInit,
   inject,
   signal,
@@ -7,6 +8,8 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, interval } from 'rxjs';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
 import { LineaTiempoEtapasComponent } from '../../../../compartido/ui/organismos/linea-tiempo-etapas/linea-tiempo-etapas.component';
 import { TarjetaConfirmacionSolucionComponent } from '../../componentes/tarjeta-confirmacion-solucion/tarjeta-confirmacion-solucion.component';
@@ -34,6 +37,7 @@ import { Prioridad } from '../../../../compartido/modelos/prioridad.enum';
 export class SolicitudDetallePage implements OnInit {
   private route = inject(ActivatedRoute);
   private solicitudesApi = inject(PortalSolicitudesApi);
+  private destroyRef = inject(DestroyRef);
 
   readonly cargando = signal(true);
   readonly solicitud = signal<SolicitudDetalle | null>(null);
@@ -55,6 +59,30 @@ export class SolicitudDetallePage implements OnInit {
     }
 
     this.cargarSolicitud(id);
+
+    // Refresco ligero automático al volver a la pestaña y cada 15s solo si está visible
+    fromEvent(document, 'visibilitychange')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso(id);
+        }
+      });
+
+    interval(15000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso(id);
+        }
+      });
+  }
+
+  private refrescarSilencioso(id: number): void {
+    this.solicitudesApi.obtenerDetalle(id).subscribe({
+      next: (data) => this.solicitud.set(data),
+      error: () => {},
+    });
   }
 
   cargarSolicitud(id: number): void {
@@ -236,12 +264,12 @@ export class SolicitudDetallePage implements OnInit {
         return 'Urgencia Inmediata';
       case Prioridad.P2_ALTA:
       case Prioridad.P2:
-        return 'Urgente';
+        return 'Atención Prioritaria';
       case Prioridad.P3_MEDIA:
       case Prioridad.P3:
-        return 'Normal';
+        return 'Atención Normal';
       default:
-        return 'Planificada';
+        return 'Sin Urgencia';
     }
   }
 

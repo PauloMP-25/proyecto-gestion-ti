@@ -779,10 +779,17 @@ public class TicketServiceImpl implements TicketService {
         t = tRepo.save(t);
 
         int calificacion = 5;
-        if (req != null && req.get("calificacion") != null) {
+        Object valorCalif = req != null
+                ? (req.get("calificacion") != null ? req.get("calificacion") : req.get("puntuacion"))
+                : null;
+        if (valorCalif != null) {
             try {
-                calificacion = ((Number) req.get("calificacion")).intValue();
-            } catch (Exception ignored) {}
+                calificacion = ((Number) valorCalif).intValue();
+            } catch (Exception ignored) {
+                try {
+                    calificacion = Integer.parseInt(String.valueOf(valorCalif));
+                } catch (Exception ignored2) {}
+            }
         }
         String comentario = (req != null && req.get("comentario") != null && !req.get("comentario").toString().isBlank())
                 ? req.get("comentario").toString().trim()

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, of, catchError, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, interval } from 'rxjs';
 import { Ticket } from '../../../../compartido/modelos/ticket.model';
 import { ContextoAtencion } from '../../../portal-asistencial/modelos/contexto-atencion.model';
 import { EstadoTicket } from '../../../../compartido/modelos/estado-ticket.enum';
@@ -195,6 +196,33 @@ export class IncidenteDetalleComponent implements OnInit {
       this.ticket.set(t);
       this.cargando.set(false);
     });
+
+    fromEvent(document, 'visibilitychange')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso();
+        }
+      });
+
+    interval(15000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso();
+        }
+      });
+  }
+
+  private refrescarSilencioso(): void {
+    const id = this.ticket()?.id;
+    if (!id) return;
+    this.ticketsService.obtener(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (t) => this.ticket.set(t),
+        error: () => {},
+      });
   }
 
   ejecutar(accion: Accion): void {
