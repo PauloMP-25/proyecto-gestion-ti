@@ -3,13 +3,15 @@ package com.hospital.servicedesk.controllers;
 
 import com.hospital.servicedesk.entities.Categoria;
 import com.hospital.servicedesk.services.CategoriaService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/categorias")
@@ -18,24 +20,27 @@ public class CategoriaController {
 
     private final CategoriaService categoriaService;
 
+    public record CategoriaRequest(
+            @NotBlank(message = "El nombre de la categoría es obligatorio") String nombre,
+            Integer idPadre
+    ) {}
+
     @GetMapping
     public ResponseEntity<List<Categoria>> getAllCategorias(@RequestParam(required = false) Boolean soloActivas) {
         return ResponseEntity.ok(categoriaService.getAllCategorias());
     }
 
     @PostMapping
-    public ResponseEntity<Categoria> createCategoria(@RequestBody Map<String, Object> request) {
-        String nombre = (String) request.get("nombre");
-        Integer idPadre = request.get("idPadre") != null ? (Integer) request.get("idPadre") : null;
-        Categoria categoria = categoriaService.createCategoria(nombre, idPadre);
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public ResponseEntity<Categoria> createCategoria(@Valid @RequestBody CategoriaRequest request) {
+        Categoria categoria = categoriaService.createCategoria(request.nombre().trim(), request.idPadre());
         return new ResponseEntity<>(categoria, HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Categoria> updateCategoria(@PathVariable Integer id, @RequestBody Map<String, Object> request) {
-        String nombre = (String) request.get("nombre");
-        Integer idPadre = request.get("idPadre") != null ? (Integer) request.get("idPadre") : null;
-        Categoria categoria = categoriaService.updateCategoria(id, nombre, idPadre);
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    public ResponseEntity<Categoria> updateCategoria(@PathVariable Integer id, @Valid @RequestBody CategoriaRequest request) {
+        Categoria categoria = categoriaService.updateCategoria(id, request.nombre().trim(), request.idPadre());
         return ResponseEntity.ok(categoria);
     }
 }
