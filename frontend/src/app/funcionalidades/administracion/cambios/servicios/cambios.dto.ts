@@ -96,6 +96,7 @@ export interface CambioSolicitudDto {
   readonly categoria: CategoriaCambio;
   readonly descripcion: string;
   readonly justificacion: string;
+  readonly serviciosAfectados: readonly string[];
   readonly equiposAfectados: readonly string[];
   readonly idTicketOrigen: number | null;
   readonly responsableEjecucion: string | null;
@@ -105,9 +106,8 @@ export interface CambioSolicitudDto {
     readonly idsAreasAfectadas: readonly number[];
     readonly requiereInterrupcion: boolean;
     readonly minutosInterrupcion: number | null;
-    readonly serviciosAfectados: readonly string[];
-    readonly pacientesPotencialmenteAfectados: string | null;
-    readonly descripcion: string;
+    readonly pacientesAfectados: string | null;
+    readonly descripcionImpacto: string;
   };
   readonly pasosImplementacion: readonly {
     readonly descripcion: string;

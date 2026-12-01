@@ -53,11 +53,20 @@ public final class GuiaDTOs {
             Integer id,
             String titulo,
             String resumen,
+            String sintoma,
+            String causaRaiz,
+            String contenidoHtml,
             CategoriaGuia categoria,
+            Integer categoriaId,
+            String categoriaNombre,
             AmbitoGuia ambito,
             NivelDificultad nivelDificultad,
             int minutosEstimados,
             boolean requiereTecnico,
+            List<String> palabrasClave,
+            List<String> equiposCompatibles,
+            List<String> precauciones,
+            List<PasoRespuesta> pasos,
             int conteoUtil,
             int conteoVisitas,
             boolean esUtilPorMi,
@@ -68,6 +77,7 @@ public final class GuiaDTOs {
             String descripcionProblema,
             String solucionTrabajo,
             boolean publicado,
+            boolean esPublico,
             @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss") LocalDateTime fechaCreacion) {}
 
     public record GuiaDetalleRespuesta(

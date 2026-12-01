@@ -112,10 +112,10 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
                 .nivelDificultad(f.nivelDificultad())
                 .minutosEstimados(f.minutosEstimados())
                 .requiereTecnico(f.requiereTecnico())
-                .palabrasClave(f.palabrasClave() != null ? f.palabrasClave() : new ArrayList<>())
-                .equiposCompatibles(f.equiposCompatibles() != null ? f.equiposCompatibles() : new ArrayList<>())
-                .precauciones(f.precauciones() != null ? f.precauciones() : new ArrayList<>())
-                .pasos(f.pasos() != null ? f.pasos().stream().map(p -> new PasoSolucion(p.descripcion(), p.advertencia())).toList() : new ArrayList<>())
+                .palabrasClave(f.palabrasClave() != null ? new ArrayList<>(f.palabrasClave()) : new ArrayList<>())
+                .equiposCompatibles(f.equiposCompatibles() != null ? new ArrayList<>(f.equiposCompatibles()) : new ArrayList<>())
+                .precauciones(f.precauciones() != null ? new ArrayList<>(f.precauciones()) : new ArrayList<>())
+                .pasos(f.pasos() != null ? new ArrayList<>(f.pasos().stream().map(p -> new PasoSolucion(p.descripcion(), p.advertencia())).toList()) : new ArrayList<>())
                 .autor(autor)
                 .fechaActualizacion(ahora)
                 .build();
@@ -143,10 +143,10 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
         g.setNivelDificultad(f.nivelDificultad());
         g.setMinutosEstimados(f.minutosEstimados());
         g.setRequiereTecnico(f.requiereTecnico());
-        g.setPalabrasClave(f.palabrasClave() != null ? f.palabrasClave() : new ArrayList<>());
-        g.setEquiposCompatibles(f.equiposCompatibles() != null ? f.equiposCompatibles() : new ArrayList<>());
-        g.setPrecauciones(f.precauciones() != null ? f.precauciones() : new ArrayList<>());
-        g.setPasos(f.pasos() != null ? f.pasos().stream().map(p -> new PasoSolucion(p.descripcion(), p.advertencia())).toList() : new ArrayList<>());
+        g.setPalabrasClave(f.palabrasClave() != null ? new ArrayList<>(f.palabrasClave()) : new ArrayList<>());
+        g.setEquiposCompatibles(f.equiposCompatibles() != null ? new ArrayList<>(f.equiposCompatibles()) : new ArrayList<>());
+        g.setPrecauciones(f.precauciones() != null ? new ArrayList<>(f.precauciones()) : new ArrayList<>());
+        g.setPasos(f.pasos() != null ? new ArrayList<>(f.pasos().stream().map(p -> new PasoSolucion(p.descripcion(), p.advertencia())).toList()) : new ArrayList<>());
         g.setFechaActualizacion(ahora);
         g.recalcularTextoBusqueda();
 
@@ -211,15 +211,34 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
                         .map(VotoGuia::isEsUtil).orElse(false);
             }
         }
+        List<PasoRespuesta> pasosResp = new ArrayList<>();
+        if (g.getPasos() != null) {
+            for (int i = 0; i < g.getPasos().size(); i++) {
+                PasoSolucion p = g.getPasos().get(i);
+                if (p != null) {
+                    pasosResp.add(new PasoRespuesta(i + 1, p.getDescripcion(), p.getAdvertencia()));
+                }
+            }
+        }
+        CategoriaGuia cat = g.getCategoria() != null ? g.getCategoria() : CategoriaGuia.SOFTWARE_ASISTENCIAL;
         return new GuiaRespuesta(
                 g.getIdError(),
                 g.getTitulo(),
                 g.getDescripcionProblema(),
-                g.getCategoria(),
+                g.getSintoma() != null ? g.getSintoma() : g.getDescripcionProblema(),
+                g.getCausaRaiz(),
+                g.getSolucionTrabajo(),
+                cat,
+                cat.getId(),
+                cat.getEtiqueta(),
                 g.getAmbito(),
                 g.getNivelDificultad(),
-                g.getMinutosEstimados() != null ? g.getMinutosEstimados() : 0,
+                g.getMinutosEstimados() != null ? g.getMinutosEstimados() : 5,
                 g.isRequiereTecnico(),
+                g.getPalabrasClave() != null ? List.copyOf(g.getPalabrasClave()) : List.of(),
+                g.getEquiposCompatibles() != null ? List.copyOf(g.getEquiposCompatibles()) : List.of(),
+                g.getPrecauciones() != null ? List.copyOf(g.getPrecauciones()) : List.of(),
+                pasosResp,
                 g.getConteoUtil(),
                 g.getConteoVisitas(),
                 esUtilMi,
@@ -230,6 +249,7 @@ public class GuiaSolucionServiceImpl implements GuiaSolucionService {
                 g.getDescripcionProblema(),
                 g.getSolucionTrabajo(),
                 Boolean.TRUE.equals(g.getPublicado()),
+                g.esPublica(),
                 g.getFechaCreacion()
         );
     }

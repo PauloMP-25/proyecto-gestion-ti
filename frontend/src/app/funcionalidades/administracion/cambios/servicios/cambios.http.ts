@@ -110,7 +110,7 @@ export class CambiosHttp extends CambiosApi {
 
   listarAreasSeleccionables(): Observable<AreaAfectada[]> {
     return this.http
-      .get<RespuestaLista<AreaSeleccionableDto>>(API_ENDPOINTS.admin.areas)
+      .get<RespuestaLista<AreaSeleccionableDto>>(`${this.base}/areas-seleccionables`)
       .pipe(map((respuesta) => desenvolverLista(respuesta).map(aAreaSeleccionable)));
   }
 }

@@ -138,6 +138,7 @@ export function aCambioSolicitudDto(formulario: CambioFormulario): CambioSolicit
     categoria: formulario.categoria,
     descripcion: formulario.descripcion.trim(),
     justificacion: formulario.justificacion.trim(),
+    serviciosAfectados: formulario.evaluacion.serviciosAfectados,
     equiposAfectados: formulario.equiposAfectados,
     idTicketOrigen: formulario.idTicketOrigen,
     responsableEjecucion: formulario.responsableEjecucion?.trim() || null,
@@ -147,10 +148,9 @@ export function aCambioSolicitudDto(formulario: CambioFormulario): CambioSolicit
       idsAreasAfectadas: formulario.evaluacion.idsAreasAfectadas,
       requiereInterrupcion: formulario.evaluacion.requiereInterrupcion,
       minutosInterrupcion: formulario.evaluacion.minutosInterrupcion,
-      serviciosAfectados: formulario.evaluacion.serviciosAfectados,
-      pacientesPotencialmenteAfectados:
+      pacientesAfectados:
         formulario.evaluacion.pacientesPotencialmenteAfectados?.trim() || null,
-      descripcion: formulario.evaluacion.descripcion.trim(),
+      descripcionImpacto: formulario.evaluacion.descripcion.trim(),
     },
     pasosImplementacion: formulario.pasosImplementacion.map((paso) => ({
       descripcion: paso.descripcion.trim(),

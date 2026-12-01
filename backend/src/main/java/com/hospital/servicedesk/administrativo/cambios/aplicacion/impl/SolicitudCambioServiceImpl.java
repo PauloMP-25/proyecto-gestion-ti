@@ -102,10 +102,10 @@ public class SolicitudCambioServiceImpl implements SolicitudCambioService {
                 .pacientesPotencialmenteAfectados(formulario.evaluacion().pacientesAfectados())
                 .descripcionImpacto(formulario.evaluacion().descripcionImpacto().trim())
                 .areasAfectadas(areas)
-                .serviciosAfectados(formulario.serviciosAfectados() != null ? formulario.serviciosAfectados() : new ArrayList<>())
-                .equiposAfectados(formulario.equiposAfectados() != null ? formulario.equiposAfectados() : new ArrayList<>())
-                .pasosImplementacion(formulario.pasosImplementacion().stream().map(p -> new PasoPlanCambio(p.descripcion(), p.responsable(), p.minutosEstimados())).toList())
-                .pasosReversa(formulario.planReversa().pasos().stream().map(p -> new PasoPlanCambio(p.descripcion(), p.responsable(), p.minutosEstimados())).toList())
+                .serviciosAfectados(formulario.serviciosAfectados() != null ? new ArrayList<>(formulario.serviciosAfectados()) : new ArrayList<>())
+                .equiposAfectados(formulario.equiposAfectados() != null ? new ArrayList<>(formulario.equiposAfectados()) : new ArrayList<>())
+                .pasosImplementacion(new ArrayList<>(formulario.pasosImplementacion().stream().map(p -> new PasoPlanCambio(p.descripcion(), p.responsable(), p.minutosEstimados())).toList()))
+                .pasosReversa(new ArrayList<>(formulario.planReversa().pasos().stream().map(p -> new PasoPlanCambio(p.descripcion(), p.responsable(), p.minutosEstimados())).toList()))
                 .criterioReversa(formulario.planReversa().criterioActivacion().trim())
                 .minutosReversa(formulario.planReversa().minutosEstimados())
                 .planContinuidad(formulario.planReversa().planContinuidad())
@@ -150,10 +150,10 @@ public class SolicitudCambioServiceImpl implements SolicitudCambioService {
         s.setPacientesPotencialmenteAfectados(formulario.evaluacion().pacientesAfectados());
         s.setDescripcionImpacto(formulario.evaluacion().descripcionImpacto().trim());
         s.setAreasAfectadas(areas);
-        s.setServiciosAfectados(formulario.serviciosAfectados() != null ? formulario.serviciosAfectados() : new ArrayList<>());
-        s.setEquiposAfectados(formulario.equiposAfectados() != null ? formulario.equiposAfectados() : new ArrayList<>());
-        s.setPasosImplementacion(formulario.pasosImplementacion().stream().map(p -> new PasoPlanCambio(p.descripcion(), p.responsable(), p.minutosEstimados())).toList());
-        s.setPasosReversa(formulario.planReversa().pasos().stream().map(p -> new PasoPlanCambio(p.descripcion(), p.responsable(), p.minutosEstimados())).toList());
+        s.setServiciosAfectados(formulario.serviciosAfectados() != null ? new ArrayList<>(formulario.serviciosAfectados()) : new ArrayList<>());
+        s.setEquiposAfectados(formulario.equiposAfectados() != null ? new ArrayList<>(formulario.equiposAfectados()) : new ArrayList<>());
+        s.setPasosImplementacion(new ArrayList<>(formulario.pasosImplementacion().stream().map(p -> new PasoPlanCambio(p.descripcion(), p.responsable(), p.minutosEstimados())).toList()));
+        s.setPasosReversa(new ArrayList<>(formulario.planReversa().pasos().stream().map(p -> new PasoPlanCambio(p.descripcion(), p.responsable(), p.minutosEstimados())).toList()));
         s.setCriterioReversa(formulario.planReversa().criterioActivacion().trim());
         s.setMinutosReversa(formulario.planReversa().minutosEstimados());
         s.setPlanContinuidad(formulario.planReversa().planContinuidad());
