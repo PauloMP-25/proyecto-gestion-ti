@@ -44,8 +44,18 @@
           <span class="celda-correo">{{ p.correo }}</span>
         </td>
         <td>
-          <span class="badge-rol" [class.badge-rol--admin]="p.rol === 'ADMINISTRADOR'">
-            {{ p.rol === 'ADMINISTRADOR' ? 'Administrador' : 'Asistencial' }}
+          <span
+            class="badge-rol"
+            [class.badge-rol--admin]="p.rol === 'ADMINISTRADOR'"
+            [class.badge-rol--practicante]="p.rol === 'PRACTICANTE'"
+          >
+            {{
+              p.rol === 'ADMINISTRADOR'
+                ? 'Administrador'
+                : p.rol === 'PRACTICANTE'
+                ? 'Practicante'
+                : 'Asistencial'
+            }}
           </span>
         </td>
         <td class="text-center">

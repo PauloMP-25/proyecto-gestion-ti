@@ -60,6 +60,28 @@ export class DialogoDecisionCambioComponent {
     () => this.presentacion().etiquetaObservacion !== null,
   );
 
+  protected readonly advertenciaHorarioAnticipado = computed<string | null>(() => {
+    if (this.accion() !== 'INICIAR_EJECUCION') {
+      return null;
+    }
+    const inicioIso = this.cambio().horario?.inicioIso;
+    if (!inicioIso) {
+      return null;
+    }
+    const inicioMs = Date.parse(inicioIso);
+    if (Number.isNaN(inicioMs) || inicioMs <= Date.now()) {
+      return null;
+    }
+    const fechaFormateada = new Date(inicioMs).toLocaleString('es-PE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    return `Advertencia: La ventana programada inicia el ${fechaFormateada}. Confirme si desea adelantar la ejecución del cambio antes del horario acordado.`;
+  });
+
   protected readonly mensajeError = computed(() => {
     if (!this.intentado()) {
       return null;

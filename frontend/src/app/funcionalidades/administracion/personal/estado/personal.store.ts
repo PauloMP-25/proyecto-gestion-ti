@@ -45,9 +45,28 @@ export class PersonalStore {
       .pipe(finalize(() => this._cargando.set(false)))
       .subscribe({
         next: (pag) => {
-          this._personal.set(pag.contenido);
-          this._total.set(pag.totalElementos);
-          this._totalPaginas.set(pag.totalPaginas);
+          let lista = pag.contenido || [];
+          const f = this._filtro();
+          if (f.busqueda && f.busqueda.trim()) {
+            const q = f.busqueda.trim().toLowerCase();
+            lista = lista.filter(
+              (p) =>
+                p.nombreVisible.toLowerCase().includes(q) ||
+                p.nombreCompleto.toLowerCase().includes(q) ||
+                p.correo.toLowerCase().includes(q) ||
+                (p.nombreUsuario ?? '').toLowerCase().includes(q)
+            );
+          }
+          if (f.idArea != null) {
+            lista = lista.filter((p) => p.idArea === f.idArea);
+          }
+          if (f.rol) {
+            lista = lista.filter((p) => p.rol === f.rol);
+          }
+          this._personal.set(lista);
+          const filtroLocalActivo = Boolean((f.busqueda && f.busqueda.trim()) || f.idArea != null || f.rol);
+          this._total.set(filtroLocalActivo ? lista.length : pag.totalElementos);
+          this._totalPaginas.set(filtroLocalActivo ? 1 : pag.totalPaginas);
         },
         error: (err) => {
           const mensaje = err?.error?.mensaje || 'Error al cargar el listado de personal.';

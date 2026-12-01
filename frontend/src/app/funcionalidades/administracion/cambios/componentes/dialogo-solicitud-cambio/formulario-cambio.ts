@@ -214,7 +214,11 @@ function aHorario(inicio: string, fin: string): { inicioIso: string; finIso: str
   if (Number.isNaN(inicioFecha.getTime()) || Number.isNaN(finFecha.getTime())) {
     return null;
   }
-  return { inicioIso: inicioFecha.toISOString(), finIso: finFecha.toISOString() };
+  const formatearLocal = (f: Date): string => {
+    const dos = (n: number): string => String(n).padStart(2, '0');
+    return `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}T${dos(f.getHours())}:${dos(f.getMinutes())}:00`;
+  };
+  return { inicioIso: formatearLocal(inicioFecha), finIso: formatearLocal(finFecha) };
 }
 
 export function aDatetimeLocal(iso: string | null | undefined): string {

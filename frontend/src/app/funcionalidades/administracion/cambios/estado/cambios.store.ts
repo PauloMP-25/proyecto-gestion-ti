@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, finalize, tap } from 'rxjs';
 import { NotificacionService } from '../../../../nucleo/servicios/notificacion.service';
+import { AuthService } from '../../../../nucleo/auth/auth.service';
 import {
   AccionCambio,
   AreaAfectada,
@@ -31,6 +32,7 @@ const MENSAJE_ERROR_CARGA = 'No se pudieron cargar las solicitudes de cambio. In
 export class CambiosStore {
   private readonly api = inject(CambiosApi);
   private readonly notificacion = inject(NotificacionService);
+  private readonly authService = inject(AuthService);
 
   // ── Estado privado
   private readonly _cambios = signal<CambioResumen[]>([]);
@@ -78,7 +80,17 @@ export class CambiosStore {
 
   readonly accionesDelSeleccionado = computed<readonly AccionCambio[]>(() => {
     const seleccionado = this._seleccionado();
-    return seleccionado ? accionesPermitidas(seleccionado.estado) : [];
+    if (!seleccionado) return [];
+    const base = accionesPermitidas(seleccionado.estado);
+    const usuario = this.authService.usuarioActual();
+    const solicitante = (seleccionado.solicitante || '').trim().toLowerCase();
+    const esMismoSolicitante =
+      !!usuario &&
+      !!solicitante &&
+      [usuario.nombreCompleto, usuario.correo]
+        .filter(Boolean)
+        .some((v) => String(v).trim().toLowerCase() === solicitante);
+    return esMismoSolicitante ? base.filter((a) => a !== 'APROBAR') : base;
   });
 
   // ── Comandos

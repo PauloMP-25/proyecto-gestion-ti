@@ -33,7 +33,14 @@ export class PersonalHttp extends PersonalApi {
       .set('tamano', String(filtro?.tamano ?? 10));
 
     if (filtro?.busqueda && filtro.busqueda.trim()) {
-      params = params.set('busqueda', filtro.busqueda.trim());
+      const q = filtro.busqueda.trim();
+      params = params.set('busqueda', q).set('buscar', q);
+    }
+    if (filtro?.idArea != null) {
+      params = params.set('idArea', String(filtro.idArea));
+    }
+    if (filtro?.rol) {
+      params = params.set('rol', filtro.rol);
     }
 
     return this.http

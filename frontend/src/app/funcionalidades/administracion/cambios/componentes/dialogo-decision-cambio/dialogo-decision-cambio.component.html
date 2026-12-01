@@ -5,6 +5,15 @@
   (cancelar)="alCancelar.emit()"
 >
   <div cuerpo>
+    @if (advertenciaHorarioAnticipado(); as aviso) {
+      <div
+        role="alert"
+        style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; border-radius: 8px; background: var(--color-aviso-bg, #fef3c7); border: 1px solid var(--color-aviso-border, #f59e0b); color: var(--color-aviso-text, #92400e); font-size: 0.875rem; font-weight: 600;"
+      >
+        {{ aviso }}
+      </div>
+    }
+
     <p class="descripcion">{{ presentacion().descripcion }}</p>
 
     @if (muestraObservacion()) {
