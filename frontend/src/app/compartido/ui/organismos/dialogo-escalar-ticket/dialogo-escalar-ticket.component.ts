@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DialogoAccesibleDirective } from '../../../directivas/dialogo-accesible.directive';
@@ -65,8 +66,15 @@ export class DialogoEscalarTicketComponent {
     { id: 5, nombre: 'Seguridad y Políticas de Red' },
   ];
 
-  readonly conteoMotivo = computed(() => textoUtil(this.form.controls.motivo.value).length);
-  readonly conteoDetalles = computed(() => (this.form.controls.detallesTecnicos.value || '').trim().length);
+  private readonly motivoValor = toSignal(this.form.controls.motivo.valueChanges, {
+    initialValue: this.form.controls.motivo.value,
+  });
+  private readonly detallesValor = toSignal(this.form.controls.detallesTecnicos.valueChanges, {
+    initialValue: this.form.controls.detallesTecnicos.value,
+  });
+
+  readonly conteoMotivo = computed(() => textoUtil(this.motivoValor()).length);
+  readonly conteoDetalles = computed(() => (this.detallesValor() || '').trim().length);
 
   aplicarSugerencia(sugerencia: string): void {
     const actual = this.form.controls.motivo.value.trim();

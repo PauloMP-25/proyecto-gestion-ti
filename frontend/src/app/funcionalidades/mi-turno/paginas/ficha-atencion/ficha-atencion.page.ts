@@ -21,7 +21,7 @@ import { SlaCalculado } from '../../../../compartido/modelos/sla-vista.model';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
 import { CronometroAtencionComponent } from '../../../../compartido/ui/moleculas/cronometro-atencion/cronometro-atencion.component';
 import { LineaTiempoAuditoriaComponent } from '../../../../compartido/ui/moleculas/linea-tiempo-auditoria/linea-tiempo-auditoria.component';
-import { ItemAuditoria } from '../../../../compartido/modelos/auditoria.model';
+import { ItemAuditoria, mapearHistorialEntradaAItemAuditoria } from '../../../../compartido/modelos/auditoria.model';
 import { BarraAccionesTicketComponent } from '../../componentes/barra-acciones-ticket/barra-acciones-ticket.component';
 import { DialogoResolverTicketComponent } from '../../../../compartido/ui/organismos/dialogo-resolver-ticket/dialogo-resolver-ticket.component';
 import { DialogoEscalarTicketComponent } from '../../../../compartido/ui/organismos/dialogo-escalar-ticket/dialogo-escalar-ticket.component';
@@ -94,6 +94,10 @@ export class FichaAtencionPage implements OnInit {
   readonly eventosAuditoria = computed<ItemAuditoria[]>(() => {
     const t = this.ticket();
     if (!t) return [];
+
+    if (t.historial && t.historial.length > 0) {
+      return t.historial.map((h, i) => mapearHistorialEntradaAItemAuditoria(h, i));
+    }
 
     const eventos: ItemAuditoria[] = [
       {
@@ -272,7 +276,9 @@ export class FichaAtencionPage implements OnInit {
         error: (err: unknown) => {
           this.procesandoAccion.set(false);
           if (err instanceof HttpErrorResponse && err.status === 409) {
-            this.mensajeAlerta.set('Otro técnico ya tomó este ticket.');
+            const msg = err.error?.message || err.error?.mensaje || 'Otro integrante del equipo ya tomó este ticket.';
+            this.mensajeAlerta.set(msg);
+            this.cargarDetalle();
           } else {
             this.mensajeAlerta.set('No se pudo tomar el ticket. Intente nuevamente.');
           }

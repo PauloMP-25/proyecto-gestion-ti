@@ -431,24 +431,7 @@ public class TicketServiceImpl implements TicketService {
                 }
             }
         }
-        TicketResponse resp = map(t);
-        List<Map<String, Object>> histList = auditRepo.findByTicketIdTicket(id).stream()
-                .map(h -> {
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("id", h.getIdHistorial());
-                    m.put("accion", h.getAccion());
-                    m.put("detalle", h.getDetalle());
-                    m.put("fechaAccion", h.getFechaAccion() != null ? h.getFechaAccion().toString() : null);
-                    if (h.getUsuario() != null) {
-                        m.put("usuario", h.getUsuario().getNombreVisible());
-                    } else {
-                        m.put("usuario", "Sistema HSMSI");
-                    }
-                    return m;
-                })
-                .collect(Collectors.toList());
-        resp.setHistorial(histList);
-        return resp;
+        return mapConHistorial(t);
     }
 
     @Override
@@ -468,6 +451,9 @@ public class TicketServiceImpl implements TicketService {
                         .idHistorial(h.getIdHistorial())
                         .usuarioNombre(h.getUsuario() != null ? h.getUsuario().getNombreVisible() : "Sistema HSMSI")
                         .accion(h.getAccion())
+                        .estadoAnterior(h.getEstadoAnterior())
+                        .estadoNuevo(h.getEstadoNuevo())
+                        .ipOrigen(h.getIpOrigen())
                         .detalle(h.getDetalle())
                         .fechaAccion(h.getFechaAccion())
                         .build())
@@ -507,7 +493,7 @@ public class TicketServiceImpl implements TicketService {
         registrarAuditoria(t, actor, "ASIGNACION", estadoAnt, EstadoTicket.EN_PROGRESO.name(), req.getComentario(),
                 "Ticket asignado al técnico: " + tech.getNombreVisible() + " (" + tech.getCorreo() + ")" + obs, null);
 
-        return map(t);
+        return mapConHistorial(t);
     }
 
     @Override
@@ -525,7 +511,7 @@ public class TicketServiceImpl implements TicketService {
                 throw new ConflictoNegocioException("tecnicoAsignado",
                         "Otro técnico (" + t.getTecnicoAsignado().getNombreVisible() + ") ya tomó este ticket.");
             }
-            return map(t);
+            return mapConHistorial(t);
         }
 
         String estadoAnt = t.getEstado() != null ? t.getEstado().name() : null;
@@ -543,7 +529,7 @@ public class TicketServiceImpl implements TicketService {
 
         registrarAuditoria(t, actor, "TOMAR_TICKET", estadoAnt, EstadoTicket.EN_PROGRESO.name(), null,
                 "Ticket tomado por " + (actor != null ? actor.getNombreVisible() : "soporte técnico"), null);
-        return map(t);
+        return mapConHistorial(t);
     }
 
     @Override
@@ -573,7 +559,7 @@ public class TicketServiceImpl implements TicketService {
 
         registrarAuditoria(t, actor, "INICIO_ATENCION", estadoAnt, EstadoTicket.EN_PROGRESO.name(), null,
                 "Atención técnica iniciada.", null);
-        return map(t);
+        return mapConHistorial(t);
     }
 
     @Override
@@ -631,7 +617,7 @@ public class TicketServiceImpl implements TicketService {
         }
 
         registrarAuditoria(t, actor, "ESCALAMIENTO", estadoAnt, EstadoTicket.ESCALADO.name(), motivo, detalleAudit, null);
-        return map(t);
+        return mapConHistorial(t);
     }
 
     @Override
@@ -689,7 +675,7 @@ public class TicketServiceImpl implements TicketService {
         registrarAuditoria(t, actor, "RESOLUCION", estadoAnt, EstadoTicket.RESUELTO.name(), null,
                 "Ticket resuelto. Detalle técnico: " + descripcionFinal, null);
 
-        return map(t);
+        return mapConHistorial(t);
     }
 
     @Override
@@ -719,7 +705,7 @@ public class TicketServiceImpl implements TicketService {
         registrarAuditoria(t, actor, "CIERRE", estadoAnt, EstadoTicket.CERRADO.name(), null,
                 "Ticket cerrado formalmente en el sistema.", null);
 
-        return map(t);
+        return mapConHistorial(t);
     }
 
     @Override
@@ -740,6 +726,8 @@ public class TicketServiceImpl implements TicketService {
 
         String estadoAnt = t.getEstado().name();
         t.setEstado(EstadoTicket.ABIERTO);
+        t.setTecnicoAsignado(null);
+        t.setFechaResolucionReal(null);
         t.setFechaCierre(null);
         t = tRepo.save(t);
 
@@ -749,7 +737,7 @@ public class TicketServiceImpl implements TicketService {
         registrarAuditoria(t, actor, "REAPERTURA", estadoAnt, EstadoTicket.ABIERTO.name(), motivo,
                 "Ticket reabierto. Motivo indicado: " + motivo, null);
 
-        return map(t);
+        return mapConHistorial(t);
     }
 
     @Override
@@ -949,6 +937,28 @@ public class TicketServiceImpl implements TicketService {
             if (tipoCi.contains("IMPRESORA")) return "Impresora Departamental (Grande)";
         }
         return "Soporte Técnico General";
+    }
+
+    private TicketResponse mapConHistorial(Ticket t) {
+        TicketResponse resp = map(t);
+        if (auditRepo != null && t.getIdTicket() != null) {
+            List<Map<String, Object>> histList = auditRepo.findByTicketIdTicket(t.getIdTicket()).stream()
+                    .map(h -> {
+                        Map<String, Object> m = new HashMap<>();
+                        m.put("id", h.getIdHistorial());
+                        m.put("accion", h.getAccion());
+                        m.put("estadoAnterior", h.getEstadoAnterior());
+                        m.put("estadoNuevo", h.getEstadoNuevo());
+                        m.put("ipOrigen", h.getIpOrigen());
+                        m.put("detalle", h.getDetalle());
+                        m.put("fechaAccion", h.getFechaAccion() != null ? h.getFechaAccion().toString() : null);
+                        m.put("usuario", h.getUsuario() != null ? h.getUsuario().getNombreVisible() : "Sistema HSMSI");
+                        return m;
+                    })
+                    .collect(Collectors.toList());
+            resp.setHistorial(histList);
+        }
+        return resp;
     }
 
     private TicketResponse map(Ticket t) {
