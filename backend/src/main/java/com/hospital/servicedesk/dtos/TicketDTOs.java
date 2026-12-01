@@ -105,6 +105,7 @@ public class TicketDTOs {
         private LocalDateTime fechaRespuestaReal;
         private LocalDateTime fechaResolucionReal;
         private LocalDateTime fechaCierre;
+        private String solucionAplicada;
 
         public Integer getId() {
             return idTicket;

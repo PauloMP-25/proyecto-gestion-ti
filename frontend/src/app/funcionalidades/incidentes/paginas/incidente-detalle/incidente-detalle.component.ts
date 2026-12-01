@@ -178,7 +178,12 @@ export class IncidenteDetalleComponent implements OnInit {
       switchMap(params => {
         this.cargando.set(true);
         this.noEncontrado.set(false);
-        return this.ticketsService.obtener(Number(params.get('id'))).pipe(
+        const rawId = (params.get('id') || '').trim();
+        if (!/^\d+$/.test(rawId) || Number(rawId) <= 0) {
+          this.noEncontrado.set(true);
+          return of(null);
+        }
+        return this.ticketsService.obtener(Number(rawId)).pipe(
           catchError(() => {
             this.noEncontrado.set(true);
             return of(null);

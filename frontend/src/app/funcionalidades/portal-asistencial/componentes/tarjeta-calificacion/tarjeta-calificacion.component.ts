@@ -27,8 +27,8 @@ export class TarjetaCalificacionComponent {
 
   private readonly solicitudesApi = inject(PortalSolicitudesApi);
 
-  readonly puntuacion = signal<number>(5);
-  readonly velocidad = signal<'Rápida y oportuna' | 'Aceptable' | 'Demoró más de lo esperado'>('Rápida y oportuna');
+  readonly puntuacion = signal<number>(0);
+  readonly velocidad = signal<'Rápida y oportuna' | 'Aceptable' | 'Demoró más de lo esperado' | null>(null);
   readonly comentario = signal<string>('');
   readonly enviando = signal<boolean>(false);
   readonly enviadoExitoso = signal<boolean>(false);
@@ -58,7 +58,7 @@ export class TarjetaCalificacionComponent {
     this.solicitudesApi
       .calificar(this.ticketId(), {
         puntuacion: valorPuntuacion,
-        velocidadRespuesta: this.velocidad(),
+        velocidadRespuesta: this.velocidad() ?? undefined,
         comentario: comentarioLimpio,
       })
       .subscribe({

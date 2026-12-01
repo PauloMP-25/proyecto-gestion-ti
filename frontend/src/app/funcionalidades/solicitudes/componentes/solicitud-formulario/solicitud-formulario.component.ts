@@ -92,14 +92,15 @@ export class SolicitudFormularioComponent implements OnInit {
   readonly pasoActual = signal<number>(1);
 
   readonly tipo = signal<TipoTicket>('INCIDENTE');
-  readonly impacto = signal<Impacto>('ALTO');
-  readonly urgencia = signal<Urgencia>('ALTA');
+  readonly impacto = signal<Impacto>('MEDIO');
+  readonly urgencia = signal<Urgencia>('MEDIA');
   readonly contexto = signal<ContextoAtencion | null>(null);
   readonly objetivo = signal<ObjetivoFalla>('OTRO');
   readonly idImpresora = signal<number | null>(null);
   readonly idAreaManual = signal<number | null>(null);
   readonly cambiarAreaManual = signal<boolean>(false);
   readonly categoriaSeleccionadaId = signal<number | null>(null);
+  readonly errorPaso1 = signal<string | null>(null);
 
   readonly categorias = signal<Categoria[]>([]);
   readonly areas = signal<Area[]>([]);
@@ -232,10 +233,10 @@ export class SolicitudFormularioComponent implements OnInit {
       if (encontrada) return encontrada.nombre;
     }
     const ctx = this.contexto();
-    if (ctx?.area?.nombre) return ctx.area.nombre;
     if (ctx?.persona?.areaAdscrita?.nombre) return ctx.persona.areaAdscrita.nombre;
     const sesionArea = this.authService.usuarioActual()?.areaProcedencia;
     if (sesionArea) return sesionArea;
+    if (ctx?.area?.nombre) return ctx.area.nombre;
     return 'Área institucional';
   });
 
@@ -343,6 +344,11 @@ export class SolicitudFormularioComponent implements OnInit {
   // Métodos del Stepper
   irAlPaso(paso: number): void {
     if (paso < 1 || paso > 3) return;
+    if (paso > 1 && !this.categoriaSeleccionadaId()) {
+      this.errorPaso1.set('Seleccione primero el problema o sistema afectado para continuar.');
+      return;
+    }
+    this.errorPaso1.set(null);
     this.pasoActual.set(paso);
   }
 
@@ -350,12 +356,10 @@ export class SolicitudFormularioComponent implements OnInit {
     const actual = this.pasoActual();
     if (actual === 1) {
       if (!this.categoriaSeleccionadaId()) {
-        if (this.categorias().length > 0) {
-          this.seleccionarCategoriaId(this.categorias()[0].id);
-        } else {
-          return;
-        }
+        this.errorPaso1.set('Seleccione primero el problema o sistema afectado para continuar.');
+        return;
       }
+      this.errorPaso1.set(null);
       this.pasoActual.set(2);
     } else if (actual === 2) {
       this.pasoActual.set(3);
@@ -372,6 +376,7 @@ export class SolicitudFormularioComponent implements OnInit {
   seleccionarCategoriaId(idCategoria: number): void {
     const idNum = Number(idCategoria);
     this.categoriaSeleccionadaId.set(idNum);
+    this.errorPaso1.set(null);
     this.formulario.controls.idCategoria.setValue(idNum);
     const cat = this.categoriasVista().find((c) => c.id === idNum);
     if (cat) {
@@ -449,7 +454,7 @@ export class SolicitudFormularioComponent implements OnInit {
 
     let descripcionFinal = valores.descripcion!.trim();
     if (valores.anexoContacto?.trim()) {
-      descripcionFinal = `${descripcionFinal}\n\n[📞 CELULAR / CONTACTO: ${valores.anexoContacto.trim()}]`;
+      descripcionFinal = `${descripcionFinal}\n\n[CONTACTO / ANEXO: ${valores.anexoContacto.trim()}]`;
     }
     if (this.esTecnico() && valores.solicitanteNombre?.trim()) {
       const cargo = valores.solicitanteCargo?.trim() ? ` (${valores.solicitanteCargo.trim()})` : '';
@@ -471,7 +476,6 @@ export class SolicitudFormularioComponent implements OnInit {
     let areaIdFinal =
       valores.idAreaManual ??
       this.idAreaManual() ??
-      this.contexto()?.area?.id ??
       this.contexto()?.persona?.areaAdscrita?.id ??
       null;
 
@@ -485,6 +489,10 @@ export class SolicitudFormularioComponent implements OnInit {
           areaIdFinal = encontrada.id;
         }
       }
+    }
+
+    if (!areaIdFinal) {
+      areaIdFinal = this.contexto()?.area?.id ?? null;
     }
 
     const solicitud: ReportarProblemaSolicitud = {

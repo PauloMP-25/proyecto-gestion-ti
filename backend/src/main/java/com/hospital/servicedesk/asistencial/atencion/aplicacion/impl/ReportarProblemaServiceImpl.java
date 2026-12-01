@@ -169,6 +169,8 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
         HistorialTicket audit = HistorialTicket.builder()
                 .ticket(ticket)
                 .accion("CREACION")
+                .estadoNuevo(EstadoTicket.ABIERTO.name())
+                .ipOrigen(ipOrigen)
                 .detalle(detalle)
                 .usuario(usuario)
                 .fechaAccion(ahora)
@@ -180,11 +182,6 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
     }
 
     private Area resolverAreaFinal(ContextoAtencionRespuesta ctx, ReportarProblemaSolicitud solicitud, Usuario usuario) {
-        if (ctx.estadoDeteccion() == EstadoDeteccion.DETECTADO && ctx.area() != null) {
-            return areaRepository.findById(ctx.area().id())
-                    .orElseThrow(() -> new RecursoNoEncontradoException("Área detectada no encontrada: " + ctx.area().id()));
-        }
-
         if (solicitud.idAreaManual() != null) {
             Area manual = areaRepository.findById(solicitud.idAreaManual())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Área no encontrada con id: " + solicitud.idAreaManual()));
@@ -196,6 +193,11 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
 
         if (usuario.getArea() != null && Boolean.TRUE.equals(usuario.getArea().getActivo())) {
             return usuario.getArea();
+        }
+
+        if (ctx.estadoDeteccion() == EstadoDeteccion.DETECTADO && ctx.area() != null) {
+            return areaRepository.findById(ctx.area().id())
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Área detectada no encontrada: " + ctx.area().id()));
         }
 
         throw new ReglaNegocioException("idAreaManual", "No se detectó el equipo; debe seleccionar el área donde ocurre la falla");

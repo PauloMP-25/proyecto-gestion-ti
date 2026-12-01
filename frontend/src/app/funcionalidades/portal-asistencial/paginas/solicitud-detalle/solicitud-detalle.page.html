@@ -51,16 +51,29 @@
       </div>
     }
 
-    <!-- Encuesta de Satisfacción Asistencial (CSAT) directa cuando está en RESUELTO -->
+    <!-- Resumen de solución aplicada y confirmación antes de calificar (etapa RESUELTO) -->
     @if (s.etapa === 'RESUELTO') {
-      <app-tarjeta-calificacion
-        [ticketId]="s.id"
-        (calificacionEnviada)="onCalificacionEnviada()"
-        (pospuesto)="onSolucionConfirmada()"
-      ></app-tarjeta-calificacion>
+      @if (s.solucionAplicada) {
+        <section class="solicitud-detalle__seccion" aria-labelledby="solucion-titulo">
+          <h2 id="solucion-titulo" class="solicitud-detalle__seccion-titulo">
+            Solución aplicada por la Mesa de Ayuda
+          </h2>
+          <p class="solicitud-detalle__descripcion-texto">
+            {{ s.solucionAplicada }}
+          </p>
+        </section>
+      }
+
+      <div class="solicitud-detalle__confirmacion">
+        <app-tarjeta-confirmacion-solucion
+          [ticketId]="s.id"
+          (solucionConfirmada)="onSolucionConfirmada()"
+          (solicitudReabierta)="onSolicitudReabierta($event)"
+        ></app-tarjeta-confirmacion-solucion>
+      </div>
     }
 
-    <!-- Paso 2 de calificación si está en CERRADO y no calificado -->
+    <!-- Encuesta de Satisfacción Asistencial (CSAT) tras confirmar cierre -->
     @if (s.etapa === 'CERRADO' && !s.calificada && !calificacionPospuesta()) {
       <app-tarjeta-calificacion
         [ticketId]="s.id"
@@ -140,19 +153,20 @@
       }
     </section>
 
-    <!-- Tarjeta de confirmación de solución asistencial -->
-    @if (s.etapa === 'RESUELTO') {
-      <div class="solicitud-detalle__confirmacion">
-        <app-tarjeta-confirmacion-solucion
-          [ticketId]="s.id"
-          (solucionConfirmada)="onSolucionConfirmada()"
-          (solicitudReabierta)="onSolicitudReabierta($event)"
-        ></app-tarjeta-confirmacion-solucion>
-      </div>
+    <!-- Resumen de solución cuando la solicitud ya fue cerrada -->
+    @if (s.etapa === 'CERRADO' && s.solucionAplicada) {
+      <section class="solicitud-detalle__seccion" aria-labelledby="solucion-cerrada-titulo">
+        <h2 id="solucion-cerrada-titulo" class="solicitud-detalle__seccion-titulo">
+          Solución aplicada
+        </h2>
+        <p class="solicitud-detalle__descripcion-texto">
+          {{ s.solucionAplicada }}
+        </p>
+      </section>
     }
 
-    <!-- Compromiso y tiempo estimado -->
-    @if (s.etapa !== 'CERRADO' && s.tiempoEstimadoSolucionIso) {
+    <!-- Compromiso y tiempo estimado (solo mientras sigue pendiente o en atención) -->
+    @if (s.etapa !== 'RESUELTO' && s.etapa !== 'CERRADO' && s.tiempoEstimadoSolucionIso) {
       <section class="solicitud-detalle__estimado-card" aria-label="Tiempo de atención">
         <div class="solicitud-detalle__estimado-icono" aria-hidden="true">
           <app-icono nombre="schedule" tamano="md"></app-icono>

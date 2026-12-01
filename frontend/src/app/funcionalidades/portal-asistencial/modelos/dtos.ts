@@ -14,6 +14,8 @@ export interface SolicitudDto {
   codigo: string;
   titulo: string;
   descripcion?: string;
+  solucionAplicada?: string | null;
+  historial?: Array<{ accion?: string; detalle?: string; fechaAccion?: string }>;
   categoria?: { id: number; nombre: string };
   categoriaNombre?: string;
   area?: { id: number; nombre: string };
@@ -42,10 +44,31 @@ export interface SolicitudDto {
   } | null;
 }
 
+function normalizarEstadoPortal(raw: unknown): EstadoTicket {
+  const v = String(raw ?? '').toUpperCase().trim();
+  if (v === 'ABIERTO' || v === 'NUEVO') return EstadoTicket.NUEVO;
+  if (v === 'ASIGNADO') return EstadoTicket.ASIGNADO;
+  if (v === 'EN_PROGRESO' || v === 'EN_PROCESO' || v === 'EN_ATENCION') return EstadoTicket.EN_PROCESO;
+  if (v === 'ESCALADO') return EstadoTicket.ESCALADO;
+  if (v === 'RESUELTO') return EstadoTicket.RESUELTO;
+  if (v === 'CERRADO') return EstadoTicket.CERRADO;
+  if (v === 'REABIERTO') return EstadoTicket.REABIERTO;
+  return EstadoTicket.NUEVO;
+}
+
+function normalizarPrioridadPortal(raw: unknown): Prioridad {
+  const v = String(raw ?? '').toUpperCase().trim();
+  if (v === 'CRITICA' || v === 'P1' || v === 'P1_CRITICA') return Prioridad.P1_CRITICA;
+  if (v === 'ALTA' || v === 'P2' || v === 'P2_ALTA') return Prioridad.P2_ALTA;
+  if (v === 'MEDIA' || v === 'P3' || v === 'P3_MEDIA') return Prioridad.P3_MEDIA;
+  if (v === 'BAJA' || v === 'P4' || v === 'P4_BAJA') return Prioridad.P4_BAJA;
+  return Prioridad.P3_MEDIA;
+}
+
 export function mapearSolicitudResumen(dto: SolicitudDto): SolicitudResumen {
-  const estadoEnum = (dto.estado as EstadoTicket) || EstadoTicket.NUEVO;
+  const estadoEnum = normalizarEstadoPortal(dto.estado);
   const etapa = etapaDesdeEstado(estadoEnum);
-  const prioridadEnum = (dto.prioridad as Prioridad) || Prioridad.P3_MEDIA;
+  const prioridadEnum = normalizarPrioridadPortal(dto.prioridad);
 
   return {
     id: dto.id,
@@ -66,7 +89,7 @@ export function mapearSolicitudDetalle(dto: SolicitudDto): SolicitudDetalle {
   const resumen = mapearSolicitudResumen(dto);
 
   const hitos: HitoSeguimiento[] = (dto.hitos || []).map((h, i) => {
-    const estado = (h.estado as EstadoTicket) || EstadoTicket.NUEVO;
+    const estado = normalizarEstadoPortal(h.estado);
     return {
       id: h.id || i + 1,
       etapa: (h.etapa as any) || etapaDesdeEstado(estado),
@@ -74,6 +97,16 @@ export function mapearSolicitudDetalle(dto: SolicitudDto): SolicitudDetalle {
       fechaIso: h.fecha,
     };
   });
+
+  let solucionAplicada = dto.solucionAplicada?.trim() || null;
+  if (!solucionAplicada && Array.isArray(dto.historial)) {
+    const eventoRes = [...dto.historial]
+      .reverse()
+      .find((h) => String(h.accion ?? '').toUpperCase() === 'RESOLUCION');
+    if (eventoRes?.detalle) {
+      solucionAplicada = eventoRes.detalle.replace(/^Ticket resuelto\.\s*Detalle técnico:\s*/i, '').trim();
+    }
+  }
 
   let calificacion: CalificacionAtencion | null = null;
   if (dto.calificacion) {
@@ -87,6 +120,7 @@ export function mapearSolicitudDetalle(dto: SolicitudDto): SolicitudDetalle {
   return {
     ...resumen,
     descripcion: dto.descripcion || '',
+    solucionAplicada,
     tecnicoVisible: dto.tecnicoVisible || (dto.tecnicoAsignado ? dto.tecnicoAsignado.nombre : null),
     tiempoEstimadoSolucionIso: dto.fechaLimiteResolucion ?? null,
     reabierta: Boolean(dto.reabierto),

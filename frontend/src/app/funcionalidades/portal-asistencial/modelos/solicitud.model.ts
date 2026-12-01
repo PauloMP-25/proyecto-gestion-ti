@@ -31,6 +31,7 @@ export interface CalificacionAtencion {
 
 export interface SolicitudDetalle extends SolicitudResumen {
   descripcion: string;
+  solucionAplicada?: string | null;
   tecnicoVisible: string | null;
   tiempoEstimadoSolucionIso: string | null;
   reabierta: boolean;

@@ -52,10 +52,14 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional
     public TicketResponse createTicket(CreateTicketRequest req, String clientIp, String userEmail) {
+        Usuario reportante = buscarUsuarioPorIdentificador(userEmail).orElse(null);
         Area area = null;
         ElementoConfiguracion ci = null;
         if (req.getIdArea() != null) {
             area = areaRepo.findById(req.getIdArea()).orElse(null);
+        }
+        if (area == null && reportante != null && reportante.getArea() != null) {
+            area = reportante.getArea();
         }
         if (clientIp != null && !clientIp.isBlank()) {
             if ("0:0:0:0:0:0:0:1".equals(clientIp) || "::1".equals(clientIp)) clientIp = "127.0.0.1";
@@ -70,7 +74,6 @@ public class TicketServiceImpl implements TicketService {
                     .orElseThrow(() -> new ReglaNegocioException("No hay áreas configuradas en el sistema hospitalario"));
         }
 
-        Usuario reportante = buscarUsuarioPorIdentificador(userEmail).orElse(null);
         Categoria categoria = (req.getIdCategoria() != null && categoriaRepo != null)
                 ? categoriaRepo.findById(req.getIdCategoria()).orElse(null)
                 : null;
@@ -957,6 +960,18 @@ public class TicketServiceImpl implements TicketService {
                     })
                     .collect(Collectors.toList());
             resp.setHistorial(histList);
+            if (solucionRepo != null) {
+                solucionRepo.findByTicket_IdTicket(t.getIdTicket())
+                        .map(SolucionTicket::getDescripcion)
+                        .ifPresent(resp::setSolucionAplicada);
+            }
+            if (resp.getSolucionAplicada() == null) {
+                histList.stream()
+                        .filter(m -> "RESOLUCION".equalsIgnoreCase(String.valueOf(m.get("accion"))))
+                        .reduce((primero, segundo) -> segundo)
+                        .map(m -> m.get("detalle") != null ? String.valueOf(m.get("detalle")) : null)
+                        .ifPresent(resp::setSolucionAplicada);
+            }
         }
         return resp;
     }

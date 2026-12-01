@@ -113,7 +113,6 @@ class ReportarProblemaServiceTest {
 
         when(contextoAtencionService.resolver("192.168.10.12", patricia)).thenReturn(ctx);
         when(elementoRepository.findById(10)).thenReturn(Optional.of(pcAdmision));
-        when(areaRepository.findById(1)).thenReturn(Optional.of(admision));
         when(ticketRepository.save(any(Ticket.class))).thenAnswer(invocation -> {
             Ticket t = invocation.getArgument(0);
             t.setIdTicket(999);

@@ -194,13 +194,24 @@
         }
       </div>
 
+      @if (errorPaso1(); as errP1) {
+        <div class="mensaje-error" role="alert" style="margin-top: 0.75rem;">
+          {{ errP1 }}
+        </div>
+      }
+
       @if (esUsuarioFinal()) {
         <div class="footer-acciones">
           <div class="footer-acciones__izq">
             <button type="button" class="btn-cancelar" (click)="cancelar()">Cancelar</button>
           </div>
           <div class="footer-acciones__der">
-            <button type="button" class="btn-siguiente" (click)="siguientePaso()">
+            <button
+              type="button"
+              class="btn-siguiente"
+              [disabled]="!categoriaSeleccionadaId()"
+              (click)="siguientePaso()"
+            >
               <span>Continuar al Paso 2</span>
               <app-icono nombre="arrow_forward" tamano="xs"></app-icono>
             </button>
