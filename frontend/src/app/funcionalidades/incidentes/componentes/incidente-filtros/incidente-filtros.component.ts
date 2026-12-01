@@ -28,7 +28,12 @@ export class IncidenteFiltrosComponent implements OnInit {
   readonly texto = signal('');
 
   readonly estados = Object.values(EstadoTicket);
-  readonly prioridades = Object.values(PrioridadTicket);
+  readonly prioridades: PrioridadTicket[] = [
+    PrioridadTicket.P1,
+    PrioridadTicket.P2,
+    PrioridadTicket.P3,
+    PrioridadTicket.P4,
+  ];
   readonly etiquetaEstado = (e: EstadoTicket) => EstadoTicketEtiquetas[e];
   readonly etiquetaPrioridad = (p: PrioridadTicket) => PrioridadEtiquetas[p];
 

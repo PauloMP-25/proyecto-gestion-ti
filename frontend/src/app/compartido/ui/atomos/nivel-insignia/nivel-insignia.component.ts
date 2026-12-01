@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   template: `
     <span class="insignia-nivel" [class.insignia-nivel--n2]="nivel() === 'N2'">
-      {{ nivel() === 'N2' ? 'Nivel 2 (Especialista)' : 'Nivel 1 (Mesa)' }}
+      {{ nivel() === 'N2' ? 'Administrador' : 'Practicante' }}
     </span>
   `,
   styles: [`

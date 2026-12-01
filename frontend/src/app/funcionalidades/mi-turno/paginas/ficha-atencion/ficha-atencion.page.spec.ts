@@ -182,7 +182,7 @@ describe('FichaAtencionPage (B4, B5, B6)', () => {
       motivo: 'Falla física detectada en el enlace de switch de comunicaciones piso 2.',
     });
     expect(component.modalEscalarAbierto()).toBe(false);
-    expect(component.mensajeExito()).toContain('Ticket derivado a Soporte de Nivel 2');
+    expect(component.mensajeExito()).toContain('Ticket escalado al Administrador');
     expect(component.ticket()?.estado).toBe(EstadoTicket.ESCALADO);
     expect(component.ticket()?.nivelSoporte).toBe(NivelSoporte.N2);
   });

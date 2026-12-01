@@ -41,7 +41,7 @@ export class IncidentesCriticosComponent {
       { id: 'p1', etiqueta: 'P1 - Crítico', conteo: c.p1, icono: 'emergency' },
       { id: 'sla_riesgo', etiqueta: 'Compromiso en riesgo', conteo: c.sla_riesgo, icono: 'warning' },
       { id: 'sin_asignar', etiqueta: 'Sin asignar', conteo: c.sin_asignar, icono: 'person_off' },
-      { id: 'escalados', etiqueta: 'Escalados N2', conteo: c.escalados, icono: 'escalator_warning' },
+      { id: 'escalados', etiqueta: 'Escalados', conteo: c.escalados, icono: 'escalator_warning' },
     ];
   });
 

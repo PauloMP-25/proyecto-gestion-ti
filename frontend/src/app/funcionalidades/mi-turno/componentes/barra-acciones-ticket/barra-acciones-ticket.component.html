@@ -48,7 +48,7 @@
       } @else if (ticket().estado === 'ESCALADO') {
         <span class="insignia-estado-lectura insignia-estado-lectura--morado">
           <app-icono nombre="arrow_upward" tamano="xs" aria-hidden="true"></app-icono>
-          <span>Derivado a Nivel 2</span>
+          <span>Escalado a Administrador</span>
         </span>
       } @else if (!ticket().esMio && ticket().asignadoA) {
         <span class="insignia-estado-lectura insignia-estado-lectura--azul">

@@ -69,7 +69,7 @@ export const CONFIGURACION_EVENTO_AUDITORIA: Record<string, ConfiguracionVisualE
     variante: 'neutro',
   },
   ESCALAMIENTO: {
-    titulo: 'Derivado a Soporte Nivel 2',
+    titulo: 'Escalado a Administrador',
     icono: 'trending_up',
     variante: 'aviso',
   },

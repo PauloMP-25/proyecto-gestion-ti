@@ -122,8 +122,8 @@ export class IncidenteDetalleComponent implements OnInit {
       case EstadoTicket.ESCALADO:
         return esAdmin
           ? [
-              { tipo: 'asignar', etiqueta: 'Asignar especialista N2', icono: 'person_add', destacada: true },
-              { tipo: 'tomar', etiqueta: 'Asumir atención N2', icono: 'pan_tool' },
+              { tipo: 'asignar', etiqueta: 'Asignar responsable', icono: 'person_add', destacada: true },
+              { tipo: 'tomar', etiqueta: 'Asumir atención', icono: 'pan_tool' },
               { tipo: 'resolver', etiqueta: 'Resolver', icono: 'check_circle' },
             ]
           : [];
@@ -230,7 +230,7 @@ export class IncidenteDetalleComponent implements OnInit {
   confirmarEscalamiento(motivo: string): void {
     const t = this.ticket();
     if (!t) return;
-    this.llamada(this.ticketsService.escalar(t.id, motivo), 'Ticket derivado al Nivel 2 (Especialista TI).');
+    this.llamada(this.ticketsService.escalar(t.id, motivo), 'Ticket escalado al Administrador.');
   }
 
   confirmarResolucion(solucion: string): void {

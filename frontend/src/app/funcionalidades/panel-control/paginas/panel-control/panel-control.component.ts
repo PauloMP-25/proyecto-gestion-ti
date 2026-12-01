@@ -254,7 +254,7 @@ export class PanelControlComponent implements OnInit, OnDestroy {
       next: () => {
         this.procesandoAccion.set(false);
         this.modalEscalarAbierto.set(false);
-        this.notificacion.exito('Ticket derivado al Nivel 2 (Especialista TI).');
+        this.notificacion.exito('Ticket escalado al Administrador.');
         this.panelService.refrescarDatos();
       },
       error: () => {

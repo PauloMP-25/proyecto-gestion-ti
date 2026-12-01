@@ -12,7 +12,7 @@ export const EstadoTicketEtiquetas: Record<EstadoTicket, string> = {
   [EstadoTicket.NUEVO]: 'Nuevo',
   [EstadoTicket.ASIGNADO]: 'Asignado',
   [EstadoTicket.EN_PROCESO]: 'En atención',
-  [EstadoTicket.ESCALADO]: 'Derivado a especialista',
+  [EstadoTicket.ESCALADO]: 'Escalado a Administrador',
   [EstadoTicket.RESUELTO]: 'Resuelto',
   [EstadoTicket.CERRADO]: 'Cerrado',
   [EstadoTicket.REABIERTO]: 'Reabierto',

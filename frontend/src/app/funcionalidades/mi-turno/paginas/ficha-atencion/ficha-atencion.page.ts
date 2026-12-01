@@ -117,7 +117,7 @@ export class FichaAtencionPage implements OnInit {
         fechaIso: t.sla.inicioIso || t.fechaCreacionIso,
         usuarioNombre: t.asignadoA.nombre,
         visibilidad: 'PUBLICA',
-        comentario: `Asignado al personal de soporte técnico: ${t.asignadoA.nombre}`,
+        comentario: `Asignado a: ${t.asignadoA.nombre}`,
       });
     }
 
@@ -137,9 +137,9 @@ export class FichaAtencionPage implements OnInit {
         id: `aud-esc-${t.id}`,
         tipoEvento: 'ESCALAMIENTO',
         fechaIso: new Date().toISOString(),
-        usuarioNombre: t.asignadoA?.nombre || 'Técnico Nivel 1',
+        usuarioNombre: t.asignadoA?.nombre || 'Practicante',
         visibilidad: 'INTERNA',
-        comentario: 'Derivado a Soporte Especializado Nivel 2',
+        comentario: 'Escalado al Administrador',
       });
     } else if (t.estado === EstadoTicket.RESUELTO || t.estado === EstadoTicket.CERRADO) {
       eventos.push({
@@ -194,7 +194,7 @@ export class FichaAtencionPage implements OnInit {
     } else if (t.estado === EstadoTicket.ESCALADO) {
       hitos.push({
         id: 4,
-        etiqueta: 'Derivado a Soporte Nivel 2',
+        etiqueta: 'Escalado a Administrador',
         detalle: 'Escalado por requerir intervención de infraestructura especializada',
         fechaIso: new Date().toISOString(),
         icono: 'arrow_upward',
@@ -347,7 +347,7 @@ export class FichaAtencionPage implements OnInit {
           this.procesandoAccion.set(false);
           this.modalEscalarAbierto.set(false);
           this.ticket.set(actualizado);
-          this.mensajeExito.set('Ticket derivado a Soporte de Nivel 2.');
+          this.mensajeExito.set('Ticket escalado al Administrador.');
         },
         error: () => {
           this.procesandoAccion.set(false);

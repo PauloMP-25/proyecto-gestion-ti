@@ -109,7 +109,7 @@ describe('BarraAccionesTicketComponent (B3)', () => {
     const botonSecundario = el.querySelector('.btn-accion--secundaria') as HTMLButtonElement;
 
     expect(botonPrimario.textContent).toContain('Iniciar atención');
-    expect(botonSecundario.textContent).toContain('Escalar a Nivel 2');
+    expect(botonSecundario.textContent).toContain('Escalar a Administrador');
 
     let emitioIniciar = false;
     let emitioEscalar = false;

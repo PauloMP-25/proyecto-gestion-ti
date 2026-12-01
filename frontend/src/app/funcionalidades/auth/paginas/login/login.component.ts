@@ -137,7 +137,7 @@ export class LoginComponent implements OnInit {
       case RolUsuario.ADMINISTRADOR:
         return 'Jefe de Estadística e Informática';
       case RolUsuario.PRACTICANTE:
-        return 'Soporte Técnico N1 (Mesa de Ayuda)';
+        return 'Practicante (Mesa de Ayuda)';
       case RolUsuario.USUARIO_FINAL:
       default:
         return 'Personal Hospitalario';

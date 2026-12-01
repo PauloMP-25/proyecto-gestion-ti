@@ -29,9 +29,10 @@ describe('SlaMonitorComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('debe renderizar métricas globales de SLA', () => {
+  it('debe inicializar métricas globales en estado de carga sin cifras provisionales falsas', () => {
     expect(component.metricasGlobales()).toBeDefined();
-    expect(component.metricasGlobales().porcentajeCumplimientoGlobal).toBeGreaterThan(0);
+    expect(component.cargandoMetricas()).toBe(true);
+    expect(component.metricasGlobales().porcentajeCumplimientoGlobal).toBeGreaterThanOrEqual(0);
   });
 
   it('debe calcular la clase semafórica según el porcentaje consumido', () => {

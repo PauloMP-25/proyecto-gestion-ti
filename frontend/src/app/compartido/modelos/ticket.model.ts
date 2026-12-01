@@ -52,6 +52,7 @@ export interface TicketResumen {
   estadoSla: EstadoSLA;
   nivelSoporte: NivelSoporte;
   area: Referencia;
+  categoria?: Referencia;
   solicitante: Referencia;
   asignadoA: Referencia | null;
   fechaCreacion: string;

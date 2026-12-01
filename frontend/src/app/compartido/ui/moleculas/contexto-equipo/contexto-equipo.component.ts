@@ -40,8 +40,11 @@ export class ContextoEquipoComponent {
     const eq = this.contexto().equipo;
     if (!eq) return null;
     const partes: string[] = [eq.codigoInventario];
-    if (eq.referenciaUbicacion) partes.push(eq.referenciaUbicacion);
-    else if (eq.nombre) partes.push(eq.nombre);
+    if (eq.referenciaUbicacion && eq.referenciaUbicacion !== eq.codigoInventario) {
+      partes.push(eq.referenciaUbicacion);
+    } else if (eq.nombre && eq.nombre !== eq.codigoInventario) {
+      partes.push(eq.nombre);
+    }
     return partes.join(' · ');
   });
 

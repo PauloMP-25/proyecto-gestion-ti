@@ -18,7 +18,7 @@ import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.com
             {{ conteo() === 1 ? '1 solicitud ya fue atendida' : conteo() + ' solicitudes ya fueron atendidas' }}
           </h3>
           <p class="banner-confirmacion__texto">
-            El personal de soporte técnico reportó la solución. Necesitamos su confirmación para verificar que el servicio esté funcionando correctamente.
+            El equipo de la Mesa de Ayuda reportó la solución. Necesitamos su confirmación para verificar que el servicio esté funcionando correctamente.
           </p>
         </div>
         <div class="banner-confirmacion__accion">

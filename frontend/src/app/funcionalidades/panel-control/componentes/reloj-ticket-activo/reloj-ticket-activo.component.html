@@ -79,7 +79,7 @@
 
           <div class="meta-item">
             <app-icono nombre="person" tamano="xs"></app-icono>
-            <span><strong>Atiende:</strong> {{ t.responsable?.nombre ?? 'Técnico de Turno N1' }}</span>
+            <span><strong>Atiende:</strong> {{ t.responsable?.nombre ?? 'Practicante en turno' }}</span>
           </div>
 
           @if (t.activoAfectado) {
@@ -192,9 +192,9 @@
                 type="button" 
                 class="btn-control-reloj btn-control--escalar"
                 (click)="onEscalar()"
-                title="Escalar ticket a Especialista N2">
+                title="Escalar ticket a Administrador">
                 <app-icono nombre="trending_up" tamano="xs"></app-icono>
-                <span>Escalar N2</span>
+                <span>Escalar a Admin</span>
               </button>
             }
 

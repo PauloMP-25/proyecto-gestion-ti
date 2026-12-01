@@ -84,6 +84,10 @@ export class TicketMapper {
 
   resumen(raw: any): TicketResumen {
     const areaRef = this.mapearReferencia(raw.area ?? raw.areaNombre, 'Área General');
+    const categoriaRef = this.mapearReferencia(
+      raw.categoria ?? raw.categoriaNombre ?? raw.nombreCategoria ?? raw.ciNombre,
+      'Soporte General'
+    );
     const solicitanteRef = this.mapearReferencia(
       raw.solicitante ?? raw.solicitanteNombre ?? raw.usuarioReporta,
       'Personal Hospitalario'
@@ -104,6 +108,7 @@ export class TicketMapper {
       estadoSla: this.estadoSla(raw.estadoSla),
       nivelSoporte: this.nivelSoporte(raw.nivelSoporte),
       area: areaRef,
+      categoria: categoriaRef,
       solicitante: solicitanteRef,
       asignadoA: asignadoRef,
       fechaCreacion: raw.fechaCreacion ? String(raw.fechaCreacion).split('.')[0] : '',

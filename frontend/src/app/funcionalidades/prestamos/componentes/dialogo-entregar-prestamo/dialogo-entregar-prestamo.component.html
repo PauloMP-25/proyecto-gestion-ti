@@ -40,7 +40,7 @@
           <option [ngValue]="null" disabled selected>Seleccione el área destino...</option>
           @for (ar of areasHospitalarias(); track ar.id) {
             <option [ngValue]="ar.id">
-              {{ ar.nombre }} {{ ar.piso ? '(Piso ' + ar.piso + ')' : '' }}
+              {{ ar.nombre }}{{ ar.piso ? ' (' + (ar.piso.toString().toLowerCase().startsWith('piso') || ar.piso.toString().toLowerCase().startsWith('sótano') ? ar.piso : 'Piso ' + ar.piso) + ')' : '' }}
             </option>
           }
         </select>
