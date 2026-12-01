@@ -13,18 +13,32 @@
       </div>
     </div>
 
-    <div class="header-acciones">
-      <button 
-        type="button" 
-        class="btn-configurar-sla" 
-        (click)="irAConfiguracion()">
-        <app-icono nombre="settings" tamano="xs"></app-icono>
-        <span>Configurar Matriz y Umbrales</span>
-      </button>
-    </div>
+    @if (esAdmin()) {
+      <div class="header-acciones">
+        <button 
+          type="button" 
+          class="btn-configurar-sla" 
+          (click)="irAConfiguracion()">
+          <app-icono nombre="settings" tamano="xs"></app-icono>
+          <span>Configurar Matriz y Umbrales</span>
+        </button>
+      </div>
+    }
   </header>
 
   <!-- GRID DE KPIS GLOBALES -->
+  @if (cargandoMetricas()) {
+    <section class="kpi-grid" aria-label="Cargando métricas de compromisos" aria-busy="true">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="kpi-card">
+          <div class="kpi-card__info" style="width: 100%; gap: 0.5rem;">
+            <app-esqueleto ancho="60%" alto="1.75rem"></app-esqueleto>
+            <app-esqueleto ancho="85%" alto="0.875rem"></app-esqueleto>
+          </div>
+        </div>
+      }
+    </section>
+  } @else {
   @let m = metricasGlobales();
   <section class="kpi-grid" aria-label="Métricas Globales de Compromisos">
     <div class="kpi-card kpi-card--destacado">
@@ -77,6 +91,7 @@
       </div>
     </div>
   </section>
+  }
 
   <!-- PANEL DE DOS COLUMNAS: CUMPLIMIENTO POR ÁREAS Y TIEMPOS PROMEDIO -->
   <div class="grid-rendimiento-areas">

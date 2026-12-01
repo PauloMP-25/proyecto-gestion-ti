@@ -218,8 +218,9 @@ export class SlaService {
   ]);
 
   // Métricas globales hospitalarias calculadas por el backend
+  readonly cargandoMetricas = signal<boolean>(true);
   readonly metricasGlobales = signal<MetricasSlaGlobal>({
-    porcentajeCumplimientoGlobal: 100,
+    porcentajeCumplimientoGlobal: 0,
     totalTicketsEvaluados: 0,
     ticketsCumplidos: 0,
     ticketsEnAlerta: 0,
@@ -286,6 +287,7 @@ export class SlaService {
   }
 
   refrescarMetricasOperativas(): void {
+    this.cargandoMetricas.set(true);
     // 1. Consultar Dashboard analítico del Backend
     this.http.get<any>(`${API_ENDPOINTS.indicadores.dashboard}?periodo=hoy`).subscribe({
       next: (d) => {
@@ -296,31 +298,43 @@ export class SlaService {
           const cumplimiento = d.cumplimientoSlaPorcentaje != null ? Number(d.cumplimientoSlaPorcentaje) : 100;
           const tpr = d.tiempoPromedioRespuestaMinutos != null ? Number(d.tiempoPromedioRespuestaMinutos) : 0;
           const mttr = d.tiempoPromedioResolucionMinutos != null ? Number(d.tiempoPromedioResolucionMinutos) : 0;
+          const cumplidosGlobal = Math.round((cumplimiento / 100) * total);
+          const incumplidosGlobal = Math.max(0, total - cumplidosGlobal);
 
           this.metricasGlobales.set({
             porcentajeCumplimientoGlobal: Math.round(cumplimiento * 10) / 10,
             totalTicketsEvaluados: total,
-            ticketsCumplidos: Math.round((cumplimiento / 100) * total),
-            ticketsEnAlerta: 0,
-            ticketsIncumplidos: Math.max(0, total - Math.round((cumplimiento / 100) * total)),
+            ticketsCumplidos: cumplidosGlobal,
+            ticketsEnAlerta: this.metricasGlobales().ticketsEnAlerta,
+            ticketsIncumplidos: incumplidosGlobal,
             tiempoPromedioRespuestaMin: Math.round(tpr),
             tiempoPromedioResolucionMin: Math.round(mttr),
           });
 
-          if (Array.isArray(d.incidentesPorArea)) {
-            const areas: CumplimientoSlaPorArea[] = d.incidentesPorArea.map((item: any, idx: number) => ({
-              idArea: idx + 1,
-              areaNombre: item.etiqueta,
-              totalTickets: item.valor,
-              cumplidos: item.valor,
-              porcentajeCumplimiento: 100,
-              estadoGeneral: EstadoSla.A_TIEMPO,
-            }));
+          if (Array.isArray(d.incidentesPorArea) && this.ticketsBajoMonitoreo().length === 0) {
+            const pctRef = Math.round(cumplimiento * 10) / 10;
+            const estadoRef =
+              pctRef >= 90 ? EstadoSla.A_TIEMPO : pctRef >= 80 ? EstadoSla.ALERTA : EstadoSla.INCUMPLIDO;
+            const areas: CumplimientoSlaPorArea[] = d.incidentesPorArea.map((item: any, idx: number) => {
+              const totArea = Number(item.valor || 0);
+              const cumpArea = Math.round((pctRef / 100) * totArea);
+              return {
+                idArea: idx + 1,
+                areaNombre: item.etiqueta,
+                totalTickets: totArea,
+                cumplidos: cumpArea,
+                porcentajeCumplimiento: totArea > 0 ? Math.round((cumpArea / totArea) * 1000) / 10 : 100,
+                estadoGeneral: estadoRef,
+              };
+            });
             this.cumplimientoPorArea.set(areas);
           }
         }
+        this.cargandoMetricas.set(false);
       },
-      error: () => {},
+      error: () => {
+        this.cargandoMetricas.set(false);
+      },
     });
 
     // 2. Consultar tickets activos del panel de control
@@ -333,7 +347,7 @@ export class SlaService {
             const iniMs = t.fechaCreacion ? new Date(t.fechaCreacion).getTime() : ahoraMs;
             const totalMin = Math.max(1, Math.round((finMs - iniMs) / 60000));
             const restantesMin = Math.max(0, Math.round((finMs - ahoraMs) / 60000));
-            const consumidosMin = Math.max(0, Math.round((ahoraMs - iniMs) / 60000));
+            const consumidosMin = Math.min(totalMin, Math.max(0, Math.round((ahoraMs - iniMs) / 60000)));
             const consumidoPct = Math.min(100, Math.max(0, Math.round((consumidosMin / totalMin) * 100)));
 
             const estadoSla = this.evaluarEstadoSla(restantesMin, totalMin);
@@ -356,6 +370,38 @@ export class SlaService {
           });
 
           this.ticketsBajoMonitoreo.set(mapeados);
+
+          // Recalcular cumplimiento real por área y tickets en alerta con fuente coherente
+          if (mapeados.length > 0) {
+            const enAlerta = mapeados.filter((t) => t.estadoSla === EstadoSla.ALERTA).length;
+            this.metricasGlobales.update((m) => ({ ...m, ticketsEnAlerta: enAlerta }));
+
+            const mapaAreas = new Map<string, { total: number; cumplidos: number }>();
+            for (const tk of mapeados) {
+              const actual = mapaAreas.get(tk.areaClinica) ?? { total: 0, cumplidos: 0 };
+              actual.total += 1;
+              if (tk.estadoSla !== EstadoSla.INCUMPLIDO) {
+                actual.cumplidos += 1;
+              }
+              mapaAreas.set(tk.areaClinica, actual);
+            }
+            const areasCalculadas: CumplimientoSlaPorArea[] = Array.from(mapaAreas.entries()).map(
+              ([areaNombre, datos], idx) => {
+                const pct = datos.total > 0 ? Math.round((datos.cumplidos / datos.total) * 1000) / 10 : 100;
+                const estadoGeneral =
+                  pct >= 90 ? EstadoSla.A_TIEMPO : pct >= 80 ? EstadoSla.ALERTA : EstadoSla.INCUMPLIDO;
+                return {
+                  idArea: idx + 1,
+                  areaNombre,
+                  totalTickets: datos.total,
+                  cumplidos: datos.cumplidos,
+                  porcentajeCumplimiento: pct,
+                  estadoGeneral,
+                };
+              }
+            );
+            this.cumplimientoPorArea.set(areasCalculadas);
+          }
         }
       },
       error: () => {},

@@ -161,33 +161,41 @@ export class RelojTicketActivoComponent implements OnDestroy {
 
   readonly tiempoRestanteFormateado = computed(() => {
     const ms = this.tiempoRestanteMs();
-    const esNegativo = ms < 0;
-    const absMs = Math.abs(ms);
+    // Cuando vence el plazo, detener el reloj en el tiempo máximo cumplido (sin negativos)
+    if (ms <= 0) {
+      const totalMin = Math.max(1, Math.round(this.duracionTotalMs() / 60000));
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      const plazoStr = h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${totalMin} min`;
+      return `Vencido (${plazoStr})`;
+    }
 
-    const totalSegundos = Math.floor(absMs / 1000);
+    const totalSegundos = Math.floor(ms / 1000);
     const horas = Math.floor(totalSegundos / 3600);
     const minutos = Math.floor((totalSegundos % 3600) / 60);
     const segundos = totalSegundos % 60;
 
     const pad = (n: number) => n.toString().padStart(2, '0');
-
-    let texto = '';
-    if (horas > 0) {
-      texto = `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
-    } else {
-      texto = `${pad(minutos)}:${pad(segundos)}`;
-    }
-
-    return esNegativo ? `-${texto}` : texto;
+    return horas > 0
+      ? `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`
+      : `${pad(minutos)}:${pad(segundos)}`;
   });
 
   readonly etiquetaMetaSla = computed(() => {
     const t = this.ticket();
-    if (!t) return 'Objetivo: ≤ 60 min';
-    if (t.prioridad === PrioridadTicket.P1) return 'Compromiso P1: ≤ 60 min (Atención Inmediata)';
-    if (t.prioridad === PrioridadTicket.P2) return 'Compromiso P2: ≤ 4 horas (Atención Prioritaria)';
-    if (t.prioridad === PrioridadTicket.P3) return 'Compromiso P3: ≤ 8 horas (Turno Actual)';
-    return 'Compromiso P4: ≤ 24 horas (Planificado)';
+    if (!t) return 'Objetivo de atención';
+    const totalMin = Math.max(1, Math.round(this.duracionTotalMs() / 60000));
+    const plazo = totalMin >= 60 && totalMin % 60 === 0
+      ? `${totalMin / 60} h`
+      : totalMin > 60
+      ? `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`
+      : `${totalMin} min`;
+    const nivel =
+      t.prioridad === PrioridadTicket.P1 ? 'P1 (Atención Inmediata)' :
+      t.prioridad === PrioridadTicket.P2 ? 'P2 (Atención Prioritaria)' :
+      t.prioridad === PrioridadTicket.P3 ? 'P3 (Turno Actual)' :
+      'P4 (Planificado)';
+    return `Compromiso ${nivel}: ≤ ${plazo}`;
   });
 
   constructor() {
@@ -199,7 +207,7 @@ export class RelojTicketActivoComponent implements OnDestroy {
       clearInterval(this.intervalId);
     }
     this.intervalId = setInterval(() => {
-      if (!this.pausado() && this.ticket()) {
+      if (!this.pausado() && this.ticket() && !this.estaVencido()) {
         this.ahoraMs.set(Date.now());
       }
     }, 1000);
