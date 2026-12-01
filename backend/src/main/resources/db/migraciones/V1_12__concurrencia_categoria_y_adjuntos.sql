@@ -4,6 +4,8 @@
 -- Mesa de Ayuda HSMSI - Hospital Santa María del Socorro
 -- ===================================================================
 
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 BEGIN TRAN;
 

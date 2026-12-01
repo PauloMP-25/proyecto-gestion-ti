@@ -4,6 +4,8 @@
 -- Ejecutar después de V1_10 sobre el esquema inicializado por Hibernate.
 -- ===================================================================
 
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET XACT_ABORT ON;
 BEGIN TRAN;
 
