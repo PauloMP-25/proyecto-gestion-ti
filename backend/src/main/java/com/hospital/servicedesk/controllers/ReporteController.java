@@ -31,17 +31,21 @@ public class ReporteController {
     public ResponseEntity<byte[]> descargarReporteEjecutivoPdf(
             @RequestParam(required = false) String desde,
             @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String fechaInicio,
+            @RequestParam(required = false) String fechaFin,
             Authentication auth
     ) {
-        LocalDateTime fInicio = parsearFecha(desde, "desde", false);
-        LocalDateTime fFin = parsearFecha(hasta, "hasta", true);
+        String desdeEfectivo = (desde != null && !desde.isBlank()) ? desde : fechaInicio;
+        String hastaEfectivo = (hasta != null && !hasta.isBlank()) ? hasta : fechaFin;
+        LocalDateTime fInicio = parsearFecha(desdeEfectivo, "desde", false);
+        LocalDateTime fFin = parsearFecha(hastaEfectivo, "hasta", true);
         if (fInicio != null && fFin != null && fInicio.isAfter(fFin)) {
             throw new ReglaNegocioException("desde", "La fecha de inicio no puede ser posterior a la fecha de fin.");
         }
 
         String username = auth != null ? auth.getName() : "admin";
         log.info("Generando informe ejecutivo PDF solicitado por: {} | Filtros: desde='{}', hasta='{}'",
-                username, desde != null ? desde : "TODOS", hasta != null ? hasta : "TODOS");
+                username, desdeEfectivo != null ? desdeEfectivo : "TODOS", hastaEfectivo != null ? hastaEfectivo : "TODOS");
 
         byte[] pdfBytes = reporteService.generarReporteEjecutivoPdf(fInicio, fFin, username);
 
@@ -62,10 +66,14 @@ public class ReporteController {
     public ResponseEntity<Map<String, Object>> enviarReporteEjecutivoCorreo(
             @RequestParam(required = false) String desde,
             @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String fechaInicio,
+            @RequestParam(required = false) String fechaFin,
             Authentication auth
     ) {
-        LocalDateTime fInicio = parsearFecha(desde, "desde", false);
-        LocalDateTime fFin = parsearFecha(hasta, "hasta", true);
+        String desdeEfectivo = (desde != null && !desde.isBlank()) ? desde : fechaInicio;
+        String hastaEfectivo = (hasta != null && !hasta.isBlank()) ? hasta : fechaFin;
+        LocalDateTime fInicio = parsearFecha(desdeEfectivo, "desde", false);
+        LocalDateTime fFin = parsearFecha(hastaEfectivo, "hasta", true);
         if (fInicio != null && fFin != null && fInicio.isAfter(fFin)) {
             throw new ReglaNegocioException("desde", "La fecha de inicio no puede ser posterior a la fecha de fin.");
         }

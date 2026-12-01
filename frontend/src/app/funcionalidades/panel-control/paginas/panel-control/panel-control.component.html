@@ -106,7 +106,19 @@
     <div class="pestana-contenido" role="tabpanel" aria-label="Métricas y Cronómetro de Compromisos">
       <!-- 4 Métricas Esenciales -->
       <section class="seccion-kpis" aria-label="Indicadores Operativos Clave">
-        <app-kpi-panel [kpis]="kpis()" [rol]="rolActual()"></app-kpi-panel>
+        @if (cargandoMetricas()) {
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;" aria-busy="true" aria-label="Cargando indicadores">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div style="padding: 1.25rem; border-radius: 12px; background: var(--color-surface-card); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 0.75rem;">
+                <app-esqueleto ancho="65%" alto="0.9rem"></app-esqueleto>
+                <app-esqueleto ancho="45%" alto="2rem"></app-esqueleto>
+                <app-esqueleto ancho="80%" alto="0.8rem"></app-esqueleto>
+              </div>
+            }
+          </div>
+        } @else {
+          <app-kpi-panel [kpis]="kpis()" [rol]="rolActual()"></app-kpi-panel>
+        }
       </section>
 
       <!-- Cronómetro y Reloj de Ticket en Atención -->

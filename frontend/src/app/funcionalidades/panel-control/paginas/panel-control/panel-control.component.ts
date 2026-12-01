@@ -13,6 +13,7 @@ import { GraficoCargaTurnosComponent } from '../../componentes/grafico-carga-tur
 import { GraficoEstadoEquiposComponent } from '../../componentes/grafico-estado-equipos/grafico-estado-equipos.component';
 import { RelojTicketActivoComponent } from '../../componentes/reloj-ticket-activo/reloj-ticket-activo.component';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
+import { EsqueletoComponent } from '../../../../compartido/ui/atomos/esqueleto/esqueleto.component';
 import { TicketResumen } from '../../../../compartido/modelos/ticket-resumen.model';
 import { EstadoTicket } from '../../../../compartido/modelos/estado-ticket.enum';
 
@@ -38,6 +39,7 @@ export type TipoPestanaPanel = 'metricas' | 'graficos';
     GraficoEstadoEquiposComponent,
     RelojTicketActivoComponent,
     IconoComponent,
+    EsqueletoComponent,
     DialogoEscalarTicketComponent,
     DialogoResolverTicketComponent,
   ],
@@ -57,31 +59,38 @@ export class PanelControlComponent implements OnInit, OnDestroy {
   readonly descargandoPdf = signal<boolean>(false);
 
 
+  readonly cargandoMetricas = this.panelService.cargandoMetricas;
   readonly periodoSeleccionado = this.panelService.periodoSeleccionado;
 
   cambiarPeriodo(periodo: 'hoy' | '7d' | '30d'): void {
     this.panelService.periodoSeleccionado.set(periodo);
   }
 
-  descargarReportePdf(): void {
-    if (this.descargandoPdf()) return;
+  private formatearFechaLocalParam(fecha: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${fecha.getFullYear()}-${pad(fecha.getMonth() + 1)}-${pad(fecha.getDate())}`;
+  }
 
-    this.descargandoPdf.set(true);
+  private construirRangoFechasQuery(): string {
     const ahora = new Date();
-    let fechaInicio: Date | null = null;
     const p = this.periodoSeleccionado();
+    let fechaInicio: Date;
     if (p === 'hoy') {
       fechaInicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
     } else if (p === '7d') {
       fechaInicio = new Date(ahora.getTime() - 7 * 24 * 60 * 60 * 1000);
-    } else if (p === '30d') {
+    } else {
       fechaInicio = new Date(ahora.getTime() - 30 * 24 * 60 * 60 * 1000);
     }
+    return `?desde=${this.formatearFechaLocalParam(fechaInicio)}&hasta=${this.formatearFechaLocalParam(ahora)}`;
+  }
 
-    let url = API_ENDPOINTS.reportes.ejecutivoPdf;
-    if (fechaInicio) {
-      url += `?fechaInicio=${fechaInicio.toISOString()}&fechaFin=${ahora.toISOString()}`;
-    }
+  descargarReportePdf(): void {
+    if (this.descargandoPdf()) return;
+
+    this.descargandoPdf.set(true);
+    const p = this.periodoSeleccionado();
+    const url = `${API_ENDPOINTS.reportes.ejecutivoPdf}${this.construirRangoFechasQuery()}`;
 
     this.http
       .get(url, { responseType: 'blob' })
@@ -121,7 +130,8 @@ export class PanelControlComponent implements OnInit, OnDestroy {
     if (this.enviandoCorreo()) return;
 
     this.enviandoCorreo.set(true);
-    this.http.post<any>(API_ENDPOINTS.reportes.enviarCorreo, {}).subscribe({
+    const urlCorreo = `${API_ENDPOINTS.reportes.enviarCorreo}${this.construirRangoFechasQuery()}`;
+    this.http.post<any>(urlCorreo, {}).subscribe({
       next: (res) => {
         this.enviandoCorreo.set(false);
         this.notificacion.exito(res?.mensaje || 'Informe ejecutivo oficial enviado al correo institucional.');
