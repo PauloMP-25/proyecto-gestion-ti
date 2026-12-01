@@ -2,11 +2,13 @@
   display: flex;
   align-items: center;
   gap: var(--espacio-sm);
+  min-width: 0;
   user-select: none;
 
   &__logo {
     width: var(--prim-espacio-10);
     height: var(--prim-espacio-10);
+    flex-shrink: 0;
     object-fit: contain;
     border-radius: var(--radius-sm);
     transition: transform var(--transition-fast);
@@ -14,11 +16,18 @@
     &:hover {
       transform: scale(1.05);
     }
+
+    @media (max-width: 480px) {
+      width: 2rem;
+      height: 2rem;
+    }
   }
 
   &__textos {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
     line-height: var(--text-caption-lh);
   }
 
@@ -27,6 +36,13 @@
     font-weight: var(--font-weight-bold);
     color: var(--comp-marca-titulo-texto);
     letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    @media (max-width: 480px) {
+      font-size: 0.8125rem;
+    }
   }
 
   &__subtitulo {
@@ -35,6 +51,13 @@
     color: var(--comp-marca-subtitulo-texto);
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    @media (max-width: 480px) {
+      font-size: 0.6875rem;
+    }
   }
 
   &--compacto {

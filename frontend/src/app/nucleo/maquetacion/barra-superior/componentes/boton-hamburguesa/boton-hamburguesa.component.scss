@@ -6,8 +6,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--comp-boton-altura, 2.5rem);
-  height: var(--comp-boton-altura, 2.5rem);
+  min-width: var(--touch-min, 44px);
+  min-height: var(--touch-min, 44px);
+  width: var(--touch-min, 44px);
+  height: var(--touch-min, 44px);
   border-radius: var(--comp-boton-radio, 8px);
   border: 1px solid transparent;
   background: transparent;
