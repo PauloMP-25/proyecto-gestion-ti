@@ -5,6 +5,7 @@ import com.hospital.servicedesk.dtos.PrestamoDTOs.DevolverPrestamoRequest;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.PrestamoResumenDTO;
 import com.hospital.servicedesk.entities.*;
 import com.hospital.servicedesk.exceptions.ConflictoNegocioException;
+import com.hospital.servicedesk.exceptions.NoAutorizadoException;
 import com.hospital.servicedesk.exceptions.RecursoNoEncontradoException;
 import com.hospital.servicedesk.exceptions.ReglaNegocioException;
 import com.hospital.servicedesk.repositories.*;
@@ -95,8 +96,12 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
             ticket = ticketRepo.findById(req.idTicket()).orElse(null);
         }
 
-        Usuario tecnico = usuarioRepo.findByNombreUsuario(usernameTecnico)
-                .orElseGet(() -> usuarioRepo.findAll().stream().findFirst().orElse(null));
+        if (usernameTecnico == null || usernameTecnico.isBlank()) {
+            throw new NoAutorizadoException("Debe iniciar sesión para registrar un préstamo de equipo.");
+        }
+        Usuario tecnico = usuarioRepo.findByCorreoIgnoreCase(usernameTecnico.trim())
+                .or(() -> usuarioRepo.findByNombreUsuario(usernameTecnico.trim()))
+                .orElseThrow(() -> new NoAutorizadoException("No se encontró la cuenta del técnico autenticado."));
 
         LocalDateTime fechaPactada = null;
         if (req.fechaDevolucionPactada() != null && !req.fechaDevolucionPactada().isBlank()) {

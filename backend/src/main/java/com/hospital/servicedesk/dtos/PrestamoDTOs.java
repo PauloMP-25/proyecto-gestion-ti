@@ -1,5 +1,6 @@
 package com.hospital.servicedesk.dtos;
 
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 public class PrestamoDTOs {
@@ -26,6 +27,7 @@ public class PrestamoDTOs {
     ) {}
 
     public record CrearPrestamoRequest(
+            @NotNull(message = "Debe seleccionar un equipo para el préstamo.")
             Integer idCi,
             Integer idAreaDestino,
             String solicitante,

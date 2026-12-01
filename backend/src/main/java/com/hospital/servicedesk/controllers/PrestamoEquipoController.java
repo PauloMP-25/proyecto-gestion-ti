@@ -4,6 +4,7 @@ import com.hospital.servicedesk.dtos.PrestamoDTOs.CrearPrestamoRequest;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.DevolverPrestamoRequest;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.PrestamoResumenDTO;
 import com.hospital.servicedesk.services.PrestamoEquipoService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,11 +43,11 @@ public class PrestamoEquipoController {
 
     @PostMapping
     public ResponseEntity<PrestamoResumenDTO> crearPrestamo(
-            @RequestBody CrearPrestamoRequest request,
+            @Valid @RequestBody CrearPrestamoRequest request,
             Authentication auth
     ) {
-        String username = auth != null ? auth.getName() : "admin";
-        PrestamoResumenDTO creado = prestamoService.crearPrestamo(request, username);
+        String identificador = auth != null ? auth.getName() : null;
+        PrestamoResumenDTO creado = prestamoService.crearPrestamo(request, identificador);
         return new ResponseEntity<>(creado, HttpStatus.CREATED);
     }
 
