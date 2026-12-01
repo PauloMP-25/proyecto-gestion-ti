@@ -17,7 +17,6 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/sla/configuracion")
-@PreAuthorize("hasRole('ADMINISTRADOR')")
 public class SlaConfiguracionController {
 
     private final ConfiguracionSlaRepository slaRepository;
@@ -38,6 +37,7 @@ public class SlaConfiguracionController {
     ) {}
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<List<ReglaSlaDTO>> obtenerConfiguracion() {
         List<ConfiguracionSLA> guardados = slaRepository.findAll();
 
@@ -60,6 +60,7 @@ public class SlaConfiguracionController {
     }
 
     @PutMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     @Transactional
     public ResponseEntity<List<ReglaSlaDTO>> actualizarConfiguracion(@RequestBody List<ReglaSlaDTO> nuevasReglas) {
         if (nuevasReglas == null || nuevasReglas.isEmpty()) {
