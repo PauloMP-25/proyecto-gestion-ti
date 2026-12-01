@@ -54,16 +54,16 @@ describe('CalculoSla', () => {
       expect(formatearRestante(59 * 1000)).toBe('00:59');
     });
 
-    it('formatea 0 como "Vencido hace menos de 1 min"', () => {
-      expect(formatearRestante(0)).toBe('Vencido hace menos de 1 min');
+    it('formatea 0 como "Vencido" deteniendo el reloj', () => {
+      expect(formatearRestante(0)).toBe('Vencido');
     });
 
-    it('formatea -15 min como "Vencido hace 15 min"', () => {
-      expect(formatearRestante(-15 * MIN)).toBe('Vencido hace 15 min');
+    it('formatea -15 min como "Vencido" sin acumular tiempo negativo', () => {
+      expect(formatearRestante(-15 * MIN)).toBe('Vencido');
     });
 
-    it('formatea -125 min como "Vencido hace 2 h 5 min"', () => {
-      expect(formatearRestante(-125 * MIN)).toBe('Vencido hace 2 h 5 min');
+    it('formatea -125 min como "Vencido" sin acumular horas negativas', () => {
+      expect(formatearRestante(-125 * MIN)).toBe('Vencido');
     });
   });
 
@@ -120,12 +120,13 @@ describe('CalculoSla', () => {
       expect(res.texto).toBe('09:59');
     });
 
-    it('determina INCUMPLIDO cuando el tiempo expira (restante <= 0)', () => {
-      // Vencido por 15 minutos
+    it('determina INCUMPLIDO cuando el tiempo expira (restante <= 0) deteniendo el cronómetro', () => {
+      // Vencido por 15 minutos sobre plazo total de 100 min (1 h 40 min)
       const ahoraCliente = ahoraBase + 115 * MIN;
       const res = calcularSla(crearVista(), ahoraCliente);
       expect(res.estado).toBe(EstadoSla.INCUMPLIDO);
-      expect(res.texto).toBe('Vencido hace 15 min');
+      expect(res.restanteMs).toBe(0);
+      expect(res.texto).toBe('Vencido (plazo 1 h 40 min)');
       expect(res.porcentajeRestante).toBe(0);
     });
 

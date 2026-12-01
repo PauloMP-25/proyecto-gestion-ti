@@ -115,7 +115,7 @@ export function mapearArticuloConocimiento(dto: ArticuloConocimientoDto): Articu
       new Date().toISOString(),
     sintoma: dto.sintoma || resumen,
     causaRaiz: dto.causaRaiz ?? null,
-    solucionTemporal: contenidoHtml,
+    solucionTemporal: limpiarHtmlTextoPlano(contenidoHtml),
     pasos,
     precauciones: Array.isArray(dto.precauciones) ? dto.precauciones : [],
     nivelDificultad: dto.nivelDificultad ?? 'BASICO',
@@ -141,6 +141,21 @@ export function mapearArticuloResumen(art: ArticuloConocimiento): ArticuloResume
   };
 }
 
+function limpiarHtmlTextoPlano(html: string): string {
+  if (!html) return '';
+  return html
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<\/(p|div|li|br|h[1-6])>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export function mapearArticuloDetalle(art: ArticuloConocimiento): ArticuloDetalle {
   return {
     id: art.id,
@@ -149,8 +164,11 @@ export function mapearArticuloDetalle(art: ArticuloConocimiento): ArticuloDetall
     categoriaNombre: art.categoriaNombre,
     sintoma: art.sintoma || art.resumen,
     causaRaiz: art.causaRaiz ?? null,
-    solucionTemporal: art.solucionTemporal || art.contenidoHtml,
+    solucionTemporal: limpiarHtmlTextoPlano(art.solucionTemporal || art.contenidoHtml),
     pasos: art.pasos && art.pasos.length > 0 ? art.pasos : [art.resumen],
+    precauciones: art.precauciones ?? [],
+    urlVideo: art.urlVideo ?? null,
+    adjuntos: art.adjuntos ?? [],
   };
 }
 

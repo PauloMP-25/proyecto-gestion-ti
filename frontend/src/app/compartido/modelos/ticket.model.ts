@@ -18,8 +18,10 @@ export interface EquipoTicket {
 export interface HistorialEntrada {
   fecha: string;
   usuario: string;
+  accion?: string | null;
+  ipOrigen?: string | null;
   estadoAnterior: EstadoTicket | null;
-  estadoNuevo: EstadoTicket;
+  estadoNuevo: EstadoTicket | null;
   comentario: string;
 }
 
@@ -50,6 +52,7 @@ export interface TicketResumen {
   estadoSla: EstadoSLA;
   nivelSoporte: NivelSoporte;
   area: Referencia;
+  categoria?: Referencia;
   solicitante: Referencia;
   asignadoA: Referencia | null;
   fechaCreacion: string;

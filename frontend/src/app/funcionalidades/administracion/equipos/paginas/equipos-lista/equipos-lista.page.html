@@ -30,6 +30,7 @@
     @case ('equipos') {
       <app-equipos-tabla
         [equipos]="store.equipos()"
+        [idsEnPrestamo]="idsEnPrestamo()"
         [cargando]="store.cargando()"
         [vacio]="store.vacio()"
         [pagina]="store.filtro().pagina ?? 0"

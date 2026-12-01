@@ -1,6 +1,7 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  effect,
   inject,
   OnInit,
   signal,
@@ -53,8 +54,16 @@ export class PersonalListaPage implements OnInit {
   readonly itemParaToggle = signal<PersonalItem | null>(null);
   readonly itemParaRestablecer = signal<PersonalItem | null>(null);
 
+  constructor() {
+    effect(() => {
+      const busqueda = this.busquedaTexto();
+      const idArea = this.filtroArea();
+      const rol = this.filtroRol();
+      this.store.cargar({ busqueda, idArea, rol, pagina: 0 });
+    });
+  }
+
   ngOnInit(): void {
-    this.store.cargar();
     this.cargarAreas();
   }
 

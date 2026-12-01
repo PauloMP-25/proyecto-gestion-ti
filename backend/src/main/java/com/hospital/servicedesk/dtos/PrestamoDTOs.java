@@ -40,4 +40,13 @@ public class PrestamoDTOs {
             String estadoDevolucion, // OPERATIVO, CON_DANOS, INCOMPLETO
             String observaciones
     ) {}
+
+    public record EquipoDisponiblePrestamoDTO(
+            Integer idCi,
+            String codigoInventario,
+            String nombre,
+            String tipoCi,
+            String marcaModelo,
+            String estado
+    ) {}
 }

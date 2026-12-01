@@ -14,6 +14,7 @@ public class DashboardDTOs {
             List<String> dias,
             List<Long> turnoManana,
             List<Long> turnoTarde,
+            List<Long> turnoNoche,
             List<Long> totales
     ) {}
 
@@ -47,6 +48,7 @@ public class DashboardDTOs {
             long ticketsResueltos,
             double cumplimientoSlaPorcentaje,
             double tiempoPromedioRespuestaMinutos,
+            double tiempoPromedioResolucionMinutos,
             List<SerieDatoDTO> incidentesPorArea,
             List<SerieDatoDTO> fallasPorActivo,
             CargaTurnosDTO cargaTurnos,

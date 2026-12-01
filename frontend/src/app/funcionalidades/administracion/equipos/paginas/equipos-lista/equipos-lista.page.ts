@@ -7,6 +7,7 @@ import {
   computed,
   effect,
 } from '@angular/core';
+import { PrestamosApi } from '../../../../prestamos/servicios/prestamos.api';
 import { EquiposStore } from '../../estado/equipos.store';
 import { EquipoItem } from '../../modelos/equipos.model';
 import { AreasApi } from '../../../areas/servicios/areas.api';
@@ -44,8 +45,10 @@ export type PestanaInventario = 'equipos' | 'red' | 'matriz-ips';
 export class EquiposListaPage implements OnInit {
   readonly store = inject(EquiposStore);
   private readonly areasApi = inject(AreasApi);
+  private readonly prestamosApi = inject(PrestamosApi);
 
   readonly pestanaActiva = signal<string>('equipos');
+  readonly idsEnPrestamo = signal<Set<number>>(new Set());
 
   // Filtros
   readonly areas = signal<AreaResumen[]>([]);
@@ -107,6 +110,22 @@ export class EquiposListaPage implements OnInit {
 
   ngOnInit(): void {
     this.cargarAreas();
+    this.cargarEquiposEnPrestamo();
+  }
+
+  private cargarEquiposEnPrestamo(): void {
+    this.prestamosApi.listar().subscribe({
+      next: (lista) => {
+        const ids = new Set<number>(
+          (lista || [])
+            .filter((p) => p.estado === 'VIGENTE' || p.estado === 'VENCIDO')
+            .map((p) => Number(p.idCi))
+            .filter((id) => Number.isFinite(id) && id > 0)
+        );
+        this.idsEnPrestamo.set(ids);
+      },
+      error: () => this.idsEnPrestamo.set(new Set()),
+    });
   }
 
   private cargarAreas(): void {

@@ -47,6 +47,18 @@
         </div>
       </label>
 
+      <label class="radio-card" [class.radio-card--seleccionado]="form().get('rol')?.value === 'PRACTICANTE'">
+        <input
+          type="radio"
+          formControlName="rol"
+          value="PRACTICANTE"
+        />
+        <div class="radio-card__contenido">
+          <span class="radio-card__titulo">Practicante</span>
+          <span class="radio-card__desc">Atiende tickets en turno, gestiona préstamos y guías de solución.</span>
+        </div>
+      </label>
+
       <label class="radio-card" [class.radio-card--seleccionado]="form().get('rol')?.value === 'ADMINISTRADOR'">
         <input
           type="radio"

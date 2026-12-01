@@ -36,6 +36,7 @@ export class PanelControlService implements OnDestroy {
   // Datos consolidados calculados directamente por el backend
   private readonly _metricasBackend = signal<any | null>(null);
   readonly metricasBackend = this._metricasBackend.asReadonly();
+  readonly cargandoMetricas = signal<boolean>(true);
 
   // Filtro de búsqueda y chips
   readonly filtroTexto = signal<string>('');
@@ -152,7 +153,8 @@ export class PanelControlService implements OnDestroy {
     const abiertos = backend ? backend.ticketsAbiertos : todos.filter(t => t.estado === EstadoTicket.NUEVO || t.estado === EstadoTicket.ASIGNADO || t.estado === EstadoTicket.EN_PROCESO).length;
     const resueltos = backend ? backend.ticketsResueltos : todos.filter(t => t.estado === EstadoTicket.RESUELTO || t.estado === EstadoTicket.CERRADO).length;
     const cumplimientoPct = backend ? Number(backend.cumplimientoSlaPorcentaje).toFixed(1) : (todos.length > 0 ? ((todos.filter(t => t.slaResolucion?.estado === EstadoSLA.A_TIEMPO).length / todos.length) * 100).toFixed(1) : '100.0');
-    const tpr = backend ? backend.tiempoPromedioRespuestaMinutos : 8.5;
+    const tpr = backend ? backend.tiempoPromedioRespuestaMinutos : 0;
+    const mttr = backend && backend.tiempoPromedioResolucionMinutos != null ? backend.tiempoPromedioResolucionMinutos : 0;
 
     // Si el backend devuelve los KPIs activos configurados por el Administrador:
     if (backend?.kpisConfigurados && Array.isArray(backend.kpisConfigurados) && backend.kpisConfigurados.length > 0) {
@@ -160,7 +162,7 @@ export class PanelControlService implements OnDestroy {
         const valor = k.valorActual !== undefined && k.valorActual !== null ? k.valorActual : (
           k.codigo === 'KPI-01' ? cumplimientoPct :
           k.codigo === 'KPI-02' ? tpr :
-          k.codigo === 'KPI-03' ? 45.0 :
+          k.codigo === 'KPI-03' ? mttr :
           k.codigo === 'KPI-04' ? 72.5 :
           k.codigo === 'KPI-05' ? 4 :
           k.codigo === 'KPI-06' ? 99.8 :
@@ -315,7 +317,7 @@ export class PanelControlService implements OnDestroy {
       }));
   });
 
-  // NUEVO: Curva de Carga por Turnos (Mañana 07:00-13:00 vs. Tarde 13:00-19:00 de Lunes a Viernes)
+  // Curva de Carga por Turnos (Mañana 07:00-13:00, Tarde 13:00-19:00, Noche 19:00-07:00, Lunes a Domingo)
   readonly cargaTurnosPorDia = computed<CargaTurnosDia[]>(() => {
     const backend = this._metricasBackend();
     if (backend && backend.cargaTurnos && backend.cargaTurnos.dias?.length) {
@@ -323,19 +325,22 @@ export class PanelControlService implements OnDestroy {
       return ct.dias.map((dia: string, i: number) => ({
         dia,
         diaCorto: dia.substring(0, 3),
-        turnoManana: ct.turnoManana[i] || 0,
-        turnoTarde: ct.turnoTarde[i] || 0,
-        total: ct.totales[i] || 0,
+        turnoManana: ct.turnoManana?.[i] || 0,
+        turnoTarde: ct.turnoTarde?.[i] || 0,
+        turnoNoche: ct.turnoNoche?.[i] || 0,
+        total: ct.totales?.[i] || 0,
       }));
     }
 
     const todos = this._tickets();
-    const dias: { nombre: string; corto: string; diaIndex: number }[] = [
-      { nombre: 'Lunes', corto: 'Lun', diaIndex: 1 },
-      { nombre: 'Martes', corto: 'Mar', diaIndex: 2 },
-      { nombre: 'Miércoles', corto: 'Mié', diaIndex: 3 },
-      { nombre: 'Jueves', corto: 'Jue', diaIndex: 4 },
-      { nombre: 'Viernes', corto: 'Vie', diaIndex: 5 },
+    const dias: { nombre: string; corto: string }[] = [
+      { nombre: 'Lunes', corto: 'Lun' },
+      { nombre: 'Martes', corto: 'Mar' },
+      { nombre: 'Miércoles', corto: 'Mié' },
+      { nombre: 'Jueves', corto: 'Jue' },
+      { nombre: 'Viernes', corto: 'Vie' },
+      { nombre: 'Sábado', corto: 'Sáb' },
+      { nombre: 'Domingo', corto: 'Dom' },
     ];
 
     const acumuladores = dias.map(d => ({
@@ -343,6 +348,7 @@ export class PanelControlService implements OnDestroy {
       diaCorto: d.corto,
       turnoManana: 0,
       turnoTarde: 0,
+      turnoNoche: 0,
       total: 0,
     }));
 
@@ -351,16 +357,14 @@ export class PanelControlService implements OnDestroy {
       const f = new Date(t.fechaCreacion);
       const diaSemana = f.getDay();
       const hora = f.getHours();
-
-      let idx = diaSemana - 1;
-      if (idx < 0 || idx > 4) {
-        idx = diaSemana === 0 ? 4 : 0;
-      }
+      const idx = diaSemana === 0 ? 6 : diaSemana - 1;
 
       if (hora >= 7 && hora < 13) {
         acumuladores[idx].turnoManana++;
-      } else {
+      } else if (hora >= 13 && hora < 19) {
         acumuladores[idx].turnoTarde++;
+      } else {
+        acumuladores[idx].turnoNoche++;
       }
       acumuladores[idx].total++;
     }
@@ -397,6 +401,7 @@ export class PanelControlService implements OnDestroy {
     this.http.get<any>(url).subscribe({
       next: (dashboard) => {
         this._metricasBackend.set(dashboard);
+        this.cargandoMetricas.set(false);
         if (dashboard?.inventarioEquipos) {
           const inv = dashboard.inventarioEquipos;
           this._totalEquipos.set(inv.total);
@@ -408,7 +413,7 @@ export class PanelControlService implements OnDestroy {
         this.ultimaActualizacion.set(new Date());
       },
       error: () => {
-        // Mantener resiliencia
+        this.cargandoMetricas.set(false);
       }
     });
 

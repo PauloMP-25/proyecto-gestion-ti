@@ -33,8 +33,10 @@
   }
 
   &--md {
-    width: 2.5rem;
-    height: 2.5rem;
+    min-width: var(--touch-min, 44px);
+    min-height: var(--touch-min, 44px);
+    width: var(--touch-min, 44px);
+    height: var(--touch-min, 44px);
     font-size: 1.375rem;
   }
 

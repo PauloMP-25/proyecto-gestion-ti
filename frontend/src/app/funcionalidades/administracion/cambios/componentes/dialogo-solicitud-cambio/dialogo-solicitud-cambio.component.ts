@@ -264,10 +264,28 @@ export class DialogoSolicitudCambioComponent implements OnInit {
 
     const reversa = this.formReversa.getRawValue();
     if (evaluarPlanReversa(reversa.reversaCriterio, reversa.reversaPasos, reversa.reversaMinutos)) {
+      const faltantes: string[] = [];
+      let campoFoco = 'cambio-reversa-criterio';
+      if (!reversa.reversaCriterio || reversa.reversaCriterio.trim().length < 5) {
+        faltantes.push('criterio de activación');
+      }
+      const tienePasoValido = (reversa.reversaPasos ?? []).some((p) => (p?.descripcion ?? '').trim().length > 0);
+      if (!tienePasoValido) {
+        faltantes.push('al menos un paso de reversa');
+        if (faltantes.length === 1) campoFoco = 'cambio-reversa-paso-0';
+      }
+      if (!reversa.reversaMinutos || reversa.reversaMinutos <= 0) {
+        faltantes.push('tiempo estimado de reversa (> 0 min)');
+        if (faltantes.length === 1) campoFoco = 'cambio-reversa-minutos';
+      }
+      const detalleFaltantes =
+        faltantes.length > 0
+          ? `Plan de reversa incompleto. Falta completar: ${faltantes.join(', ')}.`
+          : MENSAJES_CAMBIO.V8;
       problemas.push({
         paso: 2,
-        mensaje: MENSAJES_CAMBIO.V8,
-        campoId: 'cambio-reversa-criterio',
+        mensaje: detalleFaltantes,
+        campoId: campoFoco,
       });
     }
     if (evaluarContinuidad(impacto.nivel, reversa.planContinuidad)) {

@@ -7,9 +7,9 @@
     appDialogoAccesible
     (alCerrar)="alCancelar.emit()"
     (click)="$event.stopPropagation()">
-    <h2 class="dialogo__titulo" id="titulo-dialogo-escalar">Escalar a especialista · {{ codigo() }}</h2>
+    <h2 class="dialogo__titulo" id="titulo-dialogo-escalar">Escalar a Administrador · {{ codigo() }}</h2>
     <p class="dialogo__descripcion">
-      El ticket pasará de <strong>Nivel 1 (Mesa de Ayuda)</strong> a <strong>Nivel 2 (Especialista TI)</strong>.
+      El ticket pasará del <strong>Practicante</strong> al <strong>Administrador</strong>.
     </p>
 
     <form [formGroup]="formulario" (ngSubmit)="confirmar()" novalidate>
@@ -22,7 +22,7 @@
           rows="4"
           maxlength="300"
           aria-describedby="escalar-motivo-error"
-          placeholder="Describa el diagnóstico realizado y por qué requiere un especialista…"></textarea>
+          placeholder="Describa el diagnóstico realizado y por qué requiere atención del Administrador…"></textarea>
         <span class="dialogo__contador">{{ formulario.controls.motivo.value?.length }}/300</span>
         @if (formulario.controls.motivo.touched && formulario.controls.motivo.invalid) {
           <span class="dialogo__error" id="escalar-motivo-error">
@@ -40,7 +40,7 @@
       <div class="dialogo__acciones">
         <button type="button" class="dialogo__btn dialogo__btn--cancelar" (click)="alCancelar.emit()">Cancelar</button>
         <button type="submit" class="dialogo__btn dialogo__btn--confirmar" [disabled]="procesando()">
-          {{ procesando() ? 'Escalando…' : 'Escalar a N2' }}
+          {{ procesando() ? 'Escalando…' : 'Escalar a Administrador' }}
         </button>
       </div>
     </form>

@@ -14,6 +14,7 @@ import { obtenerEtiquetaEstadoEquipo, obtenerEtiquetaTipoEquipo } from '../../..
 })
 export class EquiposTablaComponent {
   readonly equipos = input.required<readonly EquipoItem[] | EquipoItem[]>();
+  readonly idsEnPrestamo = input<Set<number>>(new Set());
   readonly cargando = input<boolean>(false);
   readonly vacio = input<boolean>(false);
 

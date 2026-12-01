@@ -69,7 +69,7 @@ export const CONFIGURACION_EVENTO_AUDITORIA: Record<string, ConfiguracionVisualE
     variante: 'neutro',
   },
   ESCALAMIENTO: {
-    titulo: 'Derivado a Soporte Nivel 2',
+    titulo: 'Escalado a Administrador',
     icono: 'trending_up',
     variante: 'aviso',
   },
@@ -124,14 +124,36 @@ export function mapearHistorialEntradaAItemAuditoria(
   entrada: {
     fecha: string;
     usuario: string;
+    accion?: string | null;
+    ipOrigen?: string | null;
     estadoAnterior?: string | null;
     estadoNuevo?: string | null;
     comentario?: string;
   },
   indice: number
 ): ItemAuditoria {
+  const accion = (entrada.accion || '').toUpperCase().trim();
   let tipoEvento: TipoEventoAuditoria = 'CAMBIO_ESTADO';
-  if (indice === 0 && !entrada.estadoAnterior) {
+
+  if (accion === 'CREACION') {
+    tipoEvento = 'CREACION';
+  } else if (accion === 'ASIGNACION' || accion === 'REASIGNACION' || accion === 'TOMAR_TICKET') {
+    tipoEvento = 'ASIGNACION';
+  } else if (accion === 'ESCALAMIENTO') {
+    tipoEvento = 'ESCALAMIENTO';
+  } else if (accion === 'RESOLUCION' || accion === 'SOLUCION') {
+    tipoEvento = 'SOLUCION';
+  } else if (accion === 'REAPERTURA') {
+    tipoEvento = 'REAPERTURA';
+  } else if (accion === 'CALIFICACION' || accion === 'CIERRE') {
+    tipoEvento = 'CALIFICACION';
+  } else if (accion === 'SLA_ALERTA') {
+    tipoEvento = 'SLA_ALERTA';
+  } else if (accion === 'SLA_INCUMPLIDO') {
+    tipoEvento = 'SLA_INCUMPLIDO';
+  } else if (accion === 'PRESTAMO') {
+    tipoEvento = 'PRESTAMO';
+  } else if (indice === 0 && !entrada.estadoAnterior) {
     tipoEvento = 'CREACION';
   } else if (entrada.estadoNuevo === 'ASIGNADO' || entrada.estadoNuevo === 'EN_PROCESO') {
     tipoEvento = entrada.estadoAnterior === 'NUEVO' ? 'ASIGNACION' : 'CAMBIO_ESTADO';
@@ -150,6 +172,7 @@ export function mapearHistorialEntradaAItemAuditoria(
     tipoEvento,
     fechaIso: entrada.fecha,
     usuarioNombre: entrada.usuario,
+    ipOrigen: entrada.ipOrigen ?? null,
     estadoAnterior: entrada.estadoAnterior ?? null,
     estadoNuevo: entrada.estadoNuevo ?? null,
     comentario: entrada.comentario || null,

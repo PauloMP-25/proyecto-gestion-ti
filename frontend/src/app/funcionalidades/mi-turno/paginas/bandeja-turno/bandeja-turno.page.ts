@@ -264,7 +264,7 @@ export class BandejaTurnoPage implements OnInit {
       case 'RESOLVER':
         return 'Resolver';
       case 'ESCALAR':
-        return 'Escalar a N2';
+        return 'Escalar a Administrador';
       default:
         return 'Atender';
     }

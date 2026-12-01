@@ -49,12 +49,15 @@ export function calcularSla(v: SlaTicketVista, ahoraClienteMs: number): SlaCalcu
     porcentajeRestante <= UMBRAL_ALERTA ? EstadoSla.ALERTA :
     EstadoSla.A_TIEMPO;
 
+  const restanteAcotadoMs = Math.max(0, restanteMs);
+  const plazoMaximoMin = Math.max(1, Math.round(total / MIN));
+
   return {
     fase: v.fase,
-    restanteMs,
+    restanteMs: restanteAcotadoMs,
     porcentajeRestante,
     estado,
-    texto: formatearRestante(restanteMs)
+    texto: restanteMs <= 0 ? `Vencido (plazo ${formatearDuracion(plazoMaximoMin)})` : formatearRestante(restanteMs)
   };
 }
 
@@ -70,7 +73,7 @@ export function calcularDesfase(ahoraServidorIso: string, recibidoClienteMs = Da
  * >= 1 h -> "2 h 15 min"
  * < 1 h y >= 10 min -> "45 min"
  * < 10 min -> "09:59" (actualización por segundo)
- * Vencido -> "Vencido hace 15 min" / "Vencido hace menos de 1 min"
+ * Vencido -> "Vencido" (el reloj se detiene al vencer el plazo)
  */
 export function formatearRestante(ms: number): string {
   if (ms > 0) {
@@ -80,8 +83,7 @@ export function formatearRestante(ms: number): string {
     }
     return formatearDuracion(Math.ceil(ms / MIN));
   }
-  const vencidoMin = Math.floor(-ms / MIN);
-  return vencidoMin < 1 ? 'Vencido hace menos de 1 min' : `Vencido hace ${formatearDuracion(vencidoMin)}`;
+  return 'Vencido';
 }
 
 function formatearDuracion(totalMin: number): string {

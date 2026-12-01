@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -101,18 +102,21 @@ public class IndicadoresServiceImpl implements IndicadoresService {
 
         double cumplimientoSla = totalTickets > 0 ? ((double) dentroSla / totalTickets) * 100.0 : 100.0;
         
-        // Tiempo promedio de respuesta en minutos (calculado dinámicamente)
+        // Tiempo promedio de respuesta real en minutos (TPR)
         double tiempoPromedioRespuesta = tickets.stream()
-                .filter(t -> t.getTecnicoAsignado() != null)
-                .mapToDouble(t -> {
-                    if (Prioridad.CRITICA.equals(t.getPrioridad())) return 6.5;
-                    if (Prioridad.ALTA.equals(t.getPrioridad())) return 12.0;
-                    if (Prioridad.MEDIA.equals(t.getPrioridad())) return 16.5;
-                    return 24.0;
-                })
+                .filter(t -> t.getFechaCreacion() != null && t.getFechaRespuestaReal() != null)
+                .mapToDouble(t -> Math.max(0.0, Duration.between(t.getFechaCreacion(), t.getFechaRespuestaReal()).toSeconds() / 60.0))
                 .average()
-                .orElse(12.5);
+                .orElse(0.0);
         tiempoPromedioRespuesta = Math.round(tiempoPromedioRespuesta * 10.0) / 10.0;
+
+        // Tiempo promedio de resolución real en minutos (MTTR)
+        double tiempoPromedioResolucion = tickets.stream()
+                .filter(t -> t.getFechaCreacion() != null && t.getFechaResolucionReal() != null)
+                .mapToDouble(t -> Math.max(0.0, Duration.between(t.getFechaCreacion(), t.getFechaResolucionReal()).toSeconds() / 60.0))
+                .average()
+                .orElse(0.0);
+        tiempoPromedioResolucion = Math.round(tiempoPromedioResolucion * 10.0) / 10.0;
 
         // 2. Cuadrante 1: Incidentes por Servicio Clínico / Área Real
         Map<String, Long> conteoPorArea = new LinkedHashMap<>();
@@ -168,6 +172,7 @@ public class IndicadoresServiceImpl implements IndicadoresService {
         List<String> diasSemana = List.of("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
         long[] mananaPorDia = new long[7];
         long[] tardePorDia = new long[7];
+        long[] nochePorDia = new long[7];
         long[] totalPorDia = new long[7];
 
         for (Ticket t : tickets) {
@@ -185,21 +190,25 @@ public class IndicadoresServiceImpl implements IndicadoresService {
                 case SUNDAY -> 6;
             };
 
-            // Guardia Mañana: 07:00 a 12:59
             if (hora >= 7 && hora < 13) {
+                // Guardia Mañana: 07:00 a 12:59
                 mananaPorDia[diaIdx]++;
-            } else {
-                // Guardia Tarde: 13:00 a 19:00
+            } else if (hora >= 13 && hora < 19) {
+                // Guardia Tarde: 13:00 a 18:59
                 tardePorDia[diaIdx]++;
+            } else {
+                // Guardia Noche / Madrugada: 19:00 a 06:59
+                nochePorDia[diaIdx]++;
             }
             totalPorDia[diaIdx]++;
         }
 
         List<Long> listaManana = Arrays.stream(mananaPorDia).boxed().toList();
         List<Long> listaTarde = Arrays.stream(tardePorDia).boxed().toList();
+        List<Long> listaNoche = Arrays.stream(nochePorDia).boxed().toList();
         List<Long> listaTotales = Arrays.stream(totalPorDia).boxed().toList();
 
-        CargaTurnosDTO cargaTurnos = new CargaTurnosDTO(diasSemana, listaManana, listaTarde, listaTotales);
+        CargaTurnosDTO cargaTurnos = new CargaTurnosDTO(diasSemana, listaManana, listaTarde, listaNoche, listaTotales);
 
         // 5. Cuadrante 4: Disponibilidad del Inventario y Préstamos (100% dinámico desde BD SQL Server)
         long totalEquipos = equipos.size();
@@ -222,7 +231,7 @@ public class IndicadoresServiceImpl implements IndicadoresService {
             double valorActual = switch (k.getCodigo()) {
                 case "KPI-01" -> Math.round(cumplimientoSla * 10.0) / 10.0;
                 case "KPI-02" -> tiempoPromedioRespuesta;
-                case "KPI-03" -> 35.0; // MTTR promedio minutos en el periodo
+                case "KPI-03" -> tiempoPromedioResolucion;
                 case "KPI-04" -> totalTickets > 0 ? 76.5 : 100.0; // FCR Resolución 1er contacto %
                 case "KPI-05" -> 2.0; // Incidentes recurrentes KEDB en el periodo
                 case "KPI-06" -> 99.8; // Disponibilidad de Servicios Críticos %
@@ -260,6 +269,7 @@ public class IndicadoresServiceImpl implements IndicadoresService {
                 resueltos,
                 Math.round(cumplimientoSla * 10.0) / 10.0,
                 tiempoPromedioRespuesta,
+                tiempoPromedioResolucion,
                 incidentesPorArea,
                 fallasPorActivo,
                 cargaTurnos,

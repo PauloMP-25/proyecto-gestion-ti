@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, shareReplay } from 'rxjs';
 import { API_ENDPOINTS } from '../../../nucleo/config/api-endpoints';
+import { RolUsuario } from '../../../nucleo/modelos/rol.enum';
+import { NivelSoporte } from '../../modelos/nivel-soporte.enum';
 import { Area, Categoria, CrearTicketDto, Tecnico } from '../../modelos/ticket.dto';
 import { Ticket, TicketResumen } from '../../modelos/ticket.model';
 import { TicketFiltros, Paginacion } from '../../modelos/ticket-filtros.model';
@@ -61,7 +63,28 @@ export class TicketsHttpService extends TicketsService {
 
   tecnicos(): Observable<Tecnico[]> {
     if (!this.tecnicosCache$) {
-      this.tecnicosCache$ = this.http.get<Tecnico[]>(API_ENDPOINTS.tecnicos).pipe(
+      this.tecnicosCache$ = this.http.get<any[]>(API_ENDPOINTS.tecnicos).pipe(
+        map((lista) =>
+          (lista || [])
+            .map((u) => {
+              const id = Number(u.id ?? u.idUsuario ?? 0);
+              const nombreCompuesto = [u.nombres, u.apellidos].filter(Boolean).join(' ').trim();
+              const nombreCompleto =
+                (u.nombreCompleto || u.nombreVisible || nombreCompuesto || u.correo || 'Técnico').trim();
+              const rolStr = String(u.rol ?? '').toUpperCase();
+              const rol = rolStr === 'ADMINISTRADOR' ? RolUsuario.ADMINISTRADOR : RolUsuario.PRACTICANTE;
+              const nivelSoporte =
+                u.nivelSoporte === 'N2' || rol === RolUsuario.ADMINISTRADOR ? NivelSoporte.N2 : NivelSoporte.N1;
+              return {
+                id,
+                nombreCompleto,
+                rol,
+                nivelSoporte,
+                ticketsAbiertos: Number(u.ticketsAbiertos ?? u.cargaActual ?? 0),
+              };
+            })
+            .filter((t) => Number.isFinite(t.id) && t.id > 0)
+        ),
         shareReplay({ bufferSize: 1, refCount: false })
       );
     }

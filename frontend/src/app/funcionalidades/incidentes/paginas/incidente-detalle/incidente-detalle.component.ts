@@ -103,17 +103,27 @@ export class IncidenteDetalleComponent implements OnInit {
           ? [{ tipo: 'asignar', etiqueta: 'Asignar técnico', icono: 'person_add', destacada: true }]
           : [{ tipo: 'tomar', etiqueta: 'Tomar ticket', icono: 'pan_tool', destacada: true }];
       case EstadoTicket.ASIGNADO:
-        return [{ tipo: 'iniciar', etiqueta: 'Iniciar atención', icono: 'play_arrow', destacada: true }];
+        return esAdmin
+          ? [
+              { tipo: 'iniciar', etiqueta: 'Iniciar atención', icono: 'play_arrow', destacada: true },
+              { tipo: 'asignar', etiqueta: 'Reasignar técnico', icono: 'sync_alt' },
+            ]
+          : [{ tipo: 'iniciar', etiqueta: 'Iniciar atención', icono: 'play_arrow', destacada: true }];
       case EstadoTicket.EN_PROCESO:
-        return [
-          { tipo: 'resolver', etiqueta: 'Resolver', icono: 'check_circle', destacada: true },
-          { tipo: 'escalar', etiqueta: 'Escalar a N2', icono: 'trending_up' },
-        ];
+        return esAdmin
+          ? [
+              { tipo: 'resolver', etiqueta: 'Resolver', icono: 'check_circle', destacada: true },
+              { tipo: 'asignar', etiqueta: 'Reasignar técnico', icono: 'sync_alt' },
+            ]
+          : [
+              { tipo: 'resolver', etiqueta: 'Resolver', icono: 'check_circle', destacada: true },
+              { tipo: 'escalar', etiqueta: 'Escalar a Administrador', icono: 'trending_up' },
+            ];
       case EstadoTicket.ESCALADO:
         return esAdmin
           ? [
-              { tipo: 'asignar', etiqueta: 'Asignar especialista N2', icono: 'person_add', destacada: true },
-              { tipo: 'tomar', etiqueta: 'Asumir atención N2', icono: 'pan_tool' },
+              { tipo: 'asignar', etiqueta: 'Asignar responsable', icono: 'person_add', destacada: true },
+              { tipo: 'tomar', etiqueta: 'Asumir atención', icono: 'pan_tool' },
               { tipo: 'resolver', etiqueta: 'Resolver', icono: 'check_circle' },
             ]
           : [];
@@ -168,7 +178,12 @@ export class IncidenteDetalleComponent implements OnInit {
       switchMap(params => {
         this.cargando.set(true);
         this.noEncontrado.set(false);
-        return this.ticketsService.obtener(Number(params.get('id'))).pipe(
+        const rawId = (params.get('id') || '').trim();
+        if (!/^\d+$/.test(rawId) || Number(rawId) <= 0) {
+          this.noEncontrado.set(true);
+          return of(null);
+        }
+        return this.ticketsService.obtener(Number(rawId)).pipe(
           catchError(() => {
             this.noEncontrado.set(true);
             return of(null);
@@ -215,7 +230,7 @@ export class IncidenteDetalleComponent implements OnInit {
   confirmarEscalamiento(motivo: string): void {
     const t = this.ticket();
     if (!t) return;
-    this.llamada(this.ticketsService.escalar(t.id, motivo), 'Ticket derivado al Nivel 2 (Especialista TI).');
+    this.llamada(this.ticketsService.escalar(t.id, motivo), 'Ticket escalado al Administrador.');
   }
 
   confirmarResolucion(solucion: string): void {
@@ -233,8 +248,31 @@ export class IncidenteDetalleComponent implements OnInit {
         this.procesando.set(false);
         this.dialogo.set(null);
         this.notificacion.exito(mensaje);
+        if (!t.historial || t.historial.length === 0) {
+          this.ticketsService
+            .obtener(t.id)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({ next: completo => this.ticket.set(completo), error: () => {} });
+        }
       },
-      error: () => this.procesando.set(false),
+      error: (err: any) => {
+        this.procesando.set(false);
+        const mensajeBackend = err?.error?.message || err?.error?.mensaje;
+        if (err?.status === 409) {
+          this.notificacion.error(
+            mensajeBackend || 'Este ticket ya fue tomado o actualizado por otro integrante del equipo.'
+          );
+          const actual = this.ticket();
+          if (actual) {
+            this.ticketsService
+              .obtener(actual.id)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({ next: fresco => this.ticket.set(fresco), error: () => {} });
+          }
+        } else if (mensajeBackend) {
+          this.notificacion.error(mensajeBackend);
+        }
+      },
     });
   }
 }

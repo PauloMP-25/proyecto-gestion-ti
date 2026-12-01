@@ -41,10 +41,14 @@ export class SolicitudDetallePage implements OnInit {
   readonly calificacionPospuesta = signal(false);
 
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    const id = idParam ? parseInt(idParam, 10) : NaN;
-
-    if (isNaN(id)) {
+    const idParam = (this.route.snapshot.paramMap.get('id') || '').trim();
+    if (!/^\d+$/.test(idParam)) {
+      this.cargando.set(false);
+      this.noEncontrado.set(true);
+      return;
+    }
+    const id = Number(idParam);
+    if (!Number.isSafeInteger(id) || id <= 0) {
       this.cargando.set(false);
       this.noEncontrado.set(true);
       return;

@@ -72,6 +72,19 @@
       }
     </section>
 
+    @if (art.precauciones && art.precauciones.length > 0) {
+      <section class="ayuda-articulo__seccion" aria-labelledby="articulo-precauciones-titulo">
+        <h2 id="articulo-precauciones-titulo" class="ayuda-articulo__seccion-titulo">
+          Precauciones antes de aplicar esta guía
+        </h2>
+        <ul style="margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.4rem;">
+          @for (prec of art.precauciones; track $index) {
+            <li>{{ prec }}</li>
+          }
+        </ul>
+      </section>
+    }
+
     @if (videoEmbedSeguro(); as videoSrc) {
       <section class="ayuda-articulo__seccion" aria-labelledby="articulo-video-titulo">
         <h2 id="articulo-video-titulo" class="ayuda-articulo__seccion-titulo">

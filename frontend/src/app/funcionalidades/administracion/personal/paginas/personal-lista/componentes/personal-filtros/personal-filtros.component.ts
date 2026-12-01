@@ -18,7 +18,8 @@ export class PersonalFiltrosComponent {
 
   readonly opcionesRol: readonly OpcionFiltro[] = [
     { valor: 'USUARIO_FINAL', etiqueta: 'Personal asistencial' },
-    { valor: 'ADMINISTRADOR', etiqueta: 'Administrador de Mesa' },
+    { valor: 'PRACTICANTE', etiqueta: 'Practicante' },
+    { valor: 'ADMINISTRADOR', etiqueta: 'Administrador' },
   ];
 
   readonly opcionesArea = computed<readonly OpcionFiltro[]>(() =>

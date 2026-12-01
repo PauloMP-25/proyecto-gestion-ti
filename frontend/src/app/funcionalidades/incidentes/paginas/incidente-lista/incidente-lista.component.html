@@ -38,8 +38,10 @@
             <tr>
               <th scope="col">Código</th>
               <th scope="col">Título</th>
+              <th scope="col">Categoría</th>
               <th scope="col">Prioridad</th>
               <th scope="col">Estado</th>
+              <th scope="col">Compromiso</th>
               <th scope="col">Hora Registro</th>
               <th scope="col">Área</th>
               <th scope="col">Asignado a</th>
@@ -60,8 +62,10 @@
                     <span class="tabla-tickets__sub">{{ t.solicitante.nombre }}</span>
                   }
                 </td>
+                <td>{{ t.categoria?.nombre || 'Soporte General' }}</td>
                 <td><app-prioridad-insignia [prioridad]="t.prioridad" [compacto]="true"></app-prioridad-insignia></td>
                 <td><app-estado-etiqueta [estado]="t.estado"></app-estado-etiqueta></td>
+                <td><app-sla-insignia [estado]="t.estadoSla" [limite]="limiteSla(t)"></app-sla-insignia></td>
                 <td class="td-hora-registro">
                   <span class="hora-registro">{{ t.fechaCreacion | date:'HH:mm' }}</span>
                   <span class="fecha-registro">{{ t.fechaCreacion | date:'dd/MM/yyyy' }}</span>

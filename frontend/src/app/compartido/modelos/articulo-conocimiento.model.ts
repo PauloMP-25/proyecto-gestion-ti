@@ -50,10 +50,13 @@ export interface ArticuloDetalle extends ArticuloResumen {
   causaRaiz: string | null;
   solucionTemporal: string;
   pasos: string[];
+  precauciones?: string[];
   contenidoHtml?: string;
   palabrasClave?: string[];
   equiposCompatibles?: string[];
   esPublico?: boolean;
+  urlVideo?: string | null;
+  adjuntos?: AdjuntoGuia[];
 }
 
 export {

@@ -245,7 +245,7 @@
           } @else if (ticket.estado === 'ESCALADO') {
             <div class="insignia-escalado">
               <app-icono nombre="arrow_upward" tamano="xs" aria-hidden="true"></app-icono>
-              <span>Derivado a Nivel 2</span>
+              <span>Escalado a Administrador</span>
             </div>
           } @else {
             <div class="insignia-resuelto">
@@ -340,7 +340,7 @@
 
               <td class="col-estado">
                 @if (ticket.estado === 'ESCALADO') {
-                  <span class="insignia-estado insignia-estado--escalado">Derivado N2</span>
+                  <span class="insignia-estado insignia-estado--escalado">Escalado</span>
                 } @else if (ticket.estado === 'RESUELTO') {
                   <span class="insignia-estado insignia-estado--resuelto">Resuelto</span>
                 } @else if (ticket.estado === 'EN_PROCESO') {

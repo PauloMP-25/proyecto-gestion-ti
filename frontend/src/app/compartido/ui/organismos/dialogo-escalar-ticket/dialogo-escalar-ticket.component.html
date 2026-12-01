@@ -13,7 +13,7 @@
     <header class="dialogo__cabecera">
       <div>
         <h2 class="dialogo__titulo" id="titulo-dialogo-escalar">
-          Escalar a Nivel 2
+          Escalar a Administrador
         </h2>
         <p class="dialogo__subtitulo">
           <span class="dialogo__codigo">{{ codigo() }}</span>
@@ -38,8 +38,8 @@
       <div class="dialogo__aviso-derivacion">
         <app-icono nombre="trending_up" aria-hidden="true" />
         <div>
-          <strong>Derivación a Nivel 2 (Especialista TI)</strong>
-          <p>El ticket saldrá de su turno y será asignado al área especializada correspondiente.</p>
+          <strong>Derivación al Administrador</strong>
+          <p>El ticket saldrá de su turno y pasará a atención del Administrador.</p>
         </div>
       </div>
 
@@ -71,7 +71,7 @@
             class="dialogo__select"
             formControlName="categoriaN2Id"
           >
-            <option [ngValue]="null">-- Sin especialidad específica (Bandeja general N2) --</option>
+            <option [ngValue]="null">-- Sin área específica (Bandeja del Administrador) --</option>
             @for (esp of especialidadesN2; track esp.id) {
               <option [ngValue]="esp.id">{{ esp.nombre }}</option>
             }
@@ -80,7 +80,7 @@
 
         <div class="dialogo__campo">
           <label class="dialogo__label" for="escalar-motivo">
-            Motivo de la derivación a Nivel 2 *
+            Motivo de la derivación al Administrador *
           </label>
           <textarea
             id="escalar-motivo"
@@ -89,7 +89,7 @@
             rows="4"
             maxlength="350"
             aria-describedby="ayuda-motivo-escalar error-motivo"
-            placeholder="Describa por qué requiere atención especializada de Nivel 2…"
+            placeholder="Describa por qué requiere atención del Administrador…"
           ></textarea>
           <div class="dialogo__pie-campo">
             <span id="ayuda-motivo-escalar" class="dialogo__hint">
@@ -158,7 +158,7 @@
             <span>Escalando…</span>
           } @else {
             <app-icono nombre="trending_up" aria-hidden="true" />
-            <span>Escalar a Nivel 2</span>
+            <span>Escalar a Administrador</span>
           }
         </button>
       </div>

@@ -49,6 +49,7 @@ export interface CargaTurnosDia {
   diaCorto: string;
   turnoManana: number; // 07:00 a 13:00
   turnoTarde: number; // 13:00 a 19:00
+  turnoNoche: number; // 19:00 a 07:00
   total: number;
 }
 

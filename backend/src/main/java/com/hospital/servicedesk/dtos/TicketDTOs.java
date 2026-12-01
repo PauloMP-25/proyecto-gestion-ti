@@ -68,6 +68,9 @@ public class TicketDTOs {
         private Integer idHistorial;
         private String usuarioNombre;
         private String accion;
+        private String estadoAnterior;
+        private String estadoNuevo;
+        private String ipOrigen;
         private String detalle;
         private LocalDateTime fechaAccion;
     }
@@ -102,6 +105,7 @@ public class TicketDTOs {
         private LocalDateTime fechaRespuestaReal;
         private LocalDateTime fechaResolucionReal;
         private LocalDateTime fechaCierre;
+        private String solucionAplicada;
 
         public Integer getId() {
             return idTicket;

@@ -23,6 +23,7 @@
 
       <app-usuario-perfil-menu
         [usuario]="usuario"
+        (alCambiarContrasena)="irACambiarContrasena()"
         (alCerrarSesion)="cerrarSesion()"
       />
     }
