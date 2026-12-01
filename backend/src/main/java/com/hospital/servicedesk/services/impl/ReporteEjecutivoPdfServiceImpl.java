@@ -147,7 +147,7 @@ public class ReporteEjecutivoPdfServiceImpl implements ReporteEjecutivoPdfServic
         agregarKpiCelda(kpiTable, "Total Solicitudes", String.valueOf(total));
         agregarKpiCelda(kpiTable, "Tickets Resueltos", String.valueOf(resueltos));
         agregarKpiCelda(kpiTable, "En Atención / Pendientes", (enAtencion + pendientes) + "");
-        agregarKpiCelda(kpiTable, "Cumplimiento (SLA)", String.format("%.1f%%", porcentajeCumplimiento));
+        agregarKpiCelda(kpiTable, "Cumplimiento de Compromisos", String.format("%.1f%%", porcentajeCumplimiento));
 
         doc.add(kpiTable);
 
@@ -222,7 +222,7 @@ public class ReporteEjecutivoPdfServiceImpl implements ReporteEjecutivoPdfServic
         table.setWidths(new float[]{30, 20, 25, 25});
         table.setSpacingAfter(15);
 
-        agregarCabeceraTabla(table, "Prioridad", "Solicitudes", "Resueltos", "Cumplimiento SLA");
+        agregarCabeceraTabla(table, "Prioridad", "Solicitudes", "Resueltos", "Cumplimiento");
 
         Prioridad[] prioridades = {Prioridad.CRITICA, Prioridad.ALTA, Prioridad.MEDIA, Prioridad.BAJA};
         String[] nombres = {"P1 — Crítico", "P2 — Alto", "P3 — Medio", "P4 — Bajo"};

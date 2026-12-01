@@ -4,12 +4,14 @@ package com.hospital.servicedesk.controllers;
 import com.hospital.servicedesk.services.IndicadoresService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/indicadores")
+@PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
 @RequiredArgsConstructor
 public class IndicadoresController {
 
@@ -28,8 +30,8 @@ public class IndicadoresController {
     }
 
     @GetMapping("/tickets-por-area")
-    public ResponseEntity<Map<String, Object>> getTicketsPorArea() {
-        return ResponseEntity.ok(Map.of("Emergencia", 10, "UCI", 5, "Pediatría", 8));
+    public ResponseEntity<Map<String, Long>> getTicketsPorArea() {
+        return ResponseEntity.ok(indicadoresService.getTicketsPorArea());
     }
 }
 

@@ -77,7 +77,7 @@ public class KpiConfiguracionController {
         List<ConfiguracionKPI> porDefecto = List.of(
                 ConfiguracionKPI.builder()
                         .codigo("KPI-01")
-                        .titulo("Cumplimiento de SLA")
+                        .titulo("Cumplimiento de Compromisos")
                         .metaValor(90.0)
                         .unidad("%")
                         .comparador("≥")
@@ -145,7 +145,7 @@ public class KpiConfiguracionController {
                         .denominadorFormula(null)
                         .multiplicadorFormula(null)
                         .esFraccion(false)
-                        .formula("Conteo total de tickets asociados a un mismo Error Conocido (KEDB)")
+                        .formula("Conteo total de tickets asociados a una misma solución del Centro de Soluciones")
                         .descripcion("Aparición repetitiva de fallas similares enfocadas en la Gestión de Problemas.")
                         .orden(5)
                         .activo(true)

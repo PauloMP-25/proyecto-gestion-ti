@@ -164,11 +164,11 @@ public class IndicadoresServiceImpl implements IndicadoresService {
                 })
                 .collect(Collectors.toList());
 
-        // 4. Cuadrante 3: Curva de Carga por Turnos (Mañana 07:00-13:00 vs. Tarde 13:00-19:00, Lunes a Viernes)
-        List<String> diasSemana = List.of("Lunes", "Martes", "Miércoles", "Jueves", "Viernes");
-        long[] mananaPorDia = new long[5];
-        long[] tardePorDia = new long[5];
-        long[] totalPorDia = new long[5];
+        // 4. Cuadrante 3: Curva de Carga por Turnos (7 días, operación hospitalaria 24/7)
+        List<String> diasSemana = List.of("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
+        long[] mananaPorDia = new long[7];
+        long[] tardePorDia = new long[7];
+        long[] totalPorDia = new long[7];
 
         for (Ticket t : tickets) {
             LocalDateTime fecha = t.getFechaCreacion() != null ? t.getFechaCreacion() : LocalDateTime.now();
@@ -181,8 +181,8 @@ public class IndicadoresServiceImpl implements IndicadoresService {
                 case WEDNESDAY -> 2;
                 case THURSDAY -> 3;
                 case FRIDAY -> 4;
-                case SATURDAY -> 0;
-                case SUNDAY -> 4;
+                case SATURDAY -> 5;
+                case SUNDAY -> 6;
             };
 
             // Guardia Mañana: 07:00 a 12:59
@@ -266,5 +266,18 @@ public class IndicadoresServiceImpl implements IndicadoresService {
                 inventario,
                 kpiMetas
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Long> getTicketsPorArea() {
+        Map<String, Long> conteo = new LinkedHashMap<>();
+        for (Ticket t : ticketRepo.findAll()) {
+            String nombre = (t.getArea() != null && t.getArea().getNombre() != null)
+                    ? t.getArea().getNombre()
+                    : "Área Hospitalaria General";
+            conteo.put(nombre, conteo.getOrDefault(nombre, 0L) + 1L);
+        }
+        return conteo;
     }
 }
