@@ -71,6 +71,14 @@ public class GlobalExceptionHandler {
                 "El valor del parámetro '" + ex.getName() + "' no es válido.", request, null);
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleArchivoMuyGrande(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex, HttpServletRequest request) {
+        log.warn("Archivo adjunto excede el límite permitido en {}: {}", request.getRequestURI(), ex.getMessage());
+        return construir(HttpStatus.PAYLOAD_TOO_LARGE,
+                "El archivo adjunto excede el tamaño máximo permitido de 15 MB.", request, null);
+    }
+
     @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<ErrorResponse> handleConcurrencia(
             org.springframework.orm.ObjectOptimisticLockingFailureException ex, HttpServletRequest request) {

@@ -48,7 +48,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => err);
       }
 
-      notificacion.mostrarError(err);
+      // Las vistas de detalle ya renderizan su propia pantalla de recurso no encontrado en GET 404
+      if (!(req.method === 'GET' && err.status === 404)) {
+        notificacion.mostrarError(err);
+      }
       return throwError(() => err);
     })
   );

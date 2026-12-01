@@ -71,9 +71,30 @@ export class AyudaArticuloPage implements OnInit {
     this.cargarArticulo(id);
   }
 
+  private claveVoto(id: number): string {
+    return `hsmsi_guia_voto_${id}`;
+  }
+
+  private yaVoto(id: number): boolean {
+    try {
+      return localStorage.getItem(this.claveVoto(id)) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private registrarVotoLocal(id: number): void {
+    try {
+      localStorage.setItem(this.claveVoto(id), '1');
+    } catch {
+      // Ignorar si storage no está disponible
+    }
+  }
+
   cargarArticulo(id: number): void {
     this.cargando.set(true);
     this.noEncontrado.set(false);
+    this.resueltoPorGuia.set(this.yaVoto(id));
 
     this.conocimientoApi.obtenerPorId(id).subscribe({
       next: (data) => {
@@ -90,13 +111,25 @@ export class AyudaArticuloPage implements OnInit {
 
   marcarComoUtil(): void {
     const art = this.articulo();
-    if (art) {
-      this.conocimientoApi.votarUtil(art.id, true).subscribe();
-      this.articulo.update((prev) =>
-        prev ? { ...prev, conteoUtil: prev.conteoUtil + 1 } : null
-      );
-    }
+    if (!art || this.resueltoPorGuia()) return;
+
     this.resueltoPorGuia.set(true);
+    this.registrarVotoLocal(art.id);
+
+    this.conocimientoApi.votarUtil(art.id, true).subscribe({
+      next: (res: any) => {
+        const nuevoConteo =
+          res && typeof res.conteoUtil === 'number'
+            ? res.conteoUtil
+            : art.conteoUtil + 1;
+        this.articulo.update((prev) =>
+          prev ? { ...prev, conteoUtil: nuevoConteo } : null
+        );
+      },
+      error: () => {
+        // Mantener estado de confirmación sin inflar localmente en error
+      },
+    });
   }
 
   reportarProblema(): void {

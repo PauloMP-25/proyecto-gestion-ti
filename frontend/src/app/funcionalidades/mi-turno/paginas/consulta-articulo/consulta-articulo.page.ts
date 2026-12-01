@@ -9,10 +9,16 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConsultaRapidaApi } from '../../servicios/consulta-rapida.api';
-import { ArticuloDetalle } from '../../../../compartido/modelos/articulo-conocimiento.model';
+import { ConocimientoApi } from '../../../../compartido/servicios/conocimiento/conocimiento.api';
+import { AdjuntoGuia, ArticuloDetalle } from '../../../../compartido/modelos/articulo-conocimiento.model';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
+import {
+  convertirAUrlEmbedSeguro,
+  formatearTamanoArchivo,
+} from '../../../../compartido/utilidades/video-embed.util';
 
 @Component({
   selector: 'app-consulta-articulo',
@@ -24,6 +30,8 @@ import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.com
 })
 export class ConsultaArticuloPage implements OnInit {
   private readonly consultaApi = inject(ConsultaRapidaApi);
+  private readonly conocimientoApi = inject(ConocimientoApi, { optional: true });
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -31,6 +39,25 @@ export class ConsultaArticuloPage implements OnInit {
   readonly cargando = signal<boolean>(true);
   readonly error = signal<string | null>(null);
   readonly articulo = signal<ArticuloDetalle | null>(null);
+  readonly formatearTamano = formatearTamanoArchivo;
+
+  readonly videoEmbedSeguro = computed<SafeResourceUrl | null>(() => {
+    const embed = convertirAUrlEmbedSeguro(this.articulo()?.urlVideo);
+    return embed ? this.sanitizer.bypassSecurityTrustResourceUrl(embed) : null;
+  });
+
+  descargarAdjunto(adjunto: AdjuntoGuia): void {
+    this.conocimientoApi?.descargarAdjunto(adjunto.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = adjunto.nombreOriginal;
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+    });
+  }
 
   readonly ticketOrigenId = signal<number | null>(null);
 
