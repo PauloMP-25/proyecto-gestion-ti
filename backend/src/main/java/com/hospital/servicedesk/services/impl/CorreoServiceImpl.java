@@ -42,33 +42,59 @@ public class CorreoServiceImpl implements CorreoService {
             helper.setSubject("Informe Ejecutivo Oficial de Gestión TI — Mesa de Ayuda HSMSI");
 
             String contenidoHtml = String.format("""
-                <div style="font-family: Arial, sans-serif; color: #0f172a; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px; background-color: #ffffff;">
-                    <div style="text-align: center; border-bottom: 2px solid #701c1c; padding-bottom: 12px; margin-bottom: 20px;">
-                        <h2 style="color: #701c1c; margin: 0; font-size: 18px; text-transform: uppercase;">Hospital Santa María del Socorro - Ica</h2>
-                        <p style="font-size: 13px; color: #64748b; margin: 4px 0 0 0;">Oficina de Estadística e Informática — Mesa de Ayuda</p>
-                    </div>
-                    <p style="font-size: 14px; line-height: 1.5;">Estimado(a) <strong>%s</strong>,</p>
-                    <p style="font-size: 14px; line-height: 1.5; color: #334155;">
-                        Se adjunta el <strong>Informe Ejecutivo Oficial de Gestión y Atención de Incidencias</strong> generado por el sistema de Mesa de Ayuda del HSMSI.
-                    </p>
-                    <div style="background-color: #f8fafc; border-left: 4px solid #701c1c; padding: 12px 16px; margin: 16px 0; font-size: 13px; color: #475569;">
-                        <strong>Contenido del Informe Adjunto:</strong>
-                        <ul style="margin: 8px 0 0 0; padding-left: 20px;">
-                            <li>Resumen operativo de incidencias y solicitudes atendidas.</li>
-                            <li>Tasa de cumplimiento de compromisos de atención (SLA).</li>
-                            <li>Distribución por nivel de prioridad de soporte hospitalario.</li>
-                            <li>Servicios hospitalarios con mayor recurrencia.</li>
-                            <li>Balance y control de préstamos de equipos de contingencia.</li>
-                        </ul>
-                    </div>
-                    <p style="font-size: 13px; color: #64748b; line-height: 1.4;">
-                        Para consultas o requerimientos adicionales, comuníquese con el anexo interno de la Oficina de Estadística e Informática.
-                    </p>
-                    <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0 16px 0;" />
-                    <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
-                        Este es un mensaje institucional generado automáticamente por el Sistema de Mesa de Ayuda HSMSI. Por favor, no responda a este correo.
-                    </p>
-                </div>
+                <!DOCTYPE html>
+                <html lang="es">
+                <body style="margin:0; padding:24px; background-color:#faf6f0; font-family:'Segoe UI',Arial,sans-serif; color:#0f172a;">
+                  <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="max-width:620px; margin:0 auto; background-color:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e2e8f0; box-shadow:0 4px 12px rgba(15,23,42,0.06);">
+                    <tr>
+                      <td style="background-color:#701c1c; padding:24px 28px; text-align:center;">
+                        <div style="display:inline-block; background-color:rgba(255,255,255,0.14); color:#ffffff; font-size:11px; font-weight:700; letter-spacing:1.2px; padding:4px 12px; border-radius:999px; text-transform:uppercase; margin-bottom:10px;">
+                          HSMSI · Mesa de Ayuda TI
+                        </div>
+                        <h1 style="color:#ffffff; margin:0; font-size:20px; font-weight:700; letter-spacing:0.3px;">
+                          Hospital Santa María del Socorro de Ica
+                        </h1>
+                        <p style="color:#f8fafc; opacity:0.9; font-size:13px; margin:6px 0 0 0;">
+                          Oficina de Estadística e Informática — Informe Ejecutivo Oficial
+                        </p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding:28px;">
+                        <p style="font-size:15px; line-height:1.6; margin:0 0 12px 0;">
+                          Estimado(a) <strong style="color:#0f172a;">%s</strong>,
+                        </p>
+                        <p style="font-size:14px; line-height:1.6; color:#334155; margin:0 0 18px 0;">
+                          Se adjunta el <strong>Informe Ejecutivo Oficial de Gestión y Atención de Incidencias</strong> en formato PDF,
+                          con los indicadores y gráficos actualizados de la Mesa de Ayuda del Hospital Santa María del Socorro.
+                        </p>
+                        <div style="background-color:#faf6f0; border-left:4px solid #701c1c; border-radius:6px; padding:14px 18px; margin:18px 0;">
+                          <p style="margin:0 0 8px 0; font-size:13px; font-weight:700; color:#701c1c;">
+                            Resumen del documento adjunto:
+                          </p>
+                          <ul style="margin:0; padding-left:18px; font-size:13px; color:#334155; line-height:1.6;">
+                            <li>Indicadores operativos y tasa de cumplimiento de compromisos de atención.</li>
+                            <li>Distribución gráfica por prioridad hospitalaria (P1 a P4).</li>
+                            <li>Servicios clínicos con mayor demanda y recurrencia.</li>
+                            <li>Control de préstamos de equipos de contingencia.</li>
+                          </ul>
+                        </div>
+                        <p style="font-size:13px; color:#475569; line-height:1.5; margin:18px 0 0 0;">
+                          Para consultas o coordinaciones técnicas, comuníquese con el anexo interno de la Oficina de Estadística e Informática.
+                        </p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="background-color:#f8fafc; border-top:1px solid #e2e8f0; padding:16px 28px; text-align:center;">
+                        <p style="font-size:11px; color:#64748b; margin:0; line-height:1.5;">
+                          Mensaje institucional generado automáticamente por el <strong>Sistema de Mesa de Ayuda HSMSI</strong>.<br/>
+                          Hospital Santa María del Socorro · Ica, Perú · Por favor, no responda a este correo.
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </body>
+                </html>
                 """,
                 nombreDestinatario != null && !nombreDestinatario.isBlank() ? nombreDestinatario : "Administrador(a)"
             );

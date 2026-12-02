@@ -29,6 +29,7 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
 
   private panelService = inject(PanelControlService);
   private chartInstance: Chart | null = null;
+  private temaObserver: MutationObserver | null = null;
 
   constructor() {
     effect(() => {
@@ -44,6 +45,16 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
     requestAnimationFrame(() => {
       this.construirGrafico();
     });
+
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+      this.temaObserver = new MutationObserver(() => {
+        this.construirGrafico();
+      });
+      this.temaObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-tema'],
+      });
+    }
   }
 
   private construirGrafico(): void {
@@ -190,6 +201,10 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.temaObserver) {
+      this.temaObserver.disconnect();
+      this.temaObserver = null;
+    }
     if (this.chartInstance) {
       this.chartInstance.destroy();
       this.chartInstance = null;
