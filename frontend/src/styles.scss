@@ -229,5 +229,45 @@ input[type='search']::-webkit-search-decoration {
     .reloj-digitos--vencido {
       color: #fca5a5 !important;
     }
+
+    .tarjeta-cronometro__meta {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+
+      app-icono,
+      span {
+        color: #f8fafc !important;
+      }
+    }
+  }
+
+  /* Auditoría global WCAG AAA en Modo Noche: íconos, enlaces y etiquetas que eran guinda/rojo → blanco */
+  .cabecera-pagina__icono,
+  .tarjeta-seccion__titulo app-icono,
+  .tarjeta-detalle__titulo app-icono,
+  .btn-volver,
+  .pagina-detalle__volver,
+  .solicitud-detalle__volver,
+  .dato-item__valor--enlace,
+  .guia-card__ver,
+  .ayuda-rapida__guia-cta,
+  .reloj-meta-item app-icono,
+  .btn--terciario {
+    color: #f8fafc !important;
+
+    .material-symbols-outlined,
+    app-icono,
+    span {
+      color: #f8fafc !important;
+    }
+  }
+
+  /* Badges con fondo claro en modo claro → superficie oscura con texto blanco AAA en modo noche */
+  .sla-estado-tag.tag--vencido,
+  .badge-codigo {
+    background-color: #7f1d1d !important;
+    color: #ffffff !important;
+    border-color: #ef4444 !important;
   }
 }
