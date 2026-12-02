@@ -45,7 +45,7 @@ export type PestanaInventario = 'equipos' | 'red' | 'matriz-ips';
 export class EquiposListaPage implements OnInit {
   readonly store = inject(EquiposStore);
   private readonly areasApi = inject(AreasApi);
-  private readonly prestamosApi = inject(PrestamosApi);
+  private readonly prestamosApi = inject(PrestamosApi, { optional: true });
 
   readonly pestanaActiva = signal<string>('equipos');
   readonly idsEnPrestamo = signal<Set<number>>(new Set());
@@ -114,6 +114,7 @@ export class EquiposListaPage implements OnInit {
   }
 
   private cargarEquiposEnPrestamo(): void {
+    if (!this.prestamosApi) return;
     this.prestamosApi.listar().subscribe({
       next: (lista) => {
         const ids = new Set<number>(

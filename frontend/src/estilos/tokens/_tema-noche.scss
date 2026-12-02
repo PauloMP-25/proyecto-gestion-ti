@@ -11,9 +11,11 @@
   --color-text-main:      var(--prim-slate-100);
   --color-text-secondary: var(--prim-slate-300);
   --color-text-muted:     var(--prim-slate-400);
-  --color-text-inverse:   var(--prim-noche-950);
-  --color-primary-base:   var(--prim-guinda-500);
-  --color-primary-hover:  var(--prim-guinda-400);
+  --color-text-inverse:   var(--prim-blanco);
+  --color-text-on-primary: var(--prim-blanco);
+  --color-primary-base:   var(--prim-guinda-700);
+  --color-primary-hover:  var(--prim-guinda-500);
+  --color-primary-light:  var(--prim-rojo-200);
 
   /* Compatibilidad con estilos heredados (--hsmsi-*) que aún no migran a tokens semánticos. */
   --hsmsi-texto:              var(--color-text-main);
@@ -40,7 +42,7 @@
   --color-p3-bg:   var(--prim-ambar-900);
   --color-p3-text: var(--prim-ambar-200);
   --color-p4-bg:   var(--prim-azul-900);
-  --color-p4-text: var(--prim-azul-200);
+  --color-p4-text: var(--prim-blanco);
 
   --color-escalado-bg:     var(--prim-violeta-900);
   --color-escalado-text:   var(--prim-violeta-200);

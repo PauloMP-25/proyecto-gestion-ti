@@ -97,7 +97,7 @@
     } @else {
       <div class="ayuda-rapida__guias-lista">
         @for (art of articulos(); track art.id) {
-          <article class="ayuda-rapida__guia-card">
+          <article class="ayuda-rapida__guia-card" [style.border-left]="'4px solid ' + colorCategoria(art.categoriaId)">
             <div class="ayuda-rapida__guia-cuerpo">
               <span class="ayuda-rapida__guia-categoria">{{ art.categoriaNombre }}</span>
               <h3 class="ayuda-rapida__guia-titulo">

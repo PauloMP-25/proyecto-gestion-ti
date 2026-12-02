@@ -87,6 +87,17 @@ export class AyudaRapidaPage implements OnInit {
     this.busquedaControl.setValue(temaBusqueda);
   }
 
+  colorCategoria(categoriaId: number | null | undefined): string {
+    switch (categoriaId) {
+      case 1: return '#701c1c';
+      case 2: return '#0d9488';
+      case 3: return '#2563eb';
+      case 4: return '#d97706';
+      case 5: return '#7c3aed';
+      default: return '#1b5e20';
+    }
+  }
+
   limpiarBusqueda(): void {
     this.busquedaControl.setValue('');
   }

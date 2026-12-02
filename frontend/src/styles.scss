@@ -120,12 +120,73 @@ input[type='search']::-webkit-search-decoration {
 
   th.col-codigo,
   td.col-codigo {
-    min-width: 120px;
+    width: 108px;
+    min-width: 104px;
   }
 
   th.col-prioridad,
   td.col-prioridad {
-    width: 96px;
+    width: 78px;
     white-space: nowrap;
+  }
+
+  th.th-acciones,
+  td.td-acciones {
+    width: 68px;
+    text-align: center !important;
+  }
+
+  td.td-hora-registro {
+    white-space: nowrap;
+
+    .hora-registro {
+      display: block;
+      font-weight: 600;
+    }
+
+    .fecha-registro {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--color-text-muted);
+    }
+  }
+}
+
+/* ==========================================================================
+   MODO NOCHE — CONTRASTE WCAG AAA EN CTAs, NAVBAR, MENÚ ACTIVO Y P4
+   ========================================================================== */
+:root[data-tema='noche'] {
+  .marca-hospital__subtitulo {
+    color: #e2e8f0 !important;
+  }
+
+  .menu-item.activo,
+  .menu-item.router-link-active,
+  .sidebar-nav a.activo,
+  .sidebar-nav a.router-link-active {
+    background-color: #701c1c !important;
+    color: #ffffff !important;
+
+    .material-symbols-outlined,
+    app-icono,
+    span {
+      color: #ffffff !important;
+    }
+  }
+
+  .btn--primario,
+  .btn-nuevo,
+  .btn-actualizar,
+  .btn-acceso {
+    background-color: #701c1c !important;
+    color: #ffffff !important;
+  }
+
+  .tag--p4-baja,
+  .insignia-prioridad--P4,
+  .insignia-prioridad--P4_BAJA {
+    background-color: #1e3a8a !important;
+    color: #ffffff !important;
+    border-color: #3b82f6 !important;
   }
 }
