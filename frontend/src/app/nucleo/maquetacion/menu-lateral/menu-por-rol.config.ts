@@ -9,6 +9,7 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly SeccionMenu[]> = {
         { titulo: 'Inicio', ruta: '/portal', icono: 'home', exacto: true },
         { titulo: 'Nueva solicitud', ruta: '/solicitudes/nuevo', icono: 'add_circle' },
         { titulo: 'Mis solicitudes', ruta: '/portal/mis-solicitudes', icono: 'receipt_long' },
+        { titulo: 'Cambio de equipo', ruta: '/portal/cambio-equipo', icono: 'swap_horiz' },
         { titulo: 'Ayuda rápida', ruta: '/portal/ayuda', icono: 'live_help' },
       ],
     },
