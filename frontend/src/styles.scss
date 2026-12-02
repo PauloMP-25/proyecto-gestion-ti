@@ -120,20 +120,39 @@ input[type='search']::-webkit-search-decoration {
 
   th.col-codigo,
   td.col-codigo {
-    width: 108px;
-    min-width: 104px;
+    width: 102px;
+    min-width: 98px;
   }
 
   th.col-prioridad,
   td.col-prioridad {
-    width: 78px;
+    width: 72px;
+    white-space: nowrap;
+  }
+
+  th.col-estado,
+  td.col-estado {
+    width: 98px;
     white-space: nowrap;
   }
 
   th.th-acciones,
-  td.td-acciones {
-    width: 68px;
+  td.td-acciones,
+  th.col-accion,
+  td.col-accion {
+    width: 56px;
     text-align: center !important;
+  }
+
+  .btn-ver-icono {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 4px !important;
   }
 
   td.td-hora-registro {
@@ -269,5 +288,64 @@ input[type='search']::-webkit-search-decoration {
     background-color: #7f1d1d !important;
     color: #ffffff !important;
     border-color: #ef4444 !important;
+  }
+
+  /* Menú lateral: hover siempre en blanco AAA (nunca guinda oscuro) */
+  .menu-item:hover,
+  .sidebar-nav a:hover {
+    background-color: #1e2f4a !important;
+    color: #ffffff !important;
+
+    .material-symbols-outlined,
+    app-icono,
+    span {
+      color: #ffffff !important;
+    }
+  }
+
+  /* Códigos de ticket, ícono del ojo, ícono de computadora en Áreas y botón tacho en Guías */
+  .tabla-tickets__codigo,
+  .codigo-texto,
+  .codigo-ticket,
+  .codigo-cambio,
+  .btn-ver-icono,
+  .btn-ver-icono .material-symbols-outlined,
+  .icono-ojo,
+  .tabla-areas .material-symbols-outlined,
+  .tabla-areas app-icono {
+    color: #f8fafc !important;
+  }
+
+  /* Botón eliminar (tacho) en Guías y tablas: rosa claro AAA sobre fondo oscuro */
+  .btn-eliminar,
+  .btn-peligro-icono,
+  button[aria-label*='Eliminar'] .material-symbols-outlined,
+  button[title*='Eliminar'] .material-symbols-outlined {
+    color: #fca5a5 !important;
+  }
+
+  /* Estado "En mantenimiento" en Equipos y Red y "Completado/Devuelto" en Préstamos */
+  .badge-mantenimiento,
+  .estado-mantenimiento,
+  .chip--mantenimiento {
+    background-color: #7c2d12 !important;
+    color: #ffffff !important;
+    border-color: #ea580c !important;
+  }
+
+  .tabla-prestamos,
+  .tabla-prestamos th,
+  .tabla-prestamos td {
+    background-color: var(--color-surface-card) !important;
+    color: var(--color-text-main) !important;
+    border-color: var(--color-border-subtle) !important;
+  }
+
+  .badge-devuelto,
+  .badge-completado,
+  .estado-devuelto {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #475569 !important;
   }
 }
