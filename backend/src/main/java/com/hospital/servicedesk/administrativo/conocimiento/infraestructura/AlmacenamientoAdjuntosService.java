@@ -22,7 +22,7 @@ import java.util.UUID;
 @Service
 public class AlmacenamientoAdjuntosService {
 
-    public static final long TAMANO_MAXIMO_BYTES = 15L * 1024L * 1024L;
+    public static final long TAMANO_MAXIMO_BYTES = 15_000_000L;
 
     private static final Map<String, String> EXTENSION_A_MIME = Map.of(
             ".pdf", "application/pdf",

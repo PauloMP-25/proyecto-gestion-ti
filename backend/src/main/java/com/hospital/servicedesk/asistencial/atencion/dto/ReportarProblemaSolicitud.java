@@ -43,7 +43,10 @@ public record ReportarProblemaSolicitud(
         Integer idAreaManual,
 
         @Positive(message = "El identificador de la categoría debe ser positivo")
-        Integer idCategoria
+        Integer idCategoria,
+
+        @Size(max = 50, message = "El anexo de contacto no puede superar 50 caracteres")
+        String anexoContacto
 ) {
     public ReportarProblemaSolicitud(
             TipoTicket tipo,
@@ -55,7 +58,21 @@ public record ReportarProblemaSolicitud(
             Integer idImpresora,
             Integer idAreaManual
     ) {
-        this(tipo, asunto, descripcion, impacto, urgencia, objetivo, idImpresora, idAreaManual, null);
+        this(tipo, asunto, descripcion, impacto, urgencia, objetivo, idImpresora, idAreaManual, null, null);
+    }
+
+    public ReportarProblemaSolicitud(
+            TipoTicket tipo,
+            String asunto,
+            String descripcion,
+            Impacto impacto,
+            Urgencia urgencia,
+            ObjetivoFalla objetivo,
+            Integer idImpresora,
+            Integer idAreaManual,
+            Integer idCategoria
+    ) {
+        this(tipo, asunto, descripcion, impacto, urgencia, objetivo, idImpresora, idAreaManual, idCategoria, null);
     }
 
     public ReportarProblemaSolicitud {

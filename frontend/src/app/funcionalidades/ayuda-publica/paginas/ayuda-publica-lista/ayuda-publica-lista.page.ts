@@ -58,13 +58,24 @@ export class AyudaPublicaListaPage implements OnInit {
   });
 
   readonly categorias = [
-    { id: null as number | null, nombre: 'Todas las guías' },
-    { id: 1, nombre: 'Sistema clínico (HIS)' },
-    { id: 2, nombre: 'Impresoras térmicas' },
-    { id: 3, nombre: 'Redes y conectividad' },
-    { id: 4, nombre: 'Hardware y periféricos' },
-    { id: 5, nombre: 'Software asistencial' },
+    { id: null as number | null, nombre: 'Todas las guías', descripcion: 'Todas las soluciones disponibles' },
+    { id: 1, nombre: 'Sistemas Médicos (Galenos / HIS)', descripcion: 'Atenciones clínicas, citas y registro HIS' },
+    { id: 2, nombre: 'Impresoras y Tickets', descripcion: 'Impresoras térmicas, tóner y hojas trabadas' },
+    { id: 3, nombre: 'Internet y Red', descripcion: 'Sin señal, Wi-Fi o conexión de red' },
+    { id: 4, nombre: 'Computadoras y Equipos', descripcion: 'Pantallas, mouse, teclado o encendido' },
+    { id: 5, nombre: 'Programas y Accesos', descripcion: 'Claves, correo y aplicaciones de oficina' },
   ];
+
+  colorCategoria(categoriaId: number | null | undefined): string {
+    switch (categoriaId) {
+      case 1: return '#701c1c';
+      case 2: return '#0d9488';
+      case 3: return '#2563eb';
+      case 4: return '#d97706';
+      case 5: return '#7c3aed';
+      default: return '#1b5e20';
+    }
+  }
 
   readonly temasFrecuentes: readonly TemaRapido[] = [
     { id: 1, nombre: 'GalenHos', icono: 'desktop_windows', busqueda: 'GalenHos' },
@@ -91,7 +102,10 @@ export class AyudaPublicaListaPage implements OnInit {
 
     this.ayudaApi.listar({ texto: texto || undefined, categoriaId }).subscribe({
       next: (lista) => {
-        this.guias.set(lista);
+        const ordenadas = [...lista].sort((a, b) =>
+          (a.titulo || '').localeCompare(b.titulo || '', 'es', { sensitivity: 'base' })
+        );
+        this.guias.set(ordenadas);
         this.paginaActual.set(0);
         this.cargando.set(false);
       },

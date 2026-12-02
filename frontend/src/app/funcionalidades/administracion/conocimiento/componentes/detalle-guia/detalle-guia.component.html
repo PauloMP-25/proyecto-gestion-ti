@@ -97,6 +97,21 @@
               Descargar
             </app-boton>
           </li>
+          @if (adj.nombreOriginal.toLowerCase().endsWith('.pdf')) {
+            <li style="list-style: none; width: 100%; margin-top: 0.5rem;">
+              <div style="width: 100%; border: 1px solid var(--color-border-subtle, #e2e8f0); border-radius: 8px; overflow: hidden; background: #fff;">
+                <object
+                  [attr.data]="'/api/conocimiento/' + guia().id + '/adjuntos/' + adj.id + '#toolbar=0&navpanes=0'"
+                  type="application/pdf"
+                  style="width: 100%; height: min(520px, 65vh); display: block;"
+                >
+                  <p style="padding: 1rem; margin: 0; font-size: 0.875rem;">
+                    Vista previa de solo lectura no disponible en este navegador. Use el botón Descargar.
+                  </p>
+                </object>
+              </div>
+            </li>
+          }
         }
       </ul>
     </section>

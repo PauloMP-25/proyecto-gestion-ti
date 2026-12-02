@@ -419,7 +419,7 @@ export class SolicitudFormularioComponent implements OnInit {
       this.impacto.set('MEDIO');
       this.urgencia.set('ALTA');
     } else if (nivel === 'MEDIA') {
-      this.impacto.set('BAJO');
+      this.impacto.set('MEDIO');
       this.urgencia.set('MEDIA');
     } else {
       this.impacto.set('BAJO');

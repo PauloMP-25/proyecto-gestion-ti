@@ -161,7 +161,7 @@
               </span>
               <strong class="regla-card__nombre">{{ regla.nombre }}</strong>
               <span class="regla-card__cobertura">
-                {{ regla.aplicaHorarioLaboral ? 'Horario Laboral' : '24/7 STAT' }}
+                {{ regla.aplicaHorarioLaboral ? 'Horario Laboral' : '24/7' }}
               </span>
             </div>
 
@@ -256,7 +256,7 @@
               @if (ticket.minutosRestantes > 0) {
                 <span>Ventana Restante: <strong>{{ ticket.minutosRestantes }} min</strong></span>
               } @else {
-                <span class="text--incumplido"><strong>Excedido por {{ ticket.minutosConsumidos - ticket.tiempoTotalMinutos }} min</strong></span>
+                <span class="text--incumplido"><strong>Vencido</strong></span>
               }
             </div>
           </div>

@@ -83,6 +83,9 @@ public class Ticket {
     @Column(name = "ip_origen", length = 45)
     private String ipOrigen;
 
+    @Column(name = "anexo_contacto", length = 50)
+    private String anexoContacto;
+
     @Column(name = "fecha_creacion", nullable = false)
     @Builder.Default
     private LocalDateTime fechaCreacion = LocalDateTime.now();

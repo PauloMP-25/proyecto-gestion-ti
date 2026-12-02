@@ -29,7 +29,7 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly SeccionMenu[]> = {
           badge: 'STAT',
           badgeTipo: 'peligro',
         },
-        { titulo: 'Compromisos de Atención', ruta: '/sla/metricas', icono: 'timer' },
+        { titulo: 'Metas y Tiempos', ruta: '/sla/metricas', icono: 'timer' },
         { titulo: 'Préstamos', ruta: '/prestamos', icono: 'swap_horiz' },
         { titulo: 'Guías y Soluciones', ruta: '/administracion/conocimiento', icono: 'menu_book' },
         { titulo: 'Panel de control', ruta: '/panel-control', icono: 'dashboard', exacto: true },
@@ -66,6 +66,7 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly SeccionMenu[]> = {
       items: [
         { titulo: 'Cambios', ruta: '/administracion/cambios', icono: 'change_circle' },
         { titulo: 'Guías y Soluciones', ruta: '/administracion/conocimiento', icono: 'menu_book' },
+        { titulo: 'Metas y Tiempos', ruta: '/sla/metricas', icono: 'timer' },
         { titulo: 'Configuración', ruta: '/sla/configuracion', icono: 'settings' },
       ],
     },

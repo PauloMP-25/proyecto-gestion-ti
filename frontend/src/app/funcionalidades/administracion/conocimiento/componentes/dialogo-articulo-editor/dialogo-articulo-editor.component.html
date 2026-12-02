@@ -68,15 +68,17 @@
             />
           </div>
 
-          <div class="campo campo--casillas">
-            <label class="casilla">
-              <input type="checkbox" formControlName="esPublico" />
-              <span>¿Visible para el personal asistencial?</span>
-            </label>
-            <label class="casilla">
-              <input type="checkbox" formControlName="requiereTecnico" />
-              <span>¿Requiere técnico?</span>
-            </label>
+          <div class="campo">
+            <label class="campo__label" for="editor-visibilidad">¿Quién puede ver esta guía? *</label>
+            <select
+              id="editor-visibilidad"
+              class="campo__select"
+              [value]="form.controls.esPublico.value ? 'TODOS' : 'TI'"
+              (change)="form.controls.esPublico.setValue($any($event.target).value === 'TODOS')"
+            >
+              <option value="TODOS">Todos (Personal y Médico)</option>
+              <option value="TI">Solo Equipo de TI</option>
+            </select>
           </div>
         </div>
 
@@ -109,7 +111,7 @@
         <legend class="grupo__titulo">Descripción del problema</legend>
 
         <div class="campo">
-          <label class="campo__label" for="editor-sintoma">Síntoma que percibe el usuario *</label>
+          <label class="campo__label" for="editor-sintoma">Problema *</label>
           <textarea
             id="editor-sintoma"
             rows="3"
@@ -118,10 +120,10 @@
             placeholder="Ej.: La impresora muestra una luz roja parpadeante y no imprime."
           ></textarea>
           @if (form.controls.sintoma.touched && form.controls.sintoma.hasError('required')) {
-            <p class="campo__error">El síntoma es obligatorio.</p>
+            <p class="campo__error">La descripción del problema es obligatoria.</p>
           }
           @if (form.controls.sintoma.touched && form.controls.sintoma.hasError('minlength')) {
-            <p class="campo__error">Describa el síntoma con al menos 10 caracteres.</p>
+            <p class="campo__error">Describa el problema con al menos 10 caracteres.</p>
           }
         </div>
 

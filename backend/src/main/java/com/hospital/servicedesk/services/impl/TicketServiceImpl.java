@@ -986,7 +986,9 @@ public class TicketServiceImpl implements TicketService {
     private TicketResponse map(Ticket t) {
         String categoria = deducirCategoria(t);
         Integer categoriaId = t.getCategoria() != null ? t.getCategoria().getIdCategoria() : null;
-        String anexo = (t.getArea() != null && t.getArea().getAnexo() != null) ? t.getArea().getAnexo() : null;
+        String anexo = (t.getAnexoContacto() != null && !t.getAnexoContacto().isBlank())
+                ? t.getAnexoContacto()
+                : ((t.getArea() != null && t.getArea().getAnexo() != null) ? t.getArea().getAnexo() : null);
         LocalDateTime fechaLimiteRespuesta = t.getFechaLimiteRespuesta() != null
                 ? t.getFechaLimiteRespuesta()
                 : (t.getFechaCreacion() != null ? t.getFechaCreacion().plusHours(1) : null);

@@ -130,7 +130,7 @@
       } @else {
         <div class="guias-grid">
           @for (guia of guiasPaginadas(); track guia.id) {
-            <article class="guia-card">
+            <article class="guia-card" [style.border-left]="'4px solid ' + colorCategoria(guia.categoriaId)">
               <div class="guia-card__superior">
                 <span class="guia-card__categoria">{{ guia.categoriaNombre }}</span>
                 @if (guia.minutosEstimados) {
@@ -152,15 +152,16 @@
               <div class="guia-card__pie">
                 <span class="guia-card__util">
                   <app-icono nombre="thumb_up" tamano="xs" aria-hidden="true" />
-                  {{ guia.conteoUtil }} útil
+                  {{ guia.conteoUtil === 1 ? 'A 1 persona le sirvió esta guía' : 'A ' + guia.conteoUtil + ' personas les sirvió esta guía' }}
                 </span>
                 <a
                   [routerLink]="['/ayuda', guia.id]"
-                  class="guia-card__ver"
-                  [attr.aria-label]="'Ver pasos de ' + guia.titulo"
+                  class="guia-card__ver btn--terciario"
+                  [attr.aria-label]="'Ver detalle de ' + guia.titulo"
+                  title="Ver guía"
+                  style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 9999px;"
                 >
-                  <span>Ver guía</span>
-                  <app-icono nombre="chevron_right" tamano="xs" aria-hidden="true" />
+                  <app-icono nombre="visibility" tamano="sm" aria-hidden="true" />
                 </a>
               </div>
             </article>
