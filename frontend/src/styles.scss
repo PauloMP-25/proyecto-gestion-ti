@@ -348,4 +348,20 @@ input[type='search']::-webkit-search-decoration {
     color: #f8fafc !important;
     border-color: #475569 !important;
   }
+
+  /* Mejorar visibilidad de textos grises/secundarios y placeholders en Modo Noche (WCAG AAA) */
+  .t-caption,
+  .tabla-tickets__sub,
+  .fecha-registro,
+  .subtitulo-principal,
+  .cabecera-pagina__subtitulo,
+  .pagina-lista__conteo,
+  small {
+    color: #cbd5e1 !important;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8 !important;
+  }
 }
