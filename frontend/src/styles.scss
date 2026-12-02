@@ -191,9 +191,9 @@ input[type='search']::-webkit-search-decoration {
   }
 
   /* Textos, botones outlined, pestañas e íconos que en modo claro eran guinda/rojo → blanco AAA en modo noche */
-  .btn-exportar-pdf,
-  .btn-enviar-correo,
-  .btn-accion-secundaria,
+  .btn-accion-header--pdf,
+  .btn-accion-header--correo,
+  .btn-accion-header--refrescar,
   .tab-btn--activo,
   .pestana--activa,
   .comparador-meta,
@@ -209,26 +209,24 @@ input[type='search']::-webkit-search-decoration {
   }
 
   /* Tarjeta de cronómetro en modo noche (contraste AAA sobre fondo oscuro) */
-  .reloj-panel,
-  .reloj-panel--incumplido,
-  .reloj-panel--alerta,
-  .reloj-panel--ok,
-  .panel-tiempo {
-    background-color: #1e293b !important;
+  .tarjeta-reloj--cronometro,
+  .tarjeta-reloj--cronometro.tarjeta--vencido,
+  .tarjeta-reloj--cronometro.tarjeta--alerta {
+    background: #1e293b !important;
     border-color: #dc2626 !important;
     color: #ffffff !important;
 
-    .reloj-titulo,
-    .reloj-subtitulo,
-    .reloj-compromiso,
-    .compromiso-pill,
+    .cronometro-titulo,
+    .reloj-subtexto,
+    .cronometro-header-izq,
+    .tarjeta-cronometro__meta,
     p,
     span {
       color: #f8fafc !important;
     }
 
-    .reloj-valor,
-    .tiempo-grande {
+    .reloj-digitos,
+    .reloj-digitos--vencido {
       color: #fca5a5 !important;
     }
   }
