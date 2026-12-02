@@ -189,4 +189,47 @@ input[type='search']::-webkit-search-decoration {
     color: #ffffff !important;
     border-color: #3b82f6 !important;
   }
+
+  /* Textos, botones outlined, pestañas e íconos que en modo claro eran guinda/rojo → blanco AAA en modo noche */
+  .btn-exportar-pdf,
+  .btn-enviar-correo,
+  .btn-accion-secundaria,
+  .tab-btn--activo,
+  .pestana--activa,
+  .comparador-meta,
+  .kpi-meta__operador {
+    color: #ffffff !important;
+    border-color: #64748b !important;
+
+    .material-symbols-outlined,
+    app-icono,
+    span {
+      color: #ffffff !important;
+    }
+  }
+
+  /* Tarjeta de cronómetro en modo noche (contraste AAA sobre fondo oscuro) */
+  .reloj-panel,
+  .reloj-panel--incumplido,
+  .reloj-panel--alerta,
+  .reloj-panel--ok,
+  .panel-tiempo {
+    background-color: #1e293b !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+
+    .reloj-titulo,
+    .reloj-subtitulo,
+    .reloj-compromiso,
+    .compromiso-pill,
+    p,
+    span {
+      color: #f8fafc !important;
+    }
+
+    .reloj-valor,
+    .tiempo-grande {
+      color: #fca5a5 !important;
+    }
+  }
 }

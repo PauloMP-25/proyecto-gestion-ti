@@ -16,6 +16,7 @@
   --color-primary-base:   var(--prim-guinda-700);
   --color-primary-hover:  var(--prim-guinda-500);
   --color-primary-light:  var(--prim-rojo-200);
+  --color-acento-texto:   var(--prim-blanco);
 
   /* Compatibilidad con estilos heredados (--hsmsi-*) que aún no migran a tokens semánticos. */
   --hsmsi-texto:              var(--color-text-main);
