@@ -17,6 +17,7 @@ export interface AvisoRecojoPortal {
   personaRecoge: string;
   fechaAvisoRecojo: string;
   estado: string;
+  indicacionRecojo?: string | null;
   observaciones?: string | null;
 }
 

@@ -8,6 +8,59 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-5);
+
+  &__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--espacio-lg, 24px);
+    align-items: start;
+
+    @media (min-width: 1024px) {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    }
+  }
+
+  &__col-izquierda,
+  &__col-derecha {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-4, 16px);
+    min-width: 0;
+  }
+
+  &__pdf-preview-item {
+    list-style: none;
+    width: 100%;
+    margin-top: 0.25rem;
+  }
+
+  &__pdf-preview {
+    width: 100%;
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  &__pdf-object {
+    width: 100%;
+    height: min(520px, 65vh);
+    display: block;
+  }
+
+  &__pdf-fallback {
+    padding: 1rem;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+  }
+}
+
+.seccion--tarjeta {
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg, 12px);
+  padding: var(--espacio-lg, 20px);
 }
 
 .detalle-guia__datos {

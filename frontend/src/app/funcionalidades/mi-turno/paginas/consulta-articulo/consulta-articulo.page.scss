@@ -60,7 +60,7 @@
   align-items: start;
 
   @include r.desde(lg) {
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
 
     &--unica {
       grid-template-columns: 1fr;
@@ -74,12 +74,6 @@
   flex-direction: column;
   gap: var(--espacio-md);
   min-width: 0;
-}
-
-.articulo-col-derecha {
-  @include r.hasta(lg) {
-    order: -1;
-  }
 }
 
 .articulo-precauciones {

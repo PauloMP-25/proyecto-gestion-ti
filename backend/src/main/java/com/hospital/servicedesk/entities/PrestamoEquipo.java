@@ -63,6 +63,9 @@ public class PrestamoEquipo {
     @Column(name = "fecha_aviso_recojo")
     private LocalDateTime fechaAvisoRecojo;
 
+    @Column(name = "indicacion_recojo", length = 300)
+    private String indicacionRecojo;
+
     @Column(name = "observaciones", length = 500)
     private String observaciones;
 }

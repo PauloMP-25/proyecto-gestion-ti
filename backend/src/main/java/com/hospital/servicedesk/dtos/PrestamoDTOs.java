@@ -56,6 +56,7 @@ public class PrestamoDTOs {
             String personaRecoge,
             LocalDateTime fechaAvisoRecojo,
             String estado,
+            String indicacionRecojo,
             String observaciones
     ) {}
 

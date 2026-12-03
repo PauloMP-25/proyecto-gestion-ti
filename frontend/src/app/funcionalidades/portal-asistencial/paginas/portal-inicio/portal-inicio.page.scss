@@ -151,6 +151,17 @@
     line-height: var(--line-height-normal);
   }
 
+  &__aviso-nota {
+    margin: 2px 0;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(217, 119, 6, 0.25);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-main);
+    line-height: var(--line-height-normal);
+  }
+
   &__aviso-fecha {
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);

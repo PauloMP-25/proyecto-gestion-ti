@@ -29,8 +29,66 @@
     @let art = articulo()!;
 
     <div class="ayuda-articulo__grid">
-      <!-- Columna izquierda: Multimedia, documentos descargables y confirmación final -->
-      <aside class="ayuda-articulo__col-izquierda" aria-label="Recursos de apoyo y confirmación">
+      <!-- Columna izquierda: Cabecera, síntoma, pasos y precauciones -->
+      <div class="ayuda-articulo__col-izquierda">
+        <header class="ayuda-articulo__cabecera">
+          <div class="ayuda-articulo__meta-fila">
+            <span class="ayuda-articulo__categoria">{{ art.categoriaNombre }}</span>
+            @if (art.conteoUtil > 0) {
+              <span class="ayuda-articulo__util-badge">
+                <app-icono nombre="thumb_up" tamano="xs"></app-icono>
+                <span>A {{ art.conteoUtil }} profesionales les sirvió esta guía</span>
+              </span>
+            }
+          </div>
+          <h1 id="articulo-titulo" class="ayuda-articulo__titulo">
+            {{ art.titulo }}
+          </h1>
+          @if (art.sintoma) {
+            <div class="ayuda-articulo__sintoma-box">
+              <app-icono nombre="info" tamano="sm"></app-icono>
+              <p><strong>Síntoma o mensaje:</strong> {{ art.sintoma }}</p>
+            </div>
+          }
+        </header>
+
+        <section class="ayuda-articulo__seccion" aria-labelledby="pasos-titulo">
+          <h2 id="pasos-titulo" class="ayuda-articulo__seccion-titulo">
+            Pruebe estos pasos para solucionarlo:
+          </h2>
+
+          @if (art.pasos && art.pasos.length > 0) {
+            <ol class="ayuda-articulo__pasos-lista">
+              @for (paso of art.pasos; track $index) {
+                <li class="ayuda-articulo__paso-item">
+                  <span class="ayuda-articulo__paso-numero" aria-hidden="true">{{ $index + 1 }}</span>
+                  <p class="ayuda-articulo__paso-texto">{{ paso }}</p>
+                </li>
+              }
+            </ol>
+          } @else if (art.contenidoHtml) {
+            <div class="ayuda-articulo__html-box" [innerHTML]="art.contenidoHtml"></div>
+          } @else {
+            <p class="ayuda-articulo__paso-texto">{{ art.resumen }}</p>
+          }
+        </section>
+
+        @if (art.precauciones && art.precauciones.length > 0) {
+          <section class="ayuda-articulo__seccion" aria-labelledby="articulo-precauciones-titulo">
+            <h2 id="articulo-precauciones-titulo" class="ayuda-articulo__seccion-titulo">
+              Precauciones antes de aplicar esta guía
+            </h2>
+            <ul class="ayuda-articulo__precauciones-lista">
+              @for (prec of art.precauciones; track $index) {
+                <li>{{ prec }}</li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+
+      <!-- Columna derecha: Multimedia, documentos descargables y confirmación final -->
+      <aside class="ayuda-articulo__col-derecha" aria-label="Recursos de apoyo y confirmación">
         @if (videoEmbedSeguro(); as videoSrc) {
           <section class="ayuda-articulo__seccion" aria-labelledby="articulo-video-titulo">
             <h2 id="articulo-video-titulo" class="ayuda-articulo__seccion-titulo">
@@ -120,64 +178,6 @@
           }
         </section>
       </aside>
-
-      <!-- Columna derecha: Cabecera, síntoma, pasos y precauciones -->
-      <div class="ayuda-articulo__col-derecha">
-        <header class="ayuda-articulo__cabecera">
-          <div class="ayuda-articulo__meta-fila">
-            <span class="ayuda-articulo__categoria">{{ art.categoriaNombre }}</span>
-            @if (art.conteoUtil > 0) {
-              <span class="ayuda-articulo__util-badge">
-                <app-icono nombre="thumb_up" tamano="xs"></app-icono>
-                <span>A {{ art.conteoUtil }} profesionales les sirvió esta guía</span>
-              </span>
-            }
-          </div>
-          <h1 id="articulo-titulo" class="ayuda-articulo__titulo">
-            {{ art.titulo }}
-          </h1>
-          @if (art.sintoma) {
-            <div class="ayuda-articulo__sintoma-box">
-              <app-icono nombre="info" tamano="sm"></app-icono>
-              <p><strong>Síntoma o mensaje:</strong> {{ art.sintoma }}</p>
-            </div>
-          }
-        </header>
-
-        <section class="ayuda-articulo__seccion" aria-labelledby="pasos-titulo">
-          <h2 id="pasos-titulo" class="ayuda-articulo__seccion-titulo">
-            Pruebe estos pasos para solucionarlo:
-          </h2>
-
-          @if (art.pasos && art.pasos.length > 0) {
-            <ol class="ayuda-articulo__pasos-lista">
-              @for (paso of art.pasos; track $index) {
-                <li class="ayuda-articulo__paso-item">
-                  <span class="ayuda-articulo__paso-numero" aria-hidden="true">{{ $index + 1 }}</span>
-                  <p class="ayuda-articulo__paso-texto">{{ paso }}</p>
-                </li>
-              }
-            </ol>
-          } @else if (art.contenidoHtml) {
-            <div class="ayuda-articulo__html-box" [innerHTML]="art.contenidoHtml"></div>
-          } @else {
-            <p class="ayuda-articulo__paso-texto">{{ art.resumen }}</p>
-          }
-        </section>
-
-        @if (art.precauciones && art.precauciones.length > 0) {
-          <section class="ayuda-articulo__seccion" aria-labelledby="articulo-precauciones-titulo">
-            <h2 id="articulo-precauciones-titulo" class="ayuda-articulo__seccion-titulo">
-              Precauciones antes de aplicar esta guía
-            </h2>
-            <ul class="ayuda-articulo__precauciones-lista">
-              @for (prec of art.precauciones; track $index) {
-                <li>{{ prec }}</li>
-              }
-            </ul>
-          </section>
-        }
-      </div>
     </div>
   }
 </main>

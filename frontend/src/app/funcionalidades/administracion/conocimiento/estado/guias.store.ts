@@ -107,6 +107,27 @@ export class GuiasStore {
     this._seleccionadaId.set(id);
   }
 
+  cargarPorId(id: number): void {
+    this._cargando.set(true);
+    this._error.set(null);
+    this._seleccionadaId.set(id);
+
+    this.api
+      .obtenerPorId(id)
+      .pipe(finalize(() => this._cargando.set(false)))
+      .subscribe({
+        next: (guia) => {
+          this._guias.update((lista) => {
+            const existe = lista.some((g) => g.id === guia.id);
+            return existe ? lista.map((g) => (g.id === guia.id ? guia : g)) : [guia, ...lista];
+          });
+        },
+        error: (err) => {
+          this._error.set(err?.error?.mensaje || 'No se encontró la guía solicitada.');
+        },
+      });
+  }
+
   cerrarDetalle(): void {
     this._seleccionadaId.set(null);
   }

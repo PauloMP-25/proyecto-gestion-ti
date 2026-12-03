@@ -177,9 +177,13 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
         p.setFechaAvisoRecojo(LocalDateTime.now());
 
         if (req != null && req.observaciones() != null && !req.observaciones().isBlank()) {
+            String indicacionLimpia = req.observaciones().trim();
+            p.setIndicacionRecojo(indicacionLimpia.length() > 300 ? indicacionLimpia.substring(0, 300) : indicacionLimpia);
             String notasPrevias = p.getObservaciones() != null ? p.getObservaciones() + " | " : "";
-            String nuevaNota = notasPrevias + "Aviso de recojo (" + p.getPersonaRecoge() + "): " + req.observaciones().trim();
+            String nuevaNota = notasPrevias + "Aviso de recojo (" + p.getPersonaRecoge() + "): " + indicacionLimpia;
             p.setObservaciones(nuevaNota.length() > 500 ? nuevaNota.substring(0, 500) : nuevaNota);
+        } else {
+            p.setIndicacionRecojo(null);
         }
 
         PrestamoEquipo actualizado = prestamoRepo.save(p);
@@ -239,17 +243,39 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
         Integer idUsuario = usuario.getIdUsuario();
 
         return prestamoRepo.findAvisosRecojoParaUsuario(idArea, idUsuario).stream()
-                .map(p -> new AvisoRecojoUsuarioDTO(
-                        p.getIdPrestamo(),
-                        p.getElementoConfiguracion() != null ? p.getElementoConfiguracion().getCodigoInventario() : "—",
-                        p.getElementoConfiguracion() != null ? p.getElementoConfiguracion().getNombre() : "Equipo prestado",
-                        p.getAreaDestino() != null ? p.getAreaDestino().getNombre() : "Su área",
-                        p.getPersonaRecoge() != null ? p.getPersonaRecoge() : "Personal de Mesa de Ayuda",
-                        p.getFechaAvisoRecojo(),
-                        "POR_RECOGER",
-                        p.getObservaciones()
-                ))
+                .map(p -> {
+                    String indicacion = (p.getIndicacionRecojo() != null && !p.getIndicacionRecojo().isBlank())
+                            ? p.getIndicacionRecojo()
+                            : extraerIndicacionDeObservaciones(p.getObservaciones());
+                    return new AvisoRecojoUsuarioDTO(
+                            p.getIdPrestamo(),
+                            p.getElementoConfiguracion() != null ? p.getElementoConfiguracion().getCodigoInventario() : "—",
+                            p.getElementoConfiguracion() != null ? p.getElementoConfiguracion().getNombre() : "Equipo prestado",
+                            p.getAreaDestino() != null ? p.getAreaDestino().getNombre() : "Su área",
+                            p.getPersonaRecoge() != null ? p.getPersonaRecoge() : "Personal de Mesa de Ayuda",
+                            p.getFechaAvisoRecojo(),
+                            "POR_RECOGER",
+                            indicacion,
+                            p.getObservaciones()
+                    );
+                })
                 .toList();
+    }
+
+    private String extraerIndicacionDeObservaciones(String observaciones) {
+        if (observaciones == null || observaciones.isBlank()) {
+            return null;
+        }
+        String marcador = "Aviso de recojo (";
+        int idx = observaciones.lastIndexOf(marcador);
+        if (idx >= 0) {
+            int cierre = observaciones.indexOf("):", idx);
+            if (cierre >= 0 && cierre + 2 < observaciones.length()) {
+                String texto = observaciones.substring(cierre + 2).trim();
+                return texto.isBlank() ? null : texto;
+            }
+        }
+        return null;
     }
 
     @Override

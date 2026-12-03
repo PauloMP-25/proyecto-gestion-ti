@@ -1,6 +1,8 @@
 :host {
   display: block;
-  overflow-x: auto;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  overflow-x: hidden;
   border: var(--comp-tabla-borde);
   border-radius: var(--radio-lg);
   background-color: var(--comp-tabla-bg);
@@ -8,7 +10,6 @@
 
 .tabla-cambios {
   inline-size: 100%;
-  min-inline-size: 60rem;
   border-collapse: collapse;
   font-size: var(--font-size-sm);
 
@@ -26,7 +27,7 @@
     position: sticky;
     inset-block-start: 0;
     z-index: var(--z-sticky);
-    padding: var(--comp-tabla-padding-celda);
+    padding: 0.75rem 0.6rem;
     background-color: var(--comp-tabla-cabecera-bg);
     border-block-end: var(--comp-tabla-borde);
     font-size: var(--font-size-xs);
@@ -34,15 +35,17 @@
     color: var(--color-text-secondary);
     text-align: start;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+    white-space: normal;
   }
 
   tbody td {
-    padding: var(--comp-tabla-padding-celda);
+    padding: 0.75rem 0.6rem;
     border-block-end: var(--comp-tabla-borde);
     color: var(--color-text-main);
     vertical-align: middle;
+    overflow-wrap: break-word;
   }
 
   tbody tr:last-child td {
@@ -68,6 +71,7 @@
   }
 
   &__codigo {
+    inline-size: 1%;
     font-family: var(--font-family-mono);
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
@@ -78,7 +82,7 @@
     display: block;
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-main);
-    min-inline-size: 14rem;
+    line-height: 1.35;
   }
 
   &__categoria {
@@ -89,27 +93,43 @@
   }
 
   &__areas {
-    min-inline-size: 10rem;
     color: var(--color-text-secondary);
+    line-height: 1.4;
   }
 
-  &__horario {
-    white-space: nowrap;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+  &__clasificacion {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
 
-    span {
-      display: block;
-    }
+  &__estado {
+    text-align: center;
+  }
+
+  &__ejecucion {
+    display: table-cell;
+  }
+
+  &__responsable {
+    display: block;
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-main);
+    line-height: 1.35;
+  }
+
+  &__horario,
+  &__tenue {
+    display: block;
+    margin-block-start: 0.2rem;
+    font-size: var(--font-size-xs);
+    line-height: 1.35;
+    color: var(--color-text-secondary);
   }
 
   &__tenue {
     color: var(--color-text-muted);
-  }
-
-  &__responsable {
-    min-inline-size: 9rem;
-    color: var(--color-text-secondary);
   }
 
   &__accion {

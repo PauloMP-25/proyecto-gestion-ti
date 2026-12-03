@@ -1,19 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnInit,
   inject,
   signal,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { PlantillaPaginaComponent } from '../../../../../compartido/ui/plantillas/plantilla-pagina/plantilla-pagina.component';
 import { CabeceraPaginaComponent } from '../../../../../compartido/ui/moleculas/cabecera-pagina/cabecera-pagina.component';
 import { BotonComponent } from '../../../../../compartido/ui/atomos/boton/boton.component';
-import { PanelDetalleComponent } from '../../../../../compartido/ui/organismos/panel-detalle/panel-detalle.component';
 import { DialogoConfirmacionComponent } from '../../../../../compartido/ui/organismos/dialogo-confirmacion/dialogo-confirmacion.component';
 import { BuscadorGuiasComponent } from '../../componentes/buscador-guias/buscador-guias.component';
 import { ListaGuiasComponent } from '../../componentes/lista-guias/lista-guias.component';
-import { DetalleGuiaComponent } from '../../componentes/detalle-guia/detalle-guia.component';
 import {
   DialogoArticuloEditorComponent,
   GuardarArticuloPayload,
@@ -28,11 +26,9 @@ import { GuiaVista } from '../../modelos/guias.model';
     PlantillaPaginaComponent,
     CabeceraPaginaComponent,
     BotonComponent,
-    PanelDetalleComponent,
     DialogoConfirmacionComponent,
     BuscadorGuiasComponent,
     ListaGuiasComponent,
-    DetalleGuiaComponent,
     DialogoArticuloEditorComponent,
   ],
   templateUrl: './conocimiento-lista.page.html',
@@ -40,9 +36,9 @@ import { GuiaVista } from '../../modelos/guias.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConocimientoListaPage implements OnInit {
+  private readonly router = inject(Router);
   readonly store = inject(GuiasStore);
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly pilaFoco: HTMLElement[] = [];
 
   protected readonly editorAbierto = signal(false);
@@ -54,14 +50,7 @@ export class ConocimientoListaPage implements OnInit {
   }
 
   protected abrirDetalle(id: number): void {
-    this.recordarFoco();
-    this.store.abrirDetalle(id);
-    this.enfocarPanel();
-  }
-
-  protected cerrarDetalle(): void {
-    this.store.cerrarDetalle();
-    this.restaurarFoco();
+    this.router.navigate(['/administracion/conocimiento', id]);
   }
 
   protected abrirNueva(): void {
@@ -134,13 +123,5 @@ export class ConocimientoListaPage implements OnInit {
     if (origen?.isConnected) {
       origen.focus();
     }
-  }
-
-  private enfocarPanel(): void {
-    setTimeout(() => {
-      this.host.nativeElement
-        .querySelector<HTMLElement>('.panel-detalle__cabecera button')
-        ?.focus();
-    }, 50);
   }
 }

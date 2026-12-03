@@ -1,31 +1,3 @@
 :host {
   display: block;
 }
-
-:host ::ng-deep app-panel-detalle .panel-detalle__cabecera .btn-icono {
-  inline-size: var(--touch-min);
-  block-size: var(--touch-min);
-}
-
-.detalle-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--espacio-2);
-}
-
-.detalle-acciones__enlace {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--touch-min);
-  padding-inline: var(--espacio-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-primary-base);
-  text-decoration: underline;
-
-  &:focus-visible {
-    outline: var(--foco-anillo);
-    outline-offset: var(--foco-offset);
-  }
-}

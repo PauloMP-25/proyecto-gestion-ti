@@ -1,0 +1,83 @@
+<app-plantilla-pagina anchoMaximo="completo">
+  <div class="conocimiento-detalle">
+    <nav class="conocimiento-detalle__barra" aria-label="Navegación y acciones de la guía">
+      <a routerLink="/administracion/conocimiento" class="conocimiento-detalle__volver">
+        <app-icono nombre="arrow_back" tamano="sm" aria-hidden="true" />
+        <span>Volver al Centro de Soluciones</span>
+      </a>
+
+      @if (store.seleccionada(); as guia) {
+        <div class="conocimiento-detalle__acciones">
+          @if (guia.esPublico) {
+            <a
+              class="conocimiento-detalle__enlace-publico"
+              [href]="'/ayuda/' + guia.id"
+              target="_blank"
+              rel="noopener"
+            >
+              <app-icono nombre="open_in_new" tamano="xs" aria-hidden="true" />
+              <span>Ver en portal público</span>
+            </a>
+          }
+          @if (guia.puedeEditar !== false) {
+            <app-boton variante="secundario" icono="edit" (alHacerClick)="abrirEditar()">
+              Editar guía
+            </app-boton>
+            <app-boton variante="peligro" icono="delete" (alHacerClick)="solicitarEliminar()">
+              Eliminar
+            </app-boton>
+          }
+        </div>
+      }
+    </nav>
+
+    @if (store.cargando() && !store.seleccionada()) {
+      <div class="conocimiento-detalle__estado" aria-live="polite">
+        <div class="conocimiento-detalle__spinner" aria-hidden="true"></div>
+        <p>Cargando información de la guía...</p>
+      </div>
+    } @else if (store.error() && !store.seleccionada()) {
+      <section class="conocimiento-detalle__estado" role="alert">
+        <app-icono nombre="search_off" tamano="xl" aria-hidden="true" />
+        <h1>Guía no encontrada</h1>
+        <p>{{ store.error() }}</p>
+        <app-boton variante="primario" (alHacerClick)="volver()">
+          Volver al catálogo
+        </app-boton>
+      </section>
+    } @else if (store.seleccionada(); as guia) {
+      <header class="conocimiento-detalle__cabecera">
+        <span class="conocimiento-detalle__ambito">
+          {{ guia.esPublico ? 'Pública (Asistencial)' : 'Uso interno de TI' }}
+        </span>
+        <h1 class="conocimiento-detalle__titulo">{{ guia.titulo }}</h1>
+      </header>
+
+      <app-detalle-guia
+        [guia]="guia"
+        (alVotar)="store.votarUtil(guia.id, $event)"
+        (alDescargarAdjunto)="store.descargarAdjunto($event)"
+      />
+
+      @if (editorAbierto()) {
+        <app-dialogo-articulo-editor
+          [articulo]="guia"
+          [guardando]="store.guardando()"
+          (alGuardar)="guardarArticulo($event, guia)"
+          (alCancelar)="cerrarEditor()"
+        />
+      }
+
+      @if (confirmarEliminarAbierto()) {
+        <app-dialogo-confirmacion
+          titulo="¿Eliminar esta guía?"
+          [mensaje]="'Se eliminará «' + guia.titulo + '». El personal ya no podrá consultarla.'"
+          textoConfirmar="Sí, eliminar guía"
+          [esPeligroso]="true"
+          (confirmar)="confirmarEliminacion(guia)"
+          (cancelar)="cancelarEliminacion()"
+        />
+      }
+    }
+  </div>
+</app-plantilla-pagina>

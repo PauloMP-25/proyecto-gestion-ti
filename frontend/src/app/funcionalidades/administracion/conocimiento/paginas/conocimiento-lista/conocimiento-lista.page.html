@@ -30,44 +30,6 @@
     (alLimpiar)="store.limpiarFiltros()"
   />
 
-  <app-panel-detalle
-    [abierto]="!!store.seleccionada()"
-    [titulo]="store.seleccionada()?.titulo ?? ''"
-    [subtitulo]="store.seleccionada()?.categoria.etiqueta"
-    icono="menu_book"
-    modo="lateral"
-    ancho="lg"
-    (alCerrar)="cerrarDetalle()"
-  >
-    @if (store.seleccionada(); as guia) {
-      <app-detalle-guia
-        [guia]="guia"
-        (alVotar)="store.votarUtil(guia.id, $event)"
-        (alDescargarAdjunto)="store.descargarAdjunto($event)"
-      />
-    }
-
-    @if (store.seleccionada(); as guia) {
-      <div acciones class="detalle-acciones">
-        @if (guia.puedeEditar !== false) {
-          <app-boton variante="secundario" icono="edit" (alHacerClick)="abrirEditar(guia)">
-            Editar
-          </app-boton>
-        }
-        @if (guia.esPublico) {
-          <a
-            class="detalle-acciones__enlace"
-            [href]="'/ayuda/' + guia.id"
-            target="_blank"
-            rel="noopener"
-          >
-            Ver en portal público
-          </a>
-        }
-      </div>
-    }
-  </app-panel-detalle>
-
   @if (editorAbierto()) {
     <app-dialogo-articulo-editor
       [articulo]="articuloParaEditar()"

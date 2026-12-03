@@ -5,11 +5,9 @@
       <th scope="col">Código</th>
       <th scope="col">Solicitud</th>
       <th scope="col">Áreas afectadas</th>
-      <th scope="col">Tipo</th>
-      <th scope="col">Impacto</th>
+      <th scope="col">Tipo e impacto</th>
       <th scope="col">Estado</th>
-      <th scope="col">Horario programado</th>
-      <th scope="col">Responsable</th>
+      <th scope="col">Horario y responsable</th>
       <th scope="col"><span class="solo-lectores">Acciones</span></th>
     </tr>
   </thead>
@@ -23,7 +21,7 @@
         (keydown.enter)="alSeleccionar.emit(cambio.id)"
       >
         <td class="tabla-cambios__codigo">{{ cambio.codigo }}</td>
-        <td>
+        <td class="tabla-cambios__solicitud">
           <span class="tabla-cambios__titulo">{{ cambio.titulo }}</span>
           <span class="tabla-cambios__categoria">{{ ETIQUETA_CATEGORIA[cambio.categoria] }}</span>
         </td>
@@ -31,36 +29,37 @@
           {{ cambio.areasAfectadas.length > 0 ? resumenAreas(cambio.areasAfectadas) : 'Sin áreas definidas' }}
         </td>
         <td>
-          <app-insignia
-            [texto]="PRESENTACION_TIPO[cambio.tipo].texto"
-            [tono]="PRESENTACION_TIPO[cambio.tipo].tono"
-            [icono]="PRESENTACION_TIPO[cambio.tipo].icono"
-          />
+          <div class="tabla-cambios__clasificacion">
+            <app-insignia
+              [texto]="PRESENTACION_TIPO[cambio.tipo].texto"
+              [tono]="PRESENTACION_TIPO[cambio.tipo].tono"
+              [icono]="PRESENTACION_TIPO[cambio.tipo].icono"
+            />
+            <app-insignia
+              [texto]="PRESENTACION_IMPACTO[cambio.impacto].texto"
+              [tono]="PRESENTACION_IMPACTO[cambio.impacto].tono"
+              [icono]="PRESENTACION_IMPACTO[cambio.impacto].icono"
+            />
+          </div>
         </td>
-        <td>
-          <app-insignia
-            [texto]="PRESENTACION_IMPACTO[cambio.impacto].texto"
-            [tono]="PRESENTACION_IMPACTO[cambio.impacto].tono"
-            [icono]="PRESENTACION_IMPACTO[cambio.impacto].icono"
-          />
-        </td>
-        <td>
+        <td class="tabla-cambios__estado">
           <app-insignia
             [texto]="PRESENTACION_ESTADO[cambio.estado].texto"
             [tono]="PRESENTACION_ESTADO[cambio.estado].tono"
             [icono]="PRESENTACION_ESTADO[cambio.estado].icono"
           />
         </td>
-        <td class="tabla-cambios__horario">
+        <td class="tabla-cambios__ejecucion">
+          <span class="tabla-cambios__responsable">
+            {{ cambio.responsableEjecucion ?? 'Sin asignar' }}
+          </span>
           @if (cambio.horario; as horario) {
-            <span>{{ horario.inicioIso | date: 'dd/MM/yyyy HH:mm' }}</span>
-            <span>– {{ horario.finIso | date: 'dd/MM/yyyy' }} {{ horario.finIso | date: 'HH:mm' }}</span>
+            <span class="tabla-cambios__horario">
+              {{ horario.inicioIso | date: 'dd/MM/yyyy HH:mm' }} – {{ horario.finIso | date: 'dd/MM/yyyy HH:mm' }}
+            </span>
           } @else {
             <span class="tabla-cambios__tenue">Sin programar</span>
           }
-        </td>
-        <td class="tabla-cambios__responsable">
-          {{ cambio.responsableEjecucion ?? 'Sin asignar' }}
         </td>
         <td class="tabla-cambios__accion">
           <app-boton-icono

@@ -13,6 +13,7 @@ import {
 } from '../modelos/kpi.model';
 import { TicketsService } from '../../../compartido/servicios/tickets/tickets.service';
 import { API_ENDPOINTS } from '../../../nucleo/config/api-endpoints';
+import { AlertaSonoraService } from '../../../nucleo/servicios/alerta-sonora.service';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({
@@ -21,6 +22,9 @@ import { environment } from '../../../../environments/environment';
 export class PanelControlService implements OnDestroy {
   private readonly ticketsService = inject(TicketsService);
   private readonly http = inject(HttpClient);
+  private readonly alertaSonora = inject(AlertaSonoraService, { optional: true });
+  private cargaInicialTicketsCompletada = false;
+  private readonly idsTicketsConocidos = new Set<string>();
 
   // Estado reactivo de tickets reales conectados a la API
   private readonly _tickets = signal<TicketResumen[]>([]);
@@ -455,6 +459,7 @@ export class PanelControlService implements OnDestroy {
           };
         });
         this._tickets.set(mapeados);
+        this.detectarNuevosTickets(mapeados);
         this.ultimaActualizacion.set(new Date());
       },
       error: () => {
@@ -471,5 +476,27 @@ export class PanelControlService implements OnDestroy {
   agregarTicket(nuevoTicket: TicketResumen): void {
     this._tickets.update(lista => [nuevoTicket, ...lista]);
     this.refrescarDatos();
+  }
+
+  private detectarNuevosTickets(tickets: TicketResumen[]): void {
+    if (!this.cargaInicialTicketsCompletada) {
+      for (const t of tickets) {
+        this.idsTicketsConocidos.add(t.id);
+      }
+      this.cargaInicialTicketsCompletada = true;
+      return;
+    }
+
+    let hayNuevo = false;
+    for (const t of tickets) {
+      if (!this.idsTicketsConocidos.has(t.id)) {
+        this.idsTicketsConocidos.add(t.id);
+        hayNuevo = true;
+      }
+    }
+
+    if (hayNuevo) {
+      this.alertaSonora?.reproducirNotificacion();
+    }
   }
 }

@@ -97,6 +97,20 @@ export const routes: Routes = [
         title: 'Centro de Soluciones y Guías - Mesa de Ayuda HSMSI',
       },
       {
+        path: 'administracion/conocimiento/:id',
+        canActivate: [rolGuard],
+        data: {
+          roles: [RolUsuario.PRACTICANTE, RolUsuario.ADMINISTRADOR],
+          miga: 'Detalle de Guía',
+        },
+        providers: [GuiasStore],
+        loadComponent: () =>
+          import(
+            './funcionalidades/administracion/conocimiento/paginas/conocimiento-detalle/conocimiento-detalle.page'
+          ).then((m) => m.ConocimientoDetallePage),
+        title: 'Detalle de Guía - Mesa de Ayuda HSMSI',
+      },
+      {
         path: 'administracion',
         canActivate: [rolGuard],
         data: { roles: [RolUsuario.ADMINISTRADOR], miga: 'Administración' },

@@ -95,6 +95,11 @@
                     va a ser recogido en <strong>{{ aviso.nombreAreaDestino }}</strong>
                     por <strong>{{ aviso.personaRecoge }}</strong>.
                   </p>
+                  @if (aviso.indicacionRecojo) {
+                    <p class="portal-inicio__aviso-nota">
+                      <strong>Indicación adicional:</strong> {{ aviso.indicacionRecojo }}
+                    </p>
+                  }
                   <span class="portal-inicio__aviso-fecha">
                     Notificado el {{ aviso.fechaAvisoRecojo | date:'dd/MM/yyyy HH:mm' }}
                   </span>

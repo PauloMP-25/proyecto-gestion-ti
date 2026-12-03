@@ -31,75 +31,12 @@
   <!-- Contenido de la Guía -->
   @else {
     @let art = articulo()!;
-    @let tienePanelIzquierdo = !!(videoEmbedSeguro() || (art.adjuntos && art.adjuntos.length > 0) || ticketOrigenId());
+    @let tienePanelDerecho = !!(videoEmbedSeguro() || (art.adjuntos && art.adjuntos.length > 0) || ticketOrigenId());
 
     <article class="articulo-contenido">
-      <div class="articulo-grid" [class.articulo-grid--unica]="!tienePanelIzquierdo">
-        <!-- Columna izquierda: Video, documentos descargables y acción de vinculación -->
-        @if (tienePanelIzquierdo) {
-          <aside class="articulo-col-izquierda" aria-label="Multimedia, adjuntos y acción">
-            @if (videoEmbedSeguro(); as videoSrc) {
-              <section class="bloque-seccion bloque-seccion--pasos">
-                <h2 class="bloque-seccion__titulo">
-                  <app-icono nombre="play_arrow" tamano="sm" aria-hidden="true"></app-icono>
-                  <span>Video explicativo</span>
-                </h2>
-                <div class="articulo-video">
-                  <iframe
-                    [src]="videoSrc"
-                    [title]="'Video explicativo de ' + art.titulo"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowfullscreen
-                    loading="lazy"
-                  ></iframe>
-                </div>
-              </section>
-            }
-
-            @if (art.adjuntos && art.adjuntos.length > 0) {
-              <section class="bloque-seccion bloque-seccion--pasos">
-                <h2 class="bloque-seccion__titulo">
-                  <app-icono nombre="description" tamano="sm" aria-hidden="true"></app-icono>
-                  <span>Documentos de apoyo descargables</span>
-                </h2>
-                <ul class="articulo-adjuntos">
-                  @for (adj of art.adjuntos; track adj.id) {
-                    <li class="articulo-adjuntos__item">
-                      <span class="articulo-adjuntos__info">
-                        <app-icono nombre="description" tamano="sm" aria-hidden="true"></app-icono>
-                        <span>{{ adj.nombreOriginal }} ({{ formatearTamano(adj.tamanoBytes) }})</span>
-                      </span>
-                      <button
-                        type="button"
-                        class="btn-descargar-adjunto"
-                        (click)="descargarAdjunto(adj)"
-                      >
-                        <app-icono nombre="arrow_downward" tamano="xs" aria-hidden="true"></app-icono>
-                        <span>Descargar</span>
-                      </button>
-                    </li>
-                  }
-                </ul>
-              </section>
-            }
-
-            @if (ticketOrigenId()) {
-              <div class="articulo-accion-inferior">
-                <button
-                  type="button"
-                  class="btn-usar-ticket"
-                  (click)="usarEnTicket()"
-                  aria-label="Vincular esta solución al ticket de atención actual">
-                  <app-icono nombre="assignment_turned_in" tamano="sm" aria-hidden="true"></app-icono>
-                  <span>Usar esta solución en el ticket</span>
-                </button>
-              </div>
-            }
-          </aside>
-        }
-
-        <!-- Columna derecha: Título, síntoma, causa probable, pasos y precauciones -->
-        <div class="articulo-col-derecha">
+      <div class="articulo-grid" [class.articulo-grid--unica]="!tienePanelDerecho">
+        <!-- Columna izquierda: Título, síntoma, causa probable, pasos y precauciones -->
+        <div class="articulo-col-izquierda">
           <div class="articulo-meta">
             <span class="articulo-categoria">{{ art.categoriaNombre }}</span>
             @if (ticketOrigenId()) {
@@ -160,6 +97,69 @@
             </section>
           }
         </div>
+
+        <!-- Columna derecha: Video, documentos descargables y acción de vinculación -->
+        @if (tienePanelDerecho) {
+          <aside class="articulo-col-derecha" aria-label="Multimedia, adjuntos y acción">
+            @if (videoEmbedSeguro(); as videoSrc) {
+              <section class="bloque-seccion bloque-seccion--pasos">
+                <h2 class="bloque-seccion__titulo">
+                  <app-icono nombre="play_arrow" tamano="sm" aria-hidden="true"></app-icono>
+                  <span>Video explicativo</span>
+                </h2>
+                <div class="articulo-video">
+                  <iframe
+                    [src]="videoSrc"
+                    [title]="'Video explicativo de ' + art.titulo"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                    loading="lazy"
+                  ></iframe>
+                </div>
+              </section>
+            }
+
+            @if (art.adjuntos && art.adjuntos.length > 0) {
+              <section class="bloque-seccion bloque-seccion--pasos">
+                <h2 class="bloque-seccion__titulo">
+                  <app-icono nombre="description" tamano="sm" aria-hidden="true"></app-icono>
+                  <span>Documentos de apoyo descargables</span>
+                </h2>
+                <ul class="articulo-adjuntos">
+                  @for (adj of art.adjuntos; track adj.id) {
+                    <li class="articulo-adjuntos__item">
+                      <span class="articulo-adjuntos__info">
+                        <app-icono nombre="description" tamano="sm" aria-hidden="true"></app-icono>
+                        <span>{{ adj.nombreOriginal }} ({{ formatearTamano(adj.tamanoBytes) }})</span>
+                      </span>
+                      <button
+                        type="button"
+                        class="btn-descargar-adjunto"
+                        (click)="descargarAdjunto(adj)"
+                      >
+                        <app-icono nombre="arrow_downward" tamano="xs" aria-hidden="true"></app-icono>
+                        <span>Descargar</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (ticketOrigenId()) {
+              <div class="articulo-accion-inferior">
+                <button
+                  type="button"
+                  class="btn-usar-ticket"
+                  (click)="usarEnTicket()"
+                  aria-label="Vincular esta solución al ticket de atención actual">
+                  <app-icono nombre="assignment_turned_in" tamano="sm" aria-hidden="true"></app-icono>
+                  <span>Usar esta solución en el ticket</span>
+                </button>
+              </div>
+            }
+          </aside>
+        }
       </div>
     </article>
   }
