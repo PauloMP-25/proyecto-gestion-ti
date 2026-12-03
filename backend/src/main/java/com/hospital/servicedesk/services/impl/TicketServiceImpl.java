@@ -511,7 +511,7 @@ public class TicketServiceImpl implements TicketService {
         boolean esAdminAsumiendoEscalado = t.getEstado() == EstadoTicket.ESCALADO
                 && actor != null
                 && "ADMINISTRADOR".equalsIgnoreCase(actor.getRol());
-        boolean esReabierto = t.getEstado() == EstadoTicket.REABIERTO;
+        boolean esReabierto = t.getEstado() == EstadoTicket.ABIERTO && t.getTecnicoAsignado() != null;
 
         if (t.getTecnicoAsignado() != null && !esAdminAsumiendoEscalado && !esReabierto) {
             boolean esMismo = actor != null && actor.getIdUsuario().equals(t.getTecnicoAsignado().getIdUsuario());
