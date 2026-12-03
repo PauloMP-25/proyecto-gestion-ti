@@ -58,7 +58,7 @@ export const routes: Routes = [
       {
         path: 'panel-control',
         canActivate: [rolGuard],
-        data: { roles: [RolUsuario.PRACTICANTE, RolUsuario.ADMINISTRADOR], miga: 'Panel de Control' },
+        data: { roles: [RolUsuario.ADMINISTRADOR], miga: 'Panel de Control' },
         loadChildren: () => import('./funcionalidades/panel-control/panel-control.routes').then(m => m.PANEL_CONTROL_ROUTES),
       },
       {

@@ -31,7 +31,6 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly SeccionMenu[]> = {
         { titulo: 'Metas y Tiempos', ruta: '/sla/metricas', icono: 'timer' },
         { titulo: 'Préstamos', ruta: '/prestamos', icono: 'swap_horiz' },
         { titulo: 'Guías y Soluciones', ruta: '/administracion/conocimiento', icono: 'menu_book' },
-        { titulo: 'Panel de control', ruta: '/panel-control', icono: 'dashboard', exacto: true },
       ],
     },
   ],
