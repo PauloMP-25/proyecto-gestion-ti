@@ -508,7 +508,11 @@ public class TicketServiceImpl implements TicketService {
             throw new ConflictoNegocioException("estado", "No se puede tomar un ticket que ya está resuelto o cerrado.");
         }
         Usuario actor = buscarUsuarioPorIdentificador(userEmail).orElse(null);
-        if (t.getTecnicoAsignado() != null) {
+        boolean esAdminAsumiendoEscalado = t.getEstado() == EstadoTicket.ESCALADO
+                && actor != null
+                && "ADMINISTRADOR".equalsIgnoreCase(actor.getRol());
+
+        if (t.getTecnicoAsignado() != null && !esAdminAsumiendoEscalado) {
             boolean esMismo = actor != null && actor.getIdUsuario().equals(t.getTecnicoAsignado().getIdUsuario());
             if (!esMismo) {
                 throw new ConflictoNegocioException("tecnicoAsignado",
@@ -530,8 +534,12 @@ public class TicketServiceImpl implements TicketService {
         }
         t = tRepo.save(t);
 
-        registrarAuditoria(t, actor, "TOMAR_TICKET", estadoAnt, EstadoTicket.EN_PROGRESO.name(), null,
-                "Ticket tomado por " + (actor != null ? actor.getNombreVisible() : "soporte técnico"), null);
+        String accionAuditoria = esAdminAsumiendoEscalado ? "ASIGNACION" : "TOMAR_TICKET";
+        String detalleAuditoria = esAdminAsumiendoEscalado
+                ? "Asignado al Administrador " + actor.getNombreVisible() + " (atención asumida tras escalamiento)"
+                : "Ticket tomado por " + (actor != null ? actor.getNombreVisible() : "soporte técnico");
+        registrarAuditoria(t, actor, accionAuditoria, estadoAnt, EstadoTicket.EN_PROGRESO.name(), null,
+                detalleAuditoria, null);
         return mapConHistorial(t);
     }
 
