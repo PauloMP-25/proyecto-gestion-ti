@@ -106,5 +106,13 @@ else
     echo -e "${CIAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${SIN_COLOR}\n"
     echo -e "      🚀 Arrancando Spring Boot..."
     cd "$BACKEND_DIR"
+    if [ -f "$BASE_DIR/.env" ]; then
+        set -a
+        source "$BASE_DIR/.env"
+        set +a
+    fi
+    if [ -n "$DB_URL" ] && [[ "$DB_URL" != *"trustServerCertificate=true"* ]]; then
+        export DB_URL="${DB_URL};trustServerCertificate=true"
+    fi
     exec ./mvnw spring-boot:run
 fi
