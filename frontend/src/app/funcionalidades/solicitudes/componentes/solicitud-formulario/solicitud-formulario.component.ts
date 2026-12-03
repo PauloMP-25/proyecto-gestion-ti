@@ -151,7 +151,7 @@ export class SolicitudFormularioComponent implements OnInit {
           nombre: c.nombre,
           icono: 'format_color_fill',
           subtitulo: 'Solicitud de cartucho nuevo o recarga de tinta para impresión',
-          tipoDefecto: 'SOLICITUD',
+          tipoDefecto: 'PETICION',
           asuntoSugerido: 'Solicitud de cambio o recarga de tóner',
         };
       }
@@ -191,7 +191,7 @@ export class SolicitudFormularioComponent implements OnInit {
           nombre: c.nombre,
           icono: 'videocam',
           subtitulo: 'Configuración o falla de proyector multimedia en auditorio',
-          tipoDefecto: 'SOLICITUD',
+          tipoDefecto: 'PETICION',
           asuntoSugerido: 'Soporte para proyector multimedia en auditorio',
         };
       }
@@ -201,7 +201,7 @@ export class SolicitudFormularioComponent implements OnInit {
           nombre: c.nombre,
           icono: 'description',
           subtitulo: 'Problemas con licencias, plantillas o archivos de oficina',
-          tipoDefecto: 'SOLICITUD',
+          tipoDefecto: 'PETICION',
           asuntoSugerido: 'Soporte en Microsoft Office (Word / Excel)',
         };
       }
