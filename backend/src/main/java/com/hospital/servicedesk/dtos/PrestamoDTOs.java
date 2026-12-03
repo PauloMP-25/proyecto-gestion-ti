@@ -21,9 +21,11 @@ public class PrestamoDTOs {
             LocalDateTime fechaPrestamo,
             LocalDateTime fechaDevolucionPactada,
             LocalDateTime fechaDevolucionReal,
-            String estado, // VIGENTE, VENCIDO, DEVUELTO
+            String estado, // VIGENTE, VENCIDO, POR_RECOGER, DEVUELTO
             String estadoDevolucion,
-            String observaciones
+            String observaciones,
+            String personaRecoge,
+            LocalDateTime fechaAvisoRecojo
     ) {}
 
     public record CrearPrestamoRequest(
@@ -36,8 +38,24 @@ public class PrestamoDTOs {
             String observaciones
     ) {}
 
+    public record ProgramarRecojoRequest(
+            String personaRecoge,
+            String observaciones
+    ) {}
+
     public record DevolverPrestamoRequest(
             String estadoDevolucion, // OPERATIVO, CON_DANOS, INCOMPLETO
+            String observaciones
+    ) {}
+
+    public record AvisoRecojoUsuarioDTO(
+            Integer idPrestamo,
+            String codigoInventario,
+            String nombreEquipo,
+            String nombreAreaDestino,
+            String personaRecoge,
+            LocalDateTime fechaAvisoRecojo,
+            String estado,
             String observaciones
     ) {}
 

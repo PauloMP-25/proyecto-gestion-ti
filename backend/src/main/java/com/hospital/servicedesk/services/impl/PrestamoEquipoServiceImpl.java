@@ -1,9 +1,11 @@
 package com.hospital.servicedesk.services.impl;
 
+import com.hospital.servicedesk.dtos.PrestamoDTOs.AvisoRecojoUsuarioDTO;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.CrearPrestamoRequest;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.DevolverPrestamoRequest;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.EquipoDisponiblePrestamoDTO;
 import com.hospital.servicedesk.dtos.PrestamoDTOs.PrestamoResumenDTO;
+import com.hospital.servicedesk.dtos.PrestamoDTOs.ProgramarRecojoRequest;
 import com.hospital.servicedesk.entities.*;
 import com.hospital.servicedesk.exceptions.ConflictoNegocioException;
 import com.hospital.servicedesk.exceptions.NoAutorizadoException;
@@ -152,13 +154,52 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
 
     @Override
     @Transactional
+    public PrestamoResumenDTO programarRecojo(Integer id, ProgramarRecojoRequest req, String usernameTecnico) {
+        PrestamoEquipo p = prestamoRepo.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Préstamo no encontrado con id: " + id));
+
+        if (p.getFechaDevolucion() != null) {
+            throw new ReglaNegocioException("fechaDevolucion", "Este equipo ya fue recogido y cerrado con anterioridad.");
+        }
+
+        Usuario actor = null;
+        if (usernameTecnico != null && !usernameTecnico.isBlank()) {
+            actor = usuarioRepo.findByCorreoIgnoreCase(usernameTecnico.trim())
+                    .or(() -> usuarioRepo.findByNombreUsuario(usernameTecnico.trim()))
+                    .orElse(null);
+        }
+
+        String persona = (req != null && req.personaRecoge() != null && !req.personaRecoge().isBlank())
+                ? req.personaRecoge().trim()
+                : (actor != null ? actor.getNombreVisible() : "Personal de Mesa de Ayuda");
+
+        p.setPersonaRecoge(persona.length() > 120 ? persona.substring(0, 120) : persona);
+        p.setFechaAvisoRecojo(LocalDateTime.now());
+
+        if (req != null && req.observaciones() != null && !req.observaciones().isBlank()) {
+            String notasPrevias = p.getObservaciones() != null ? p.getObservaciones() + " | " : "";
+            String nuevaNota = notasPrevias + "Aviso de recojo (" + p.getPersonaRecoge() + "): " + req.observaciones().trim();
+            p.setObservaciones(nuevaNota.length() > 500 ? nuevaNota.substring(0, 500) : nuevaNota);
+        }
+
+        PrestamoEquipo actualizado = prestamoRepo.save(p);
+        log.info("Aviso de recojo registrado [ID: {}] | Equipo: {} | Recogerá: {}",
+                actualizado.getIdPrestamo(),
+                p.getElementoConfiguracion() != null ? p.getElementoConfiguracion().getCodigoInventario() : "—",
+                actualizado.getPersonaRecoge());
+
+        return mapearAResumen(actualizado, LocalDateTime.now());
+    }
+
+    @Override
+    @Transactional
     public PrestamoResumenDTO devolverPrestamo(Integer id, DevolverPrestamoRequest req) {
         PrestamoEquipo p = prestamoRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Préstamo no encontrado con id: " + id));
 
         if (p.getFechaDevolucion() != null) {
             log.warn("Intento de doble devolución para préstamo con id: {}", id);
-            throw new ReglaNegocioException("fechaDevolucion", "Este préstamo ya fue devuelto con anterioridad.");
+            throw new ReglaNegocioException("fechaDevolucion", "Este préstamo ya fue recogido con anterioridad.");
         }
 
         p.setFechaDevolucion(LocalDateTime.now());
@@ -166,19 +207,49 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
             p.setEstadoDevolucion(req.estadoDevolucion() != null ? req.estadoDevolucion() : "OPERATIVO");
             if (req.observaciones() != null && !req.observaciones().isBlank()) {
                 String notasPrevias = p.getObservaciones() != null ? p.getObservaciones() + " | " : "";
-                p.setObservaciones(notasPrevias + "Devolución: " + req.observaciones().trim());
+                String nuevaNota = notasPrevias + "Recojo: " + req.observaciones().trim();
+                p.setObservaciones(nuevaNota.length() > 500 ? nuevaNota.substring(0, 500) : nuevaNota);
             }
         } else {
             p.setEstadoDevolucion("OPERATIVO");
         }
 
         PrestamoEquipo actualizado = prestamoRepo.save(p);
-        log.info("Devolución de préstamo registrada [ID: {}] | Equipo: {} | Estado recibido: {}",
+        log.info("Recojo de equipo registrado [ID: {}] | Equipo: {} | Estado recibido: {}",
                 actualizado.getIdPrestamo(),
                 p.getElementoConfiguracion() != null ? p.getElementoConfiguracion().getCodigoInventario() : "—",
                 actualizado.getEstadoDevolucion());
 
         return mapearAResumen(actualizado, LocalDateTime.now());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AvisoRecojoUsuarioDTO> listarAvisosRecojoUsuario(String username) {
+        if (username == null || username.isBlank()) {
+            return List.of();
+        }
+        Usuario usuario = usuarioRepo.findByCorreoIgnoreCase(username.trim())
+                .or(() -> usuarioRepo.findByNombreUsuario(username.trim()))
+                .orElse(null);
+        if (usuario == null) {
+            return List.of();
+        }
+        Integer idArea = usuario.getArea() != null ? usuario.getArea().getIdArea() : null;
+        Integer idUsuario = usuario.getIdUsuario();
+
+        return prestamoRepo.findAvisosRecojoParaUsuario(idArea, idUsuario).stream()
+                .map(p -> new AvisoRecojoUsuarioDTO(
+                        p.getIdPrestamo(),
+                        p.getElementoConfiguracion() != null ? p.getElementoConfiguracion().getCodigoInventario() : "—",
+                        p.getElementoConfiguracion() != null ? p.getElementoConfiguracion().getNombre() : "Equipo prestado",
+                        p.getAreaDestino() != null ? p.getAreaDestino().getNombre() : "Su área",
+                        p.getPersonaRecoge() != null ? p.getPersonaRecoge() : "Personal de Mesa de Ayuda",
+                        p.getFechaAvisoRecojo(),
+                        "POR_RECOGER",
+                        p.getObservaciones()
+                ))
+                .toList();
     }
 
     @Override
@@ -226,6 +297,9 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
         if (p.getFechaDevolucion() != null) {
             return "DEVUELTO";
         }
+        if (p.getFechaAvisoRecojo() != null) {
+            return "POR_RECOGER";
+        }
         if (p.getFechaDevolucionPactada() != null && p.getFechaDevolucionPactada().isBefore(ahora)) {
             return "VENCIDO";
         }
@@ -256,7 +330,9 @@ public class PrestamoEquipoServiceImpl implements PrestamoEquipoService {
                 p.getFechaDevolucion(),
                 calcularEstado(p, ahora),
                 p.getEstadoDevolucion(),
-                p.getObservaciones()
+                p.getObservaciones(),
+                p.getPersonaRecoge(),
+                p.getFechaAvisoRecojo()
         );
     }
 }

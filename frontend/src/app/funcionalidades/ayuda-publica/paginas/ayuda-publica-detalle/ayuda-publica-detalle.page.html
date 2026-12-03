@@ -52,116 +52,122 @@
       @let guia = articulo()!;
 
       <article class="ficha-guia">
-        <header class="ficha-guia__cabecera">
-          <div class="ficha-guia__meta">
-            <span class="ficha-guia__categoria">{{ guia.categoriaNombre }}</span>
-            @if (guia.minutosEstimados) {
-              <span class="ficha-guia__dato">
-                <app-icono nombre="schedule" tamano="xs" aria-hidden="true" />
-                Tiempo estimado: {{ guia.minutosEstimados }} min
-              </span>
+        <div class="ficha-guia__grid">
+          <aside class="ficha-guia__col-izquierda" aria-label="Multimedia, adjuntos y soporte">
+            @if (videoEmbedSeguro(); as videoSrc) {
+              <section class="bloque-multimedia" aria-labelledby="video-publico-titulo">
+                <h2 id="video-publico-titulo">Video explicativo</h2>
+                <div class="video-contenedor">
+                  <iframe
+                    [src]="videoSrc"
+                    [title]="'Video explicativo de ' + guia.titulo"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                    loading="lazy"
+                  ></iframe>
+                </div>
+              </section>
+            }
+
+            @if (guia.adjuntos && guia.adjuntos.length > 0) {
+              <section class="bloque-multimedia" aria-labelledby="adjuntos-publicos-titulo">
+                <h2 id="adjuntos-publicos-titulo">Documentos descargables</h2>
+                <ul class="lista-adjuntos">
+                  @for (adj of guia.adjuntos; track adj.id) {
+                    <li class="lista-adjuntos__item">
+                      <div class="lista-adjuntos__info">
+                        <app-icono nombre="description" tamano="sm" aria-hidden="true" />
+                        <div>
+                          <span class="lista-adjuntos__nombre">{{ adj.nombreOriginal }}</span>
+                          <span class="lista-adjuntos__tamano">{{ formatearTamano(adj.tamanoBytes) }}</span>
+                        </div>
+                      </div>
+                      <a
+                        [href]="urlDescarga(adj.id)"
+                        class="lista-adjuntos__btn"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        <app-icono nombre="arrow_downward" tamano="xs" aria-hidden="true" />
+                        <span>Descargar</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            <footer class="ficha-guia__pie">
+              <p>¿El problema persiste después de seguir estos pasos?</p>
+              <a
+                [routerLink]="usuarioActual() ? '/solicitudes/nuevo' : '/login'"
+                class="btn-acceso"
+              >
+                <app-icono nombre="add_circle" tamano="sm" aria-hidden="true" />
+                <span>
+                  {{ usuarioActual() ? 'Reportar solicitud de soporte' : 'Iniciar sesión para reportar' }}
+                </span>
+              </a>
+            </footer>
+          </aside>
+
+          <div class="ficha-guia__col-derecha">
+            <header class="ficha-guia__cabecera">
+              <div class="ficha-guia__meta">
+                <span class="ficha-guia__categoria">{{ guia.categoriaNombre }}</span>
+                @if (guia.minutosEstimados) {
+                  <span class="ficha-guia__dato">
+                    <app-icono nombre="schedule" tamano="xs" aria-hidden="true" />
+                    Tiempo estimado: {{ guia.minutosEstimados }} min
+                  </span>
+                }
+              </div>
+
+              <h1 id="detalle-guia-titulo" class="ficha-guia__titulo">{{ guia.titulo }}</h1>
+
+              @if (guia.sintoma || guia.resumen) {
+                <div class="bloque-info">
+                  <app-icono nombre="info" tamano="sm" aria-hidden="true" />
+                  <p><strong>Cuándo usar esta guía:</strong> {{ guia.sintoma || guia.resumen }}</p>
+                </div>
+              }
+            </header>
+
+            <section class="bloque-pasos" aria-labelledby="pasos-titulo">
+              <h2 id="pasos-titulo">Pasos sugeridos</h2>
+              @if (guia.pasos && guia.pasos.length > 0) {
+                <ol class="lista-pasos">
+                  @for (paso of guia.pasos; track $index) {
+                    <li class="lista-pasos__item">
+                      <span class="lista-pasos__numero" aria-hidden="true">{{ $index + 1 }}</span>
+                      <p>{{ paso }}</p>
+                    </li>
+                  }
+                </ol>
+              } @else if (guia.contenidoHtml) {
+                <div class="contenido-html" [innerHTML]="guia.contenidoHtml"></div>
+              }
+            </section>
+
+            @if (guia.precauciones && guia.precauciones.length > 0) {
+              <section class="bloque-precauciones" aria-labelledby="precauciones-titulo">
+                <h2 id="precauciones-titulo">Antes de empezar, tenga en cuenta</h2>
+                <ul>
+                  @for (precaucion of guia.precauciones; track $index) {
+                    <li>{{ precaucion }}</li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (guia.solucionTemporal && guia.solucionTemporal !== guia.contenidoHtml) {
+              <section class="bloque-temporal" aria-labelledby="temporal-titulo">
+                <h2 id="temporal-titulo">Alternativa mientras recibe atención</h2>
+                <p>{{ guia.solucionTemporal }}</p>
+              </section>
             }
           </div>
-
-          <h1 id="detalle-guia-titulo" class="ficha-guia__titulo">{{ guia.titulo }}</h1>
-
-          @if (guia.sintoma || guia.resumen) {
-            <div class="bloque-info">
-              <app-icono nombre="info" tamano="sm" aria-hidden="true" />
-              <p><strong>Cuándo usar esta guía:</strong> {{ guia.sintoma || guia.resumen }}</p>
-            </div>
-          }
-        </header>
-
-        @if (guia.precauciones && guia.precauciones.length > 0) {
-          <section class="bloque-precauciones" aria-labelledby="precauciones-titulo">
-            <h2 id="precauciones-titulo">Antes de empezar, tenga en cuenta</h2>
-            <ul>
-              @for (precaucion of guia.precauciones; track $index) {
-                <li>{{ precaucion }}</li>
-              }
-            </ul>
-          </section>
-        }
-
-        <section class="bloque-pasos" aria-labelledby="pasos-titulo">
-          <h2 id="pasos-titulo">Pasos sugeridos</h2>
-          @if (guia.pasos && guia.pasos.length > 0) {
-            <ol class="lista-pasos">
-              @for (paso of guia.pasos; track $index) {
-                <li class="lista-pasos__item">
-                  <span class="lista-pasos__numero" aria-hidden="true">{{ $index + 1 }}</span>
-                  <p>{{ paso }}</p>
-                </li>
-              }
-            </ol>
-          } @else if (guia.contenidoHtml) {
-            <div class="contenido-html" [innerHTML]="guia.contenidoHtml"></div>
-          }
-        </section>
-
-        @if (guia.solucionTemporal && guia.solucionTemporal !== guia.contenidoHtml) {
-          <section class="bloque-temporal" aria-labelledby="temporal-titulo">
-            <h2 id="temporal-titulo">Alternativa mientras recibe atención</h2>
-            <p>{{ guia.solucionTemporal }}</p>
-          </section>
-        }
-
-        @if (videoEmbedSeguro(); as videoSrc) {
-          <section class="bloque-multimedia" aria-labelledby="video-publico-titulo">
-            <h2 id="video-publico-titulo">Video explicativo</h2>
-            <div class="video-contenedor">
-              <iframe
-                [src]="videoSrc"
-                [title]="'Video explicativo de ' + guia.titulo"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowfullscreen
-                loading="lazy"
-              ></iframe>
-            </div>
-          </section>
-        }
-
-        @if (guia.adjuntos && guia.adjuntos.length > 0) {
-          <section class="bloque-multimedia" aria-labelledby="adjuntos-publicos-titulo">
-            <h2 id="adjuntos-publicos-titulo">Documentos descargables</h2>
-            <ul class="lista-adjuntos">
-              @for (adj of guia.adjuntos; track adj.id) {
-                <li class="lista-adjuntos__item">
-                  <div class="lista-adjuntos__info">
-                    <app-icono nombre="description" tamano="sm" aria-hidden="true" />
-                    <div>
-                      <span class="lista-adjuntos__nombre">{{ adj.nombreOriginal }}</span>
-                      <span class="lista-adjuntos__tamano">{{ formatearTamano(adj.tamanoBytes) }}</span>
-                    </div>
-                  </div>
-                  <a
-                    [href]="urlDescarga(adj.id)"
-                    class="lista-adjuntos__btn"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    <app-icono nombre="arrow_downward" tamano="xs" aria-hidden="true" />
-                    <span>Descargar</span>
-                  </a>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
-        <footer class="ficha-guia__pie">
-          <p>¿El problema persiste después de seguir estos pasos?</p>
-          <a
-            [routerLink]="usuarioActual() ? '/solicitudes/nuevo' : '/login'"
-            class="btn-acceso"
-          >
-            <app-icono nombre="add_circle" tamano="sm" aria-hidden="true" />
-            <span>
-              {{ usuarioActual() ? 'Reportar solicitud de soporte' : 'Iniciar sesión para reportar' }}
-            </span>
-          </a>
-        </footer>
+        </div>
       </article>
     }
   </main>

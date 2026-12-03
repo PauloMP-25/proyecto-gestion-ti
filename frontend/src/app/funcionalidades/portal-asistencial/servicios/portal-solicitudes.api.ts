@@ -9,6 +9,17 @@ import {
   ReabrirPayload,
 } from '../modelos/solicitud.model';
 
+export interface AvisoRecojoPortal {
+  idPrestamo: number;
+  codigoInventario: string;
+  nombreEquipo: string;
+  nombreAreaDestino: string;
+  personaRecoge: string;
+  fechaAvisoRecojo: string;
+  estado: string;
+  observaciones?: string | null;
+}
+
 export abstract class PortalSolicitudesApi {
   /**
    * Obtiene la lista paginada y filtrada de solicitudes del usuario asistencial.
@@ -49,4 +60,9 @@ export abstract class PortalSolicitudesApi {
    * El usuario califica el servicio de atención recibido para una solicitud cerrada.
    */
   abstract calificar(id: number, p: CalificarPayload): Observable<CalificacionAtencion>;
+
+  /**
+   * Obtiene en modo solo lectura los avisos de recojo de equipos prestados al área del usuario.
+   */
+  obtenerAvisosRecojo?(): Observable<AvisoRecojoPortal[]>;
 }

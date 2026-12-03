@@ -5,6 +5,7 @@ import {
   EntregarPrestamoForm,
   FiltroPrestamos,
   PrestamoItem,
+  ProgramarRecojoForm,
 } from '../modelos/prestamos.model';
 import { PrestamosApi } from './prestamos.api';
 
@@ -134,6 +135,23 @@ export class PrestamosMockService extends PrestamosApi {
 
     this.prestamos.unshift(nuevo);
     return of(nuevo).pipe(delay(300));
+  }
+
+  programarRecojo(id: number, formulario: ProgramarRecojoForm): Observable<PrestamoItem> {
+    const idx = this.prestamos.findIndex((p) => p.id === id);
+    if (idx === -1) {
+      return throwError(() => new Error(`Préstamo ${id} no encontrado`));
+    }
+    const actual = this.prestamos[idx];
+    const actualizado: PrestamoItem = {
+      ...actual,
+      estado: 'POR_RECOGER',
+      personaRecoge: formulario.personaRecoge,
+      fechaAvisoRecojo: new Date().toISOString(),
+      observaciones: formulario.observaciones ?? actual.observaciones,
+    };
+    this.prestamos[idx] = actualizado;
+    return of(actualizado).pipe(delay(250));
   }
 
   devolver(id: number, formulario: DevolverPrestamoForm): Observable<PrestamoItem> {

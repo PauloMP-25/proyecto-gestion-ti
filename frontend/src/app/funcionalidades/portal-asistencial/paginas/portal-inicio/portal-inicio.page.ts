@@ -11,7 +11,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../nucleo/auth/auth.service';
-import { PortalSolicitudesApi } from '../../servicios/portal-solicitudes.api';
+import { PortalSolicitudesApi, AvisoRecojoPortal } from '../../servicios/portal-solicitudes.api';
 import { PortalAyudaApi } from '../../servicios/portal-ayuda.api';
 import { SolicitudResumen } from '../../modelos/solicitud.model';
 import { ArticuloResumen } from '../../../../compartido/modelos/articulo-conocimiento.model';
@@ -47,6 +47,7 @@ export class PortalInicioPage implements OnInit {
   readonly porConfirmar = signal<number>(0);
   readonly solicitudesRecientes = signal<SolicitudResumen[]>([]);
   readonly guiasDestacadas = signal<ArticuloResumen[]>([]);
+  readonly avisosRecojo = signal<AvisoRecojoPortal[]>([]);
 
   readonly saludoTiempo = computed(() => {
     const hora = new Date().getHours();
@@ -88,5 +89,15 @@ export class PortalInicioPage implements OnInit {
         next: (articulos) => this.guiasDestacadas.set(articulos.slice(0, 4)),
         error: () => this.guiasDestacadas.set([]),
       });
+
+    if (this.solicitudesApi.obtenerAvisosRecojo) {
+      this.solicitudesApi
+        .obtenerAvisosRecojo()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (avisos) => this.avisosRecojo.set(avisos ?? []),
+          error: () => this.avisosRecojo.set([]),
+        });
+    }
   }
 }

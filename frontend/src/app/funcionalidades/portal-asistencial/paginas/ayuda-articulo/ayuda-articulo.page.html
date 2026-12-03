@@ -28,150 +28,156 @@
   } @else {
     @let art = articulo()!;
 
-    <!-- Cabecera del artículo -->
-    <header class="ayuda-articulo__cabecera">
-      <div class="ayuda-articulo__meta-fila">
-        <span class="ayuda-articulo__categoria">{{ art.categoriaNombre }}</span>
-        @if (art.conteoUtil > 0) {
-          <span class="ayuda-articulo__util-badge">
-            <app-icono nombre="thumb_up" tamano="xs"></app-icono>
-            <span>A {{ art.conteoUtil }} profesionales les sirvió esta guía</span>
-          </span>
+    <div class="ayuda-articulo__grid">
+      <!-- Columna izquierda: Multimedia, documentos descargables y confirmación final -->
+      <aside class="ayuda-articulo__col-izquierda" aria-label="Recursos de apoyo y confirmación">
+        @if (videoEmbedSeguro(); as videoSrc) {
+          <section class="ayuda-articulo__seccion" aria-labelledby="articulo-video-titulo">
+            <h2 id="articulo-video-titulo" class="ayuda-articulo__seccion-titulo">
+              Video explicativo
+            </h2>
+            <div class="ayuda-articulo__video">
+              <iframe
+                [src]="videoSrc"
+                [title]="'Video explicativo de ' + art.titulo"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+                loading="lazy"
+              ></iframe>
+            </div>
+          </section>
         }
-      </div>
-      <h1 id="articulo-titulo" class="ayuda-articulo__titulo">
-        {{ art.titulo }}
-      </h1>
-      @if (art.sintoma) {
-        <div class="ayuda-articulo__sintoma-box">
-          <app-icono nombre="info" tamano="sm"></app-icono>
-          <p><strong>Síntoma o mensaje:</strong> {{ art.sintoma }}</p>
-        </div>
-      }
-    </header>
 
-    <!-- Pasos paso-a-paso o contenido explicativo -->
-    <section class="ayuda-articulo__seccion" aria-labelledby="pasos-titulo">
-      <h2 id="pasos-titulo" class="ayuda-articulo__seccion-titulo">
-        Pruebe estos pasos para solucionarlo:
-      </h2>
+        @if (art.adjuntos && art.adjuntos.length > 0) {
+          <section class="ayuda-articulo__seccion" aria-labelledby="articulo-adjuntos-titulo">
+            <h2 id="articulo-adjuntos-titulo" class="ayuda-articulo__seccion-titulo">
+              Documentos de apoyo descargables
+            </h2>
+            <ul class="ayuda-articulo__adjuntos">
+              @for (adj of art.adjuntos; track adj.id) {
+                <li class="ayuda-articulo__adjunto-item">
+                  <div class="ayuda-articulo__adjunto-info">
+                    <app-icono nombre="description" tamano="sm" aria-hidden="true"></app-icono>
+                    <span>
+                      {{ adj.nombreOriginal }} ({{ formatearTamano(adj.tamanoBytes) }})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    class="ayuda-articulo__btn-descargar"
+                    (click)="descargarAdjunto(adj)"
+                  >
+                    <app-icono nombre="arrow_downward" tamano="xs" aria-hidden="true"></app-icono>
+                    <span>Descargar</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
 
-      @if (art.pasos && art.pasos.length > 0) {
-        <ol class="ayuda-articulo__pasos-lista">
-          @for (paso of art.pasos; track $index) {
-            <li class="ayuda-articulo__paso-item">
-              <span class="ayuda-articulo__paso-numero" aria-hidden="true">{{ $index + 1 }}</span>
-              <p class="ayuda-articulo__paso-texto">{{ paso }}</p>
-            </li>
-          }
-        </ol>
-      } @else if (art.contenidoHtml) {
-        <div class="ayuda-articulo__html-box" [innerHTML]="art.contenidoHtml"></div>
-      } @else {
-        <p class="ayuda-articulo__paso-texto">{{ art.resumen }}</p>
-      }
-    </section>
-
-    @if (art.precauciones && art.precauciones.length > 0) {
-      <section class="ayuda-articulo__seccion" aria-labelledby="articulo-precauciones-titulo">
-        <h2 id="articulo-precauciones-titulo" class="ayuda-articulo__seccion-titulo">
-          Precauciones antes de aplicar esta guía
-        </h2>
-        <ul style="margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.4rem;">
-          @for (prec of art.precauciones; track $index) {
-            <li>{{ prec }}</li>
-          }
-        </ul>
-      </section>
-    }
-
-    @if (videoEmbedSeguro(); as videoSrc) {
-      <section class="ayuda-articulo__seccion" aria-labelledby="articulo-video-titulo">
-        <h2 id="articulo-video-titulo" class="ayuda-articulo__seccion-titulo">
-          Video explicativo
-        </h2>
-        <div class="ayuda-articulo__video">
-          <iframe
-            [src]="videoSrc"
-            [title]="'Video explicativo de ' + art.titulo"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen
-            loading="lazy"
-          ></iframe>
-        </div>
-      </section>
-    }
-
-    @if (art.adjuntos && art.adjuntos.length > 0) {
-      <section class="ayuda-articulo__seccion" aria-labelledby="articulo-adjuntos-titulo">
-        <h2 id="articulo-adjuntos-titulo" class="ayuda-articulo__seccion-titulo">
-          Documentos de apoyo descargables
-        </h2>
-        <ul class="ayuda-articulo__adjuntos">
-          @for (adj of art.adjuntos; track adj.id) {
-            <li class="ayuda-articulo__adjunto-item">
-              <div class="ayuda-articulo__adjunto-info">
-                <app-icono nombre="description" tamano="sm" aria-hidden="true"></app-icono>
-                <span>
-                  {{ adj.nombreOriginal }} ({{ formatearTamano(adj.tamanoBytes) }})
-                </span>
+        <!-- Feedback: ¿Le sirvió esta guía? -->
+        <section class="ayuda-articulo__feedback" aria-labelledby="feedback-titulo">
+          @if (resueltoPorGuia()) {
+            <div class="ayuda-articulo__exito" role="status" aria-live="polite">
+              <div class="ayuda-articulo__icono-exito" aria-hidden="true">
+                <app-icono nombre="check_circle" tamano="lg"></app-icono>
               </div>
+              <div class="ayuda-articulo__exito-textos">
+                <h3 class="ayuda-articulo__exito-titulo">¡Nos alegra haberle ayudado!</h3>
+                <p class="ayuda-articulo__exito-bajada">
+                  Esta guía continuará disponible en el portal para cualquier consulta futura.
+                </p>
+              </div>
+            </div>
+          } @else {
+            <h2 id="feedback-titulo" class="ayuda-articulo__feedback-titulo">
+              ¿Pudo solucionar el problema con estos pasos?
+            </h2>
+            <p class="ayuda-articulo__feedback-bajada">
+              Si el inconveniente persiste, le derivaremos de inmediato al formulario de soporte con los datos de esta guía precargados.
+            </p>
+
+            <div class="ayuda-articulo__feedback-acciones">
               <button
                 type="button"
-                class="ayuda-articulo__btn-descargar"
-                (click)="descargarAdjunto(adj)"
+                class="ayuda-articulo__btn ayuda-articulo__btn--si"
+                (click)="marcarComoUtil()"
               >
-                <app-icono nombre="arrow_downward" tamano="xs" aria-hidden="true"></app-icono>
-                <span>Descargar</span>
+                <app-icono nombre="check" tamano="sm"></app-icono>
+                <span>Sí, resolvió mi problema</span>
               </button>
-            </li>
+
+              <button
+                type="button"
+                class="ayuda-articulo__btn ayuda-articulo__btn--no"
+                (click)="reportarProblema()"
+              >
+                <app-icono nombre="warning" tamano="sm"></app-icono>
+                <span>No, reportar un problema →</span>
+              </button>
+            </div>
           }
-        </ul>
-      </section>
-    }
+        </section>
+      </aside>
 
-    <!-- Feedback: ¿Le sirvió esta guía? -->
-    <section class="ayuda-articulo__feedback" aria-labelledby="feedback-titulo">
-      @if (resueltoPorGuia()) {
-        <div class="ayuda-articulo__exito" role="status" aria-live="polite">
-          <div class="ayuda-articulo__icono-exito" aria-hidden="true">
-            <app-icono nombre="check_circle" tamano="lg"></app-icono>
+      <!-- Columna derecha: Cabecera, síntoma, pasos y precauciones -->
+      <div class="ayuda-articulo__col-derecha">
+        <header class="ayuda-articulo__cabecera">
+          <div class="ayuda-articulo__meta-fila">
+            <span class="ayuda-articulo__categoria">{{ art.categoriaNombre }}</span>
+            @if (art.conteoUtil > 0) {
+              <span class="ayuda-articulo__util-badge">
+                <app-icono nombre="thumb_up" tamano="xs"></app-icono>
+                <span>A {{ art.conteoUtil }} profesionales les sirvió esta guía</span>
+              </span>
+            }
           </div>
-          <div class="ayuda-articulo__exito-textos">
-            <h3 class="ayuda-articulo__exito-titulo">¡Nos alegra haberle ayudado!</h3>
-            <p class="ayuda-articulo__exito-bajada">
-              Esta guía continuará disponible en el portal para cualquier consulta futura.
-            </p>
-          </div>
-        </div>
-      } @else {
-        <h2 id="feedback-titulo" class="ayuda-articulo__feedback-titulo">
-          ¿Pudo solucionar el problema con estos pasos?
-        </h2>
-        <p class="ayuda-articulo__feedback-bajada">
-          Si el inconveniente persiste, le derivaremos de inmediato al formulario de soporte con los datos de esta guía precargados.
-        </p>
+          <h1 id="articulo-titulo" class="ayuda-articulo__titulo">
+            {{ art.titulo }}
+          </h1>
+          @if (art.sintoma) {
+            <div class="ayuda-articulo__sintoma-box">
+              <app-icono nombre="info" tamano="sm"></app-icono>
+              <p><strong>Síntoma o mensaje:</strong> {{ art.sintoma }}</p>
+            </div>
+          }
+        </header>
 
-        <div class="ayuda-articulo__feedback-acciones">
-          <button
-            type="button"
-            class="ayuda-articulo__btn ayuda-articulo__btn--si"
-            (click)="marcarComoUtil()"
-          >
-            <app-icono nombre="check" tamano="sm"></app-icono>
-            <span>Sí, resolvió mi problema</span>
-          </button>
+        <section class="ayuda-articulo__seccion" aria-labelledby="pasos-titulo">
+          <h2 id="pasos-titulo" class="ayuda-articulo__seccion-titulo">
+            Pruebe estos pasos para solucionarlo:
+          </h2>
 
-          <button
-            type="button"
-            class="ayuda-articulo__btn ayuda-articulo__btn--no"
-            (click)="reportarProblema()"
-          >
-            <app-icono nombre="warning" tamano="sm"></app-icono>
-            <span>No, reportar un problema →</span>
-          </button>
-        </div>
-      }
-    </section>
+          @if (art.pasos && art.pasos.length > 0) {
+            <ol class="ayuda-articulo__pasos-lista">
+              @for (paso of art.pasos; track $index) {
+                <li class="ayuda-articulo__paso-item">
+                  <span class="ayuda-articulo__paso-numero" aria-hidden="true">{{ $index + 1 }}</span>
+                  <p class="ayuda-articulo__paso-texto">{{ paso }}</p>
+                </li>
+              }
+            </ol>
+          } @else if (art.contenidoHtml) {
+            <div class="ayuda-articulo__html-box" [innerHTML]="art.contenidoHtml"></div>
+          } @else {
+            <p class="ayuda-articulo__paso-texto">{{ art.resumen }}</p>
+          }
+        </section>
+
+        @if (art.precauciones && art.precauciones.length > 0) {
+          <section class="ayuda-articulo__seccion" aria-labelledby="articulo-precauciones-titulo">
+            <h2 id="articulo-precauciones-titulo" class="ayuda-articulo__seccion-titulo">
+              Precauciones antes de aplicar esta guía
+            </h2>
+            <ul class="ayuda-articulo__precauciones-lista">
+              @for (prec of art.precauciones; track $index) {
+                <li>{{ prec }}</li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    </div>
   }
 </main>

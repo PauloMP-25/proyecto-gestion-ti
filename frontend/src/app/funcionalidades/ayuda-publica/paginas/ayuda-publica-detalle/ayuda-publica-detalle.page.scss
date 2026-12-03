@@ -18,7 +18,7 @@
   box-shadow: var(--shadow-sm);
 
   &__interior {
-    max-width: 960px;
+    max-width: 1320px;
     margin: 0 auto;
     padding: var(--espacio-sm) var(--espacio-lg);
     display: flex;
@@ -91,7 +91,7 @@
 }
 
 .detalle-publico {
-  max-width: 960px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: var(--espacio-lg) var(--espacio-lg) var(--espacio-2xl);
   display: flex;
@@ -130,6 +130,31 @@
 
   @include r.hasta(md) {
     padding: var(--espacio-lg);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--espacio-xl);
+    align-items: start;
+
+    @include r.desde(lg) {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    }
+  }
+
+  &__col-izquierda,
+  &__col-derecha {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-lg);
+    min-width: 0;
+  }
+
+  &__col-derecha {
+    @include r.hasta(lg) {
+      order: -1;
+    }
   }
 
   &__meta {

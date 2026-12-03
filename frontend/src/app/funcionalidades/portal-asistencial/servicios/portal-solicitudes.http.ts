@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { Pagina } from '../../../compartido/modelos/pagina.model';
-import { PortalSolicitudesApi } from './portal-solicitudes.api';
+import { PortalSolicitudesApi, AvisoRecojoPortal } from './portal-solicitudes.api';
 import {
   SolicitudResumen,
   SolicitudDetalle,
@@ -75,5 +75,9 @@ export class PortalSolicitudesHttp extends PortalSolicitudesApi {
 
   calificar(id: number, p: CalificarPayload): Observable<CalificacionAtencion> {
     return this.http.post<CalificacionAtencion>(`${this.base}/${id}/calificar`, p);
+  }
+
+  override obtenerAvisosRecojo(): Observable<AvisoRecojoPortal[]> {
+    return this.http.get<AvisoRecojoPortal[]>(`${environment.apiUrl}/prestamos/mis-avisos`);
   }
 }

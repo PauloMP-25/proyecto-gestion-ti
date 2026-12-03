@@ -7,6 +7,7 @@ import {
   FiltroPrestamos,
   MetricasPrestamo,
   PrestamoItem,
+  ProgramarRecojoForm,
 } from '../modelos/prestamos.model';
 import { PrestamosApi } from '../servicios/prestamos.api';
 
@@ -29,7 +30,9 @@ export class PrestamosStore {
     const lista = this._prestamos();
     const vencidos = lista.filter((p) => p.estado === 'VENCIDO').length;
     const devueltos = lista.filter((p) => p.estado === 'DEVUELTO').length;
-    const activos = lista.filter((p) => p.estado === 'VIGENTE' || p.estado === 'VENCIDO').length;
+    const activos = lista.filter(
+      (p) => p.estado === 'VIGENTE' || p.estado === 'VENCIDO' || p.estado === 'POR_RECOGER'
+    ).length;
     return {
       total: lista.length,
       vigentes: activos,
@@ -106,14 +109,16 @@ export class PrestamosStore {
       });
   }
 
-  devolverEquipo(id: number, formulario: DevolverPrestamoForm, callbackExito?: () => void): void {
+  programarRecojoEquipo(id: number, formulario: ProgramarRecojoForm, callbackExito?: () => void): void {
     this._guardando.set(true);
     this.api
-      .devolver(id, formulario)
+      .programarRecojo(id, formulario)
       .pipe(finalize(() => this._guardando.set(false)))
       .subscribe({
         next: () => {
-          this.notificacion.exito('Devolución de equipo registrada y actualizada en inventario.');
+          this.notificacion.exito(
+            `Aviso de recojo enviado al área. Pasará a recoger: ${formulario.personaRecoge}.`
+          );
           this.cargar();
           callbackExito?.();
         },
@@ -121,7 +126,28 @@ export class PrestamosStore {
           const mensaje =
             err?.error?.message ||
             err?.error?.mensaje ||
-            'No fue posible registrar la devolución del equipo.';
+            'No fue posible registrar el aviso de recojo del equipo.';
+          this.notificacion.error(mensaje);
+        },
+      });
+  }
+
+  devolverEquipo(id: number, formulario: DevolverPrestamoForm, callbackExito?: () => void): void {
+    this._guardando.set(true);
+    this.api
+      .devolver(id, formulario)
+      .pipe(finalize(() => this._guardando.set(false)))
+      .subscribe({
+        next: () => {
+          this.notificacion.exito('Recojo del equipo confirmado y reingresado al inventario.');
+          this.cargar();
+          callbackExito?.();
+        },
+        error: (err) => {
+          const mensaje =
+            err?.error?.message ||
+            err?.error?.mensaje ||
+            'No fue posible confirmar el recojo del equipo.';
           this.notificacion.error(mensaje);
         },
       });

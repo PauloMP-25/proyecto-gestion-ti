@@ -1,6 +1,10 @@
 <app-dialogo-formulario
-  titulo="Registrar devolución de equipo"
-  subtitulo="Confirme la recepción del equipo de contingencia y su estado físico y funcional."
+  [titulo]="modo() === 'NOTIFICAR' ? 'Programar recojo de equipo' : 'Confirmar recojo en almacén'"
+  [subtitulo]="
+    modo() === 'NOTIFICAR'
+      ? 'Indique quién acudirá al área a recoger el equipo prestado para notificar al usuario.'
+      : 'Confirme la recepción física del equipo recogido y su estado operativo.'
+  "
   (cancelar)="cerrar()"
 >
   <div class="resumen-equipo">
@@ -16,40 +20,114 @@
       <span class="etiqueta">Entregado a:</span>
       <span class="valor">{{ prestamo().solicitante }}</span>
     </div>
+    @if (prestamo().personaRecoge) {
+      <div class="dato-bloque">
+        <span class="etiqueta">Responsable de recojo:</span>
+        <span class="valor">{{ prestamo().personaRecoge }}</span>
+      </div>
+    }
   </div>
 
-  <form [formGroup]="form" (ngSubmit)="guardar()" cuerpo>
-    <app-campo-formulario
-      etiqueta="Estado físico y funcional de recepción"
-      paraId="estadoDevolucion"
-      [requerido]="true"
-      ayuda="Seleccione la condición en que retorna el equipo al inventario."
-      [error]="obtenerError('estadoDevolucion')"
+  <div class="selector-modo" role="tablist" aria-label="Etapa de recojo">
+    <button
+      type="button"
+      role="tab"
+      class="selector-modo__btn"
+      [class.selector-modo__btn--activo]="modo() === 'NOTIFICAR'"
+      [attr.aria-selected]="modo() === 'NOTIFICAR'"
+      (click)="cambiarModo('NOTIFICAR')"
     >
-      <select id="estadoDevolucion" formControlName="estadoDevolucion">
-        @for (est of estadosRetorno; track est.valor) {
-          <option [value]="est.valor">
-            {{ est.etiqueta }}
-          </option>
-        }
-      </select>
-    </app-campo-formulario>
+      1. Notificar recojo al área
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="selector-modo__btn"
+      [class.selector-modo__btn--activo]="modo() === 'CONFIRMAR'"
+      [attr.aria-selected]="modo() === 'CONFIRMAR'"
+      (click)="cambiarModo('CONFIRMAR')"
+    >
+      2. Confirmar equipo recogido
+    </button>
+  </div>
 
-    <app-campo-formulario
-      etiqueta="Observaciones de recepción"
-      paraId="obsDevolucion"
-      ayuda="Detalle pruebas realizadas o accesorios devueltos."
-      [error]="obtenerError('observaciones')"
-    >
-      <textarea
-        id="obsDevolucion"
-        formControlName="observaciones"
-        rows="3"
-        maxlength="250"
-        placeholder="Ej: Se prueba inicio de sistema operativo, mouse y fuente de poder en perfecto estado..."
-      ></textarea>
-    </app-campo-formulario>
-  </form>
+  @if (modo() === 'NOTIFICAR') {
+    <form [formGroup]="formRecojo" (ngSubmit)="guardar()" cuerpo>
+      <app-campo-formulario
+        etiqueta="Persona que recogerá el equipo"
+        paraId="personaRecoge"
+        [requerido]="true"
+        ayuda="Este nombre se mostrará como notificación en el portal del usuario del área."
+        [error]="obtenerError('personaRecoge')"
+      >
+        @if (personalTi().length > 0) {
+          <select id="personaRecoge" formControlName="personaRecoge">
+            @for (tec of personalTi(); track tec.id) {
+              <option [value]="tec.nombreCompleto">
+                {{ tec.nombreCompleto }}
+              </option>
+            }
+          </select>
+        } @else {
+          <input
+            id="personaRecoge"
+            type="text"
+            formControlName="personaRecoge"
+            maxlength="120"
+            placeholder="Ej: Ing. Paulo Mendoza o Practicante de TI"
+          />
+        }
+      </app-campo-formulario>
+
+      <app-campo-formulario
+        etiqueta="Indicación adicional para el área (opcional)"
+        paraId="obsRecojo"
+        ayuda="Ej: Horario aproximado de recojo tras culminar el mantenimiento de su PC."
+        [error]="obtenerError('observaciones')"
+      >
+        <textarea
+          id="obsRecojo"
+          formControlName="observaciones"
+          rows="3"
+          maxlength="250"
+          placeholder="Ej: Se pasará a recoger hoy a las 15:00 hrs al reinstalar su equipo titular..."
+        ></textarea>
+      </app-campo-formulario>
+    </form>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="guardar()" cuerpo>
+      <app-campo-formulario
+        etiqueta="Estado físico y funcional de recepción"
+        paraId="estadoDevolucion"
+        [requerido]="true"
+        ayuda="Seleccione la condición en que retorna el equipo al inventario."
+        [error]="obtenerError('estadoDevolucion')"
+      >
+        <select id="estadoDevolucion" formControlName="estadoDevolucion">
+          @for (est of estadosRetorno; track est.valor) {
+            <option [value]="est.valor">
+              {{ est.etiqueta }}
+            </option>
+          }
+        </select>
+      </app-campo-formulario>
+
+      <app-campo-formulario
+        etiqueta="Observaciones de recepción"
+        paraId="obsDevolucion"
+        ayuda="Detalle pruebas realizadas o accesorios recogidos."
+        [error]="obtenerError('observaciones')"
+      >
+        <textarea
+          id="obsDevolucion"
+          formControlName="observaciones"
+          rows="3"
+          maxlength="250"
+          placeholder="Ej: Se recoge CPU y fuente de poder en perfecto estado operativo..."
+        ></textarea>
+      </app-campo-formulario>
+    </form>
+  }
 
   <div class="dialogo-acciones" acciones>
     <button
@@ -64,13 +142,15 @@
       type="button"
       class="btn btn--primario"
       (click)="guardar()"
-      [disabled]="store.guardando() || form.invalid"
+      [disabled]="store.guardando() || (modo() === 'NOTIFICAR' ? formRecojo.invalid : form.invalid)"
     >
       @if (store.guardando()) {
         <span class="spinner" aria-hidden="true"></span>
         <span>Guardando...</span>
+      } @else if (modo() === 'NOTIFICAR') {
+        <span>Notificar recojo</span>
       } @else {
-        <span>Confirmar devolución</span>
+        <span>Confirmar recojo</span>
       }
     </button>
   </div>

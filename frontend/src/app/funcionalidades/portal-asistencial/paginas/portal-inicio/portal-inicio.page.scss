@@ -70,6 +70,92 @@
     align-items: start;
   }
 
+  &__columna-principal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-xl);
+  }
+
+  &__badge-avisos {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 9999px;
+    background-color: var(--color-primary-base);
+    color: var(--color-text-on-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+  }
+
+  &__aviso-vacio {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-xs);
+    padding: var(--espacio-md);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-card);
+    border: 1px dashed var(--color-border-subtle);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+
+  &__lista-avisos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espacio-sm);
+  }
+
+  &__aviso-tarjeta {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--espacio-md);
+    padding: var(--espacio-md);
+    border-radius: var(--radius-md);
+    background-color: var(--color-aviso-bg, #fffbeb);
+    border: 1px solid var(--color-aviso-border, #fcd34d);
+    border-left: 4px solid var(--color-primary-base);
+  }
+
+  &__aviso-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-card);
+    color: var(--color-primary-base);
+    flex-shrink: 0;
+  }
+
+  &__aviso-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__aviso-titulo {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: 700;
+    color: var(--color-text-main);
+  }
+
+  &__aviso-texto {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-main);
+    line-height: var(--line-height-normal);
+  }
+
+  &__aviso-fecha {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
+
   &__seccion {
     display: flex;
     flex-direction: column;

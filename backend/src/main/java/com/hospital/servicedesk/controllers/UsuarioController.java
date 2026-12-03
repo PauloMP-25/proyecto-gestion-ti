@@ -27,6 +27,7 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     @GetMapping("/usuarios/tecnicos")
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<List<UsuarioRespuesta>> getTecnicosActivos() {
         return ResponseEntity.ok(usuarioService.getTecnicosActivos());
     }
