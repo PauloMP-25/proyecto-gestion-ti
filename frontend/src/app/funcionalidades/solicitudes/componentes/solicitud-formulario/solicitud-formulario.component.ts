@@ -244,8 +244,8 @@ export class SolicitudFormularioComponent implements OnInit {
     const imp = this.impacto();
     const urg = this.urgencia();
     if (imp === 'ALTO' && urg === 'ALTA') return 'CRITICA';
-    if (urg === 'ALTA' || imp === 'MEDIO') return 'ALTA';
-    if (urg === 'MEDIA') return 'MEDIA';
+    if (urg === 'ALTA' || imp === 'ALTO') return 'ALTA';
+    if (urg === 'MEDIA' || imp === 'MEDIO') return 'MEDIA';
     return 'BAJA';
   });
 
