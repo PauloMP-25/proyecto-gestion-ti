@@ -1,6 +1,7 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  effect,
   inject,
   OnInit,
   signal,
@@ -42,8 +43,16 @@ export class AreasListaPage implements OnInit {
   readonly areaParaCambiarEstado = signal<AreaResumen | null>(null);
   readonly areaParaEliminar = signal<AreaResumen | null>(null);
 
+  constructor() {
+    effect(() => {
+      const buscar = this.textoBusqueda();
+      const incluirInactivas = this.incluirInactivas();
+      this.store.cargar({ buscar, incluirInactivas });
+    });
+  }
+
   ngOnInit(): void {
-    this.store.cargar();
+    // La carga inicial se dispara automáticamente desde el effect reactivo
   }
 
   alCambiarBusqueda(valor: string): void {

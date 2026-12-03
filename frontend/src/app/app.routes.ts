@@ -4,8 +4,24 @@ import { rolGuard } from './nucleo/guardias/rol.guard';
 import { inicioPorRolGuard } from './nucleo/guardias/inicio-por-rol.guard';
 import { RolUsuario } from './nucleo/modelos/rol.enum';
 import { MaquetacionPrincipalComponent } from './nucleo/maquetacion/maquetacion-principal/maquetacion-principal.component';
+import { GuiasStore } from './funcionalidades/administracion/conocimiento/estado/guias.store';
 
 export const routes: Routes = [
+  {
+    path: 'ayuda',
+    loadChildren: () =>
+      import('./funcionalidades/ayuda-publica/ayuda-publica.routes').then(
+        (m) => m.AYUDA_PUBLICA_ROUTES
+      ),
+  },
+  {
+    path: 'auth',
+    loadChildren: () => import('./funcionalidades/auth/auth.routes').then(m => m.AUTH_ROUTES)
+  },
+  {
+    path: 'login',
+    loadChildren: () => import('./funcionalidades/auth/auth.routes').then(m => m.AUTH_ROUTES)
+  },
   {
     path: '',
     loadChildren: () => import('./funcionalidades/auth/auth.routes').then(m => m.AUTH_ROUTES)
@@ -42,7 +58,7 @@ export const routes: Routes = [
       {
         path: 'panel-control',
         canActivate: [rolGuard],
-        data: { roles: [RolUsuario.PRACTICANTE, RolUsuario.ADMINISTRADOR], miga: 'Panel de Control' },
+        data: { roles: [RolUsuario.ADMINISTRADOR], miga: 'Panel de Control' },
         loadChildren: () => import('./funcionalidades/panel-control/panel-control.routes').then(m => m.PANEL_CONTROL_ROUTES),
       },
       {
@@ -65,6 +81,34 @@ export const routes: Routes = [
         path: 'administracion/sla-config',
         redirectTo: '/sla/configuracion',
         pathMatch: 'full',
+      },
+      {
+        path: 'administracion/conocimiento',
+        canActivate: [rolGuard],
+        data: {
+          roles: [RolUsuario.PRACTICANTE, RolUsuario.ADMINISTRADOR],
+          miga: 'Centro de Soluciones y Guías',
+        },
+        providers: [GuiasStore],
+        loadComponent: () =>
+          import(
+            './funcionalidades/administracion/conocimiento/paginas/conocimiento-lista/conocimiento-lista.page'
+          ).then((m) => m.ConocimientoListaPage),
+        title: 'Centro de Soluciones y Guías - Mesa de Ayuda HSMSI',
+      },
+      {
+        path: 'administracion/conocimiento/:id',
+        canActivate: [rolGuard],
+        data: {
+          roles: [RolUsuario.PRACTICANTE, RolUsuario.ADMINISTRADOR],
+          miga: 'Detalle de Guía',
+        },
+        providers: [GuiasStore],
+        loadComponent: () =>
+          import(
+            './funcionalidades/administracion/conocimiento/paginas/conocimiento-detalle/conocimiento-detalle.page'
+          ).then((m) => m.ConocimientoDetallePage),
+        title: 'Detalle de Guía - Mesa de Ayuda HSMSI',
       },
       {
         path: 'administracion',

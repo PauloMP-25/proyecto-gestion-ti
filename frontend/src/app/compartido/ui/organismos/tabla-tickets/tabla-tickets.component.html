@@ -9,7 +9,7 @@
           <th scope="col">Área Clínica</th>
           <th scope="col">Prioridad</th>
           <th scope="col">Estado</th>
-          <th scope="col">Tiempo restante de atención</th>
+          <th scope="col">Hora Registro</th>
           <th scope="col">Responsable</th>
           <th scope="col" class="th-acciones">Acción</th>
         </tr>
@@ -22,9 +22,6 @@
             (click)="alSeleccionarTicket.emit(t)">
             <td class="td-codigo">
               <span class="codigo-ticket">{{ t.codigo }}</span>
-              @if (t.esCriticoStat) {
-                <span class="badge-stat">STAT</span>
-              }
             </td>
             <td class="td-asunto">
               <span class="asunto-titulo">{{ t.titulo }}</span>
@@ -46,22 +43,20 @@
             <td>
               <app-estado-etiqueta [estado]="t.estado"></app-estado-etiqueta>
             </td>
-            <td class="td-sla">
-              <app-cronometro-atencion [sla]="t.slaResolucion"></app-cronometro-atencion>
+            <td class="td-hora-registro">
+              <span class="hora-registro">{{ t.fechaCreacion | date:'HH:mm' }}</span>
+              <span class="fecha-registro">{{ t.fechaCreacion | date:'dd/MM/yyyy' }}</span>
             </td>
             <td class="td-responsable">
-              <div class="responsable-box">
-                <span class="responsable-nombre">{{ t.responsable?.nombre ?? 'Sin asignar' }}</span>
-                <app-nivel-insignia [nivel]="t.nivelActual"></app-nivel-insignia>
-              </div>
+              <span class="responsable-nombre">{{ t.responsable?.nombre ?? 'Sin asignar' }}</span>
             </td>
             <td class="td-acciones" (click)="$event.stopPropagation()">
               <app-boton 
                 variante="outline" 
                 tamano="sm" 
-                icono="arrow_forward"
+                icono="visibility"
+                ariaLabel="Ver detalles del ticket"
                 (alHacerClick)="alAtenderTicket.emit(t)">
-                Ver
               </app-boton>
             </td>
           </tr>
@@ -89,9 +84,6 @@
         <div class="tarjeta-ticket-movil__header">
           <div class="header-left">
             <span class="codigo-ticket">{{ t.codigo }}</span>
-            @if (t.esCriticoStat) {
-              <span class="badge-stat">STAT</span>
-            }
           </div>
           <app-prioridad-insignia [prioridad]="t.prioridad" [compacto]="true"></app-prioridad-insignia>
         </div>
@@ -116,21 +108,20 @@
         </div>
 
         <div class="tarjeta-ticket-movil__sla">
-          <span class="detalle-label">Tiempo restante de atención:</span>
-          <app-cronometro-atencion [sla]="t.slaResolucion"></app-cronometro-atencion>
+          <span class="detalle-label">Hora Registro:</span>
+          <span class="hora-registro-movil">{{ t.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</span>
         </div>
 
         <div class="tarjeta-ticket-movil__footer">
           <div class="responsable-box">
             <span class="responsable-nombre">{{ t.responsable?.nombre ?? 'Sin asignar' }}</span>
-            <app-nivel-insignia [nivel]="t.nivelActual"></app-nivel-insignia>
           </div>
           <app-boton 
             variante="primario" 
             tamano="sm" 
-            icono="arrow_forward"
+            icono="visibility"
+            ariaLabel="Ver detalles del ticket"
             (alHacerClick)="alAtenderTicket.emit(t)">
-            Gestionar
           </app-boton>
         </div>
       </div>

@@ -5,6 +5,10 @@
       <img src="assets/logo.ico" alt="Escudo Oficial del Hospital Santa María del Socorro" class="nav-logo">
       <span class="nav-title">Hospital Santa María del Socorro de Ica</span>
     </div>
+    <a routerLink="/ayuda" class="nav-ayuda-link">
+      <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+      <span>Guías de ayuda rápida</span>
+    </a>
   </header>
 
   <main class="login-content-container">
@@ -64,15 +68,36 @@
               </div>
             </div>
 
-            <div class="forgot-link-container">
+            <div class="opciones-login-fila">
+              <label class="checkbox-recordar" for="recordarCredenciales">
+                <input 
+                  type="checkbox" 
+                  id="recordarCredenciales" 
+                  name="recordarCredenciales"
+                  [ngModel]="recordarCredenciales()" 
+                  (ngModelChange)="recordarCredenciales.set($event)">
+                <span class="checkbox-custom" aria-hidden="true"></span>
+                <span class="label-texto">Recordar datos de acceso</span>
+              </label>
+
               <a href="#" (click)="$event.preventDefault()" class="forgot-link">¿Olvidó su contraseña?</a>
             </div>
 
-            <button type="submit" class="btn-primary">
-              <span>Iniciar Sesión</span>
-              <span class="material-symbols-outlined" aria-hidden="true">login</span>
+            <button type="submit" class="btn-primary" [disabled]="cargando()">
+              @if (cargando()) {
+                <span>Ingresando...</span>
+                <span class="material-symbols-outlined anim-giro" aria-hidden="true">progress_activity</span>
+              } @else {
+                <span>Iniciar Sesión</span>
+                <span class="material-symbols-outlined" aria-hidden="true">login</span>
+              }
             </button>
             
+            <a routerLink="/ayuda" class="btn-ayuda-publica">
+              <span class="material-symbols-outlined" aria-hidden="true">live_help</span>
+              <span>Consultar guías de ayuda sin iniciar sesión</span>
+            </a>
+
             <p class="copyright-text">© 2026 Hospital Santa María del Socorro · Oficina de Estadística e Informática</p>
           </form>
         </div>

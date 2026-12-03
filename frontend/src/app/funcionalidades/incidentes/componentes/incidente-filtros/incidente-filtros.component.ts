@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { Area } from '../../../../compartido/modelos/ticket.dto';
 import { TicketFiltros } from '../../../../compartido/modelos/ticket-filtros.model';
 import { EstadoTicket, EstadoTicketEtiquetas } from '../../../../compartido/modelos/estado-ticket.enum';
@@ -15,7 +16,7 @@ import { TicketsService } from '../../../../compartido/servicios/tickets/tickets
 export class IncidenteFiltrosComponent implements OnInit {
   private ticketsService = inject(TicketsService);
   private destroyRef = inject(DestroyRef);
-  private temporizador: ReturnType<typeof setTimeout> | null = null;
+  private readonly busquedaTexto$ = new Subject<string>();
 
   readonly estadoInicial = input<EstadoTicket | ''>('');
   readonly alCambiar = output<TicketFiltros>();
@@ -26,8 +27,21 @@ export class IncidenteFiltrosComponent implements OnInit {
   readonly idArea = signal<number | ''>('');
   readonly texto = signal('');
 
-  readonly estados = Object.values(EstadoTicket);
-  readonly prioridades = Object.values(PrioridadTicket);
+  readonly estados: EstadoTicket[] = [
+    EstadoTicket.NUEVO,
+    EstadoTicket.ASIGNADO,
+    EstadoTicket.EN_PROCESO,
+    EstadoTicket.ESCALADO,
+    EstadoTicket.RESUELTO,
+    EstadoTicket.CERRADO,
+    EstadoTicket.REABIERTO,
+  ];
+  readonly prioridades: PrioridadTicket[] = [
+    PrioridadTicket.P1,
+    PrioridadTicket.P2,
+    PrioridadTicket.P3,
+    PrioridadTicket.P4,
+  ];
   readonly etiquetaEstado = (e: EstadoTicket) => EstadoTicketEtiquetas[e];
   readonly etiquetaPrioridad = (p: PrioridadTicket) => PrioridadEtiquetas[p];
 
@@ -35,9 +49,20 @@ export class IncidenteFiltrosComponent implements OnInit {
     if (this.estadoInicial()) {
       this.estado.set(this.estadoInicial());
     }
-    this.ticketsService.areas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(a => this.areas.set(a));
-    this.destroyRef.onDestroy(() => {
-      if (this.temporizador) clearTimeout(this.temporizador);
+    this.ticketsService
+      .areas()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(a =>
+        this.areas.set([...a].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es', { sensitivity: 'base' })))
+      );
+
+    this.busquedaTexto$.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(valor => {
+      this.texto.set(valor);
+      this.emitir();
     });
   }
 
@@ -58,8 +83,7 @@ export class IncidenteFiltrosComponent implements OnInit {
 
   escribirTexto(valor: string): void {
     this.texto.set(valor);
-    if (this.temporizador) clearTimeout(this.temporizador);
-    this.temporizador = setTimeout(() => this.emitir(), 300);
+    this.busquedaTexto$.next(valor.trim());
   }
 
   limpiar(): void {
@@ -67,6 +91,7 @@ export class IncidenteFiltrosComponent implements OnInit {
     this.prioridad.set('');
     this.idArea.set('');
     this.texto.set('');
+    this.busquedaTexto$.next('');
     this.emitir();
   }
 

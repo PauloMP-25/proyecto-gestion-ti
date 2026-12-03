@@ -19,5 +19,5 @@ export abstract class PersonalApi {
     formulario: PersonalActualizarForm
   ): Observable<PersonalItem>;
   abstract toggleActivo(id: number): Observable<PersonalItem>;
-  abstract restablecerContrasena(id: number): Observable<ContrasenaTemporalInfo>;
+  abstract restablecerContrasena(id: number, nuevaContrasena?: string): Observable<ContrasenaTemporalInfo>;
 }

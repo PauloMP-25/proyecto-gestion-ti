@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { Pagina } from '../../../compartido/modelos/pagina.model';
-import { PortalSolicitudesApi } from './portal-solicitudes.api';
+import { PortalSolicitudesApi, AvisoRecojoPortal } from './portal-solicitudes.api';
 import {
   SolicitudResumen,
   SolicitudDetalle,
@@ -61,11 +61,23 @@ export class PortalSolicitudesHttp extends PortalSolicitudesApi {
     return this.http.post<void>(`${this.base}/${id}/confirmar`, {});
   }
 
+  cancelar(id: number): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/cerrar`, {});
+  }
+
   reabrir(id: number, p: ReabrirPayload): Observable<void> {
     return this.http.post<void>(`${this.base}/${id}/reabrir`, p);
   }
 
+  marcarResuelto(id: number, solucion: string = 'Atención técnica presencial concluida y verificada con el usuario'): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/resolver`, { solucion });
+  }
+
   calificar(id: number, p: CalificarPayload): Observable<CalificacionAtencion> {
     return this.http.post<CalificacionAtencion>(`${this.base}/${id}/calificar`, p);
+  }
+
+  override obtenerAvisosRecojo(): Observable<AvisoRecojoPortal[]> {
+    return this.http.get<AvisoRecojoPortal[]>(`${environment.apiUrl}/prestamos/mis-avisos`);
   }
 }

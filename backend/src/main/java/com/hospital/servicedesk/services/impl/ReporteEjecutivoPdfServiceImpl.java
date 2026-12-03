@@ -147,7 +147,7 @@ public class ReporteEjecutivoPdfServiceImpl implements ReporteEjecutivoPdfServic
         agregarKpiCelda(kpiTable, "Total Solicitudes", String.valueOf(total));
         agregarKpiCelda(kpiTable, "Tickets Resueltos", String.valueOf(resueltos));
         agregarKpiCelda(kpiTable, "En Atención / Pendientes", (enAtencion + pendientes) + "");
-        agregarKpiCelda(kpiTable, "Cumplimiento (SLA)", String.format("%.1f%%", porcentajeCumplimiento));
+        agregarKpiCelda(kpiTable, "Cumplimiento de Compromisos", String.format("%.1f%%", porcentajeCumplimiento));
 
         doc.add(kpiTable);
 
@@ -222,7 +222,7 @@ public class ReporteEjecutivoPdfServiceImpl implements ReporteEjecutivoPdfServic
         table.setWidths(new float[]{30, 20, 25, 25});
         table.setSpacingAfter(15);
 
-        agregarCabeceraTabla(table, "Prioridad", "Solicitudes", "Resueltos", "Cumplimiento SLA");
+        agregarCabeceraTabla(table, "Prioridad", "Solicitudes", "Resueltos", "Cumplimiento");
 
         Prioridad[] prioridades = {Prioridad.CRITICA, Prioridad.ALTA, Prioridad.MEDIA, Prioridad.BAJA};
         String[] nombres = {"P1 — Crítico", "P2 — Alto", "P3 — Medio", "P4 — Bajo"};
@@ -239,6 +239,68 @@ public class ReporteEjecutivoPdfServiceImpl implements ReporteEjecutivoPdfServic
         }
 
         doc.add(table);
+
+        // Gráfico visual de barras horizontales por Prioridad (P1–P4)
+        Paragraph chartTitulo = new Paragraph("Gráfico de Distribución por Nivel de Prioridad", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, COLOR_SLATE));
+        chartTitulo.setSpacingAfter(4);
+        doc.add(chartTitulo);
+
+        java.awt.Color[] coloresPrio = {
+                new java.awt.Color(220, 38, 38),
+                new java.awt.Color(234, 88, 12),
+                new java.awt.Color(217, 119, 6),
+                new java.awt.Color(37, 99, 235)
+        };
+        long maxPrio = Math.max(1L, Arrays.stream(prioridades)
+                .mapToLong(p -> tickets.stream().filter(t -> p.equals(t.getPrioridad())).count())
+                .max().orElse(1L));
+
+        PdfPTable tablaGrafico = new PdfPTable(3);
+        tablaGrafico.setWidthPercentage(100);
+        tablaGrafico.setWidths(new float[]{24, 64, 12});
+        tablaGrafico.setSpacingAfter(14);
+
+        for (int i = 0; i < prioridades.length; i++) {
+            Prioridad p = prioridades[i];
+            long cant = tickets.stream().filter(t -> p.equals(t.getPrioridad())).count();
+            float pctBar = (float) cant / (float) maxPrio;
+
+            PdfPCell cLabel = new PdfPCell(new Phrase(nombres[i], FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, COLOR_SLATE)));
+            cLabel.setBorder(Rectangle.NO_BORDER);
+            cLabel.setPadding(4);
+            tablaGrafico.addCell(cLabel);
+
+            PdfPTable barraCont = new PdfPTable(2);
+            barraCont.setWidthPercentage(100);
+            float anchoLleno = Math.max(2f, pctBar * 100f);
+            float anchoVacio = Math.max(0.5f, 100f - anchoLleno);
+            barraCont.setWidths(new float[]{anchoLleno, anchoVacio});
+
+            PdfPCell llena = new PdfPCell(new Phrase(" "));
+            llena.setBackgroundColor(cant > 0 ? coloresPrio[i] : COLOR_BORDE);
+            llena.setBorder(Rectangle.NO_BORDER);
+            llena.setFixedHeight(11f);
+            barraCont.addCell(llena);
+
+            PdfPCell vacia = new PdfPCell(new Phrase(" "));
+            vacia.setBackgroundColor(COLOR_FONDO_TABLA);
+            vacia.setBorder(Rectangle.NO_BORDER);
+            vacia.setFixedHeight(11f);
+            barraCont.addCell(vacia);
+
+            PdfPCell cBarra = new PdfPCell(barraCont);
+            cBarra.setBorder(Rectangle.NO_BORDER);
+            cBarra.setPadding(4);
+            cBarra.setVerticalAlignment(Element.ALIGN_MIDDLE);
+            tablaGrafico.addCell(cBarra);
+
+            PdfPCell cVal = new PdfPCell(new Phrase(String.valueOf(cant), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, COLOR_SLATE)));
+            cVal.setBorder(Rectangle.NO_BORDER);
+            cVal.setHorizontalAlignment(Element.ALIGN_RIGHT);
+            cVal.setPadding(4);
+            tablaGrafico.addCell(cVal);
+        }
+        doc.add(tablaGrafico);
     }
 
     private void agregarTablaAreas(Document doc, List<Ticket> tickets) throws DocumentException {

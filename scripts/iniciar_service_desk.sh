@@ -106,5 +106,15 @@ else
     echo -e "${CIAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${SIN_COLOR}\n"
     echo -e "      🚀 Arrancando Spring Boot..."
     cd "$BACKEND_DIR"
+    if [ -f "$BASE_DIR/.env" ]; then
+        set -a
+        source "$BASE_DIR/.env"
+        set +a
+    fi
+    if [ -z "$DB_URL" ] || [[ "$DB_URL" != *"databaseName="* ]]; then
+        export DB_URL="jdbc:sqlserver://localhost:1433;databaseName=db_servicedesk;encrypt=true;trustServerCertificate=true"
+    elif [[ "$DB_URL" != *"trustServerCertificate=true"* ]]; then
+        export DB_URL="${DB_URL};trustServerCertificate=true"
+    fi
     exec ./mvnw spring-boot:run
 fi

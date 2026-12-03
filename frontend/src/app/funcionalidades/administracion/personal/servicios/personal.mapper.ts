@@ -12,20 +12,25 @@ import {
   UsuarioRespuestaDto,
 } from './personal.dto';
 
-export function aPersonalItem(dto: UsuarioRespuestaDto): PersonalItem {
-  const gradoEnum = (dto.grado as GradoProfesional) || GradoProfesional.SIN_GRADO;
-  const visible = dto.nombreVisible || nombreVisible(gradoEnum, dto.nombre, dto.apellidos);
+export function aPersonalItem(dto: UsuarioRespuestaDto | any): PersonalItem {
+  const gradoRaw = dto.grado ?? dto.gradoProfesional;
+  const gradoEnum = (gradoRaw as GradoProfesional) || GradoProfesional.SIN_GRADO;
+  const nombre = (dto.nombre ?? dto.nombres ?? '').trim();
+  const apellidos = (dto.apellidos ?? '').trim();
+  const visible = dto.nombreVisible || nombreVisible(gradoEnum, nombre, apellidos);
+  const id = dto.id ?? dto.idUsuario;
+  const areaNombre = dto.nombreArea ?? dto.areaNombre ?? null;
 
   return {
-    id: dto.id,
-    nombre: dto.nombre,
-    apellidos: dto.apellidos,
-    nombreCompleto: dto.nombreCompleto || `${dto.nombre} ${dto.apellidos}`.trim(),
+    id,
+    nombre,
+    apellidos,
+    nombreCompleto: dto.nombreCompleto || `${nombre} ${apellidos}`.trim(),
     nombreVisible: visible,
     correo: dto.correo,
     nombreUsuario: dto.nombreUsuario ?? null,
     idArea: dto.idArea ?? null,
-    nombreArea: dto.nombreArea ?? null,
+    nombreArea: areaNombre,
     rol: dto.rol,
     grado: gradoEnum,
     activo: dto.activo ?? true,

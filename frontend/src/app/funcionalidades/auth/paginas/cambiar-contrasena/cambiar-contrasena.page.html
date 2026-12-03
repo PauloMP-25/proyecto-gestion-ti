@@ -4,9 +4,15 @@
       <div class="icono-candado-wrapper" aria-hidden="true">
         <span class="icono-candado">lock_reset</span>
       </div>
-      <h1 class="tarjeta-cambio__titulo">Actualización de contraseña</h1>
+      <h1 class="tarjeta-cambio__titulo">
+        {{ esCambioForzado() ? 'Actualización obligatoria de contraseña' : 'Cambiar contraseña' }}
+      </h1>
       <p class="tarjeta-cambio__subtitulo">
-        Por política de seguridad institucional, debe definir una nueva contraseña personal antes de continuar en la Mesa de Ayuda.
+        @if (esCambioForzado()) {
+          Por política de seguridad institucional, debe definir una nueva contraseña personal antes de continuar en la Mesa de Ayuda.
+        } @else {
+          Actualice su contraseña personal de acceso a la Mesa de Ayuda cuando lo necesite.
+        }
       </p>
     </header>
 
@@ -22,7 +28,7 @@
         etiqueta="Contraseña actual"
         paraId="contrasenaActual"
         [requerido]="true"
-        ayuda="Ingrese la clave temporal que le fue asignada"
+        [ayuda]="esCambioForzado() ? 'Ingrese la clave temporal que le fue asignada' : 'Ingrese su contraseña actual'"
         [error]="obtenerError('contrasenaActual')"
       >
         <div class="campo-password-wrapper">
@@ -116,7 +122,7 @@
             <span class="spinner" aria-hidden="true"></span>
             <span>Actualizando contraseña...</span>
           } @else {
-            <span>Actualizar contraseña y continuar</span>
+            <span>{{ esCambioForzado() ? 'Actualizar contraseña y continuar' : 'Actualizar contraseña' }}</span>
           }
         </button>
       </div>

@@ -1,12 +1,12 @@
 .toast-contenedor {
   position: fixed;
-  bottom: var(--espacio-4, 1rem);
+  top: calc(var(--navbar-height, 64px) + var(--espacio-3, 0.75rem));
   right: var(--espacio-4, 1rem);
   left: var(--espacio-4, 1rem);
   display: flex;
   flex-direction: column;
   gap: var(--espacio-2, 0.5rem);
-  z-index: 1000;
+  z-index: var(--z-modal, 1100);
   pointer-events: none;
 
   @media (min-width: 768px) {

@@ -15,14 +15,7 @@ export class TiempoRestantePipe implements PipeTransform {
     const diffMs = vencimiento - ahoraMs;
 
     if (diffMs <= 0) {
-      const transcurridoMs = Math.abs(diffMs);
-      const minutosVencidos = Math.floor(transcurridoMs / (1000 * 60));
-      if (minutosVencidos < 60) {
-        return `vencido hace ${minutosVencidos}m`;
-      }
-      const horasVencidas = Math.floor(minutosVencidos / 60);
-      const minsResto = minutosVencidos % 60;
-      return `vencido hace ${horasVencidas}h ${minsResto}m`;
+      return 'Vencido';
     }
 
     const totalSegundos = Math.floor(diffMs / 1000);

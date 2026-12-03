@@ -1,168 +1,127 @@
 import {
-  Component,
   ChangeDetectionStrategy,
-  inject,
+  Component,
   OnInit,
+  inject,
   signal,
-  computed,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
-import { ConocimientoApi } from '../../../../../compartido/servicios/conocimiento/conocimiento.api';
-import { ArticuloConocimiento } from '../../../../../compartido/modelos/articulo-conocimiento.model';
+import { Router } from '@angular/router';
 import { PlantillaPaginaComponent } from '../../../../../compartido/ui/plantillas/plantilla-pagina/plantilla-pagina.component';
 import { CabeceraPaginaComponent } from '../../../../../compartido/ui/moleculas/cabecera-pagina/cabecera-pagina.component';
-import { IconoComponent } from '../../../../../compartido/ui/atomos/icono/icono.component';
+import { BotonComponent } from '../../../../../compartido/ui/atomos/boton/boton.component';
 import { DialogoConfirmacionComponent } from '../../../../../compartido/ui/organismos/dialogo-confirmacion/dialogo-confirmacion.component';
+import { BuscadorGuiasComponent } from '../../componentes/buscador-guias/buscador-guias.component';
+import { ListaGuiasComponent } from '../../componentes/lista-guias/lista-guias.component';
 import {
   DialogoArticuloEditorComponent,
   GuardarArticuloPayload,
 } from '../../componentes/dialogo-articulo-editor/dialogo-articulo-editor.component';
-
-export type FiltroAmbito = 'TODOS' | 'PUBLICO' | 'INTERNO';
+import { GuiasStore } from '../../estado/guias.store';
+import { GuiaVista } from '../../modelos/guias.model';
 
 @Component({
   selector: 'app-conocimiento-lista-page',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    RouterModule,
     PlantillaPaginaComponent,
     CabeceraPaginaComponent,
-    IconoComponent,
+    BotonComponent,
     DialogoConfirmacionComponent,
+    BuscadorGuiasComponent,
+    ListaGuiasComponent,
     DialogoArticuloEditorComponent,
   ],
   templateUrl: './conocimiento-lista.page.html',
-  styleUrls: ['./conocimiento-lista.page.scss'],
+  styleUrl: './conocimiento-lista.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConocimientoListaPage implements OnInit {
-  private readonly conocimientoApi = inject(ConocimientoApi);
+  private readonly router = inject(Router);
+  readonly store = inject(GuiasStore);
 
-  readonly articulos = signal<ArticuloConocimiento[]>([]);
-  readonly cargando = signal<boolean>(true);
-  readonly guardando = signal<boolean>(false);
-  readonly error = signal<string | null>(null);
+  private readonly pilaFoco: HTMLElement[] = [];
 
-  readonly textoBusqueda = signal<string>('');
-  readonly filtroAmbito = signal<FiltroAmbito>('TODOS');
-
-  readonly editorAbierto = signal<boolean>(false);
-  readonly articuloParaEditar = signal<ArticuloConocimiento | null>(null);
-  readonly articuloParaEliminar = signal<ArticuloConocimiento | null>(null);
-
-  readonly articulosFiltrados = computed(() => {
-    const query = this.textoBusqueda().toLowerCase().trim();
-    const ambito = this.filtroAmbito();
-
-    return this.articulos().filter((art) => {
-      // Filtro ámbito
-      if (ambito === 'PUBLICO' && !art.esPublico) return false;
-      if (ambito === 'INTERNO' && art.esPublico) return false;
-
-      // Filtro búsqueda
-      if (!query) return true;
-      const coincideTitulo = art.titulo.toLowerCase().includes(query);
-      const coincideResumen = art.resumen.toLowerCase().includes(query);
-      const coincideCategoria = art.categoriaNombre.toLowerCase().includes(query);
-      const coincideTags = art.palabrasClave?.some((p) => p.toLowerCase().includes(query));
-
-      return coincideTitulo || coincideResumen || coincideCategoria || coincideTags;
-    });
-  });
+  protected readonly editorAbierto = signal(false);
+  protected readonly articuloParaEditar = signal<GuiaVista | null>(null);
+  protected readonly guiaParaEliminar = signal<GuiaVista | null>(null);
 
   ngOnInit(): void {
-    this.cargarArticulos();
+    this.store.cargar();
   }
 
-  cargarArticulos(): void {
-    this.cargando.set(true);
-    this.error.set(null);
+  protected abrirDetalle(id: number): void {
+    this.router.navigate(['/administracion/conocimiento', id]);
+  }
 
-    this.conocimientoApi.listar().subscribe({
-      next: (lista) => {
-        this.articulos.set(lista);
-        this.cargando.set(false);
+  protected abrirNueva(): void {
+    this.recordarFoco();
+    this.articuloParaEditar.set(null);
+    this.editorAbierto.set(true);
+  }
+
+  protected abrirEditar(guia: GuiaVista): void {
+    this.recordarFoco();
+    this.articuloParaEditar.set(guia);
+    this.editorAbierto.set(true);
+  }
+
+  protected cerrarEditor(): void {
+    this.editorAbierto.set(false);
+    this.articuloParaEditar.set(null);
+    this.restaurarFoco();
+  }
+
+  protected guardarArticulo(payload: GuardarArticuloPayload): void {
+    const { archivosNuevos, adjuntosAEliminar, ...datosGuia } = payload;
+    const actual = this.articuloParaEditar();
+    const peticion = actual
+      ? this.store.actualizar(actual.id, datosGuia, archivosNuevos, adjuntosAEliminar)
+      : this.store.crear(datosGuia, archivosNuevos);
+
+    peticion.subscribe({
+      next: () => this.cerrarEditor(),
+      error: () => undefined,
+    });
+  }
+
+  protected solicitarEliminar(guia: GuiaVista): void {
+    this.recordarFoco();
+    this.guiaParaEliminar.set(guia);
+  }
+
+  protected cancelarEliminacion(): void {
+    this.guiaParaEliminar.set(null);
+    this.restaurarFoco();
+  }
+
+  protected confirmarEliminacion(): void {
+    const guia = this.guiaParaEliminar();
+    if (!guia) {
+      return;
+    }
+    this.store.eliminar(guia.id).subscribe({
+      next: () => {
+        this.guiaParaEliminar.set(null);
+        this.restaurarFoco();
       },
       error: () => {
-        this.error.set('No se pudo cargar la base de conocimientos. Intente de nuevo.');
-        this.cargando.set(false);
+        this.guiaParaEliminar.set(null);
+        this.restaurarFoco();
       },
     });
   }
 
-  abrirNuevo(): void {
-    this.articuloParaEditar.set(null);
-    this.editorAbierto.set(true);
-  }
-
-  abrirEditar(articulo: ArticuloConocimiento): void {
-    this.articuloParaEditar.set(articulo);
-    this.editorAbierto.set(true);
-  }
-
-  cerrarEditor(): void {
-    this.editorAbierto.set(false);
-    this.articuloParaEditar.set(null);
-  }
-
-  guardarArticulo(payload: GuardarArticuloPayload): void {
-    this.guardando.set(true);
-    const actual = this.articuloParaEditar();
-
-    if (actual) {
-      this.conocimientoApi.actualizar(actual.id, payload).subscribe({
-        next: (artActualizado) => {
-          this.articulos.update((items) =>
-            items.map((it) => (it.id === artActualizado.id ? artActualizado : it))
-          );
-          this.guardando.set(false);
-          this.cerrarEditor();
-        },
-        error: () => {
-          this.error.set('Error al actualizar la guía.');
-          this.guardando.set(false);
-        },
-      });
-    } else {
-      this.conocimientoApi.crear(payload).subscribe({
-        next: (artNuevo) => {
-          this.articulos.update((items) => [artNuevo, ...items]);
-          this.guardando.set(false);
-          this.cerrarEditor();
-        },
-        error: () => {
-          this.error.set('Error al crear la nueva guía.');
-          this.guardando.set(false);
-        },
-      });
+  private recordarFoco(): void {
+    const activo = document.activeElement;
+    if (activo instanceof HTMLElement) {
+      this.pilaFoco.push(activo);
     }
   }
 
-  solicitarEliminar(articulo: ArticuloConocimiento): void {
-    this.articuloParaEliminar.set(articulo);
-  }
-
-  confirmarEliminacion(): void {
-    const art = this.articuloParaEliminar();
-    if (!art) return;
-
-    this.conocimientoApi.eliminar(art.id).subscribe({
-      next: () => {
-        this.articulos.update((items) => items.filter((it) => it.id !== art.id));
-        this.articuloParaEliminar.set(null);
-      },
-      error: () => {
-        this.error.set('No se pudo eliminar el artículo.');
-        this.articuloParaEliminar.set(null);
-      },
-    });
-  }
-
-  cancelarEliminacion(): void {
-    this.articuloParaEliminar.set(null);
+  private restaurarFoco(): void {
+    const origen = this.pilaFoco.pop();
+    if (origen?.isConnected) {
+      origen.focus();
+    }
   }
 }

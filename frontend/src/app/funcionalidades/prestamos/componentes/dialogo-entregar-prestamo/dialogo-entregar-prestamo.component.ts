@@ -7,9 +7,11 @@ import {
   signal,
 } from '@angular/core';
 import {
+  AbstractControl,
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -59,17 +61,38 @@ export class DialogoEntregarPrestamoComponent implements OnInit {
   readonly errorGeneral = signal<string | null>(null);
 
   form!: FormGroup;
+  fechaMinima = '';
+
+  private formatearLocalInput(fecha: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${fecha.getFullYear()}-${pad(fecha.getMonth() + 1)}-${pad(fecha.getDate())}T${pad(fecha.getHours())}:${pad(fecha.getMinutes())}`;
+  }
+
+  private fechaFuturaValidator = (control: AbstractControl): ValidationErrors | null => {
+    const val = control.value;
+    if (!val) return null;
+    const seleccionada = new Date(val);
+    if (Number.isNaN(seleccionada.getTime())) {
+      return { fechaInvalida: true };
+    }
+    if (seleccionada.getTime() <= Date.now()) {
+      return { fechaPasada: true };
+    }
+    return null;
+  };
 
   ngOnInit(): void {
-    // Calculamos fecha pactada por defecto: 24 horas después
-    const fechaDefecto = new Date(Date.now() + 24 * 3600 * 1000);
-    const fechaPactadaStr = fechaDefecto.toISOString().slice(0, 16);
+    const ahora = new Date();
+    this.fechaMinima = this.formatearLocalInput(ahora);
+    // Calculamos fecha pactada por defecto: 24 horas después en hora local
+    const fechaDefecto = new Date(ahora.getTime() + 24 * 3600 * 1000);
+    const fechaPactadaStr = this.formatearLocalInput(fechaDefecto);
 
     this.form = this.fb.group({
       idCi: [null, [Validators.required]],
       idAreaDestino: [null, [Validators.required]],
       solicitante: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
-      fechaDevolucionPactada: [fechaPactadaStr, [Validators.required]],
+      fechaDevolucionPactada: [fechaPactadaStr, [Validators.required, this.fechaFuturaValidator]],
       idTicket: [null],
       observaciones: ['', [Validators.maxLength(250)]],
     });
@@ -79,27 +102,25 @@ export class DialogoEntregarPrestamoComponent implements OnInit {
 
   private cargarCatalogos(): void {
     this.cargandoRecursos.set(true);
-    // Cargamos equipos y áreas
-    this.http.get<any>(`${API_ENDPOINTS.admin.equipos || API_ENDPOINTS.tickets}?tamano=100`).subscribe({
+    this.errorGeneral.set(null);
+    // Cargamos equipos disponibles reales (accesible a PRACTICANTE y ADMINISTRADOR)
+    this.http.get<any[]>(`${API_ENDPOINTS.prestamos}/equipos-disponibles`).subscribe({
       next: (resp) => {
-        const contenido = resp?.contenido || resp || [];
+        const contenido = Array.isArray(resp) ? resp : [];
         this.equiposDisponibles.set(
           contenido.map((e: any) => ({
-            idCi: e.idCi || e.id,
-            codigoInventario: e.codigoInventario || `EQ-${e.id}`,
+            idCi: Number(e.idCi ?? e.id),
+            codigoInventario: e.codigoInventario || `EQ-${e.idCi ?? e.id}`,
             nombre: e.nombre || e.nombreEquipo || 'Equipo',
             tipoCi: e.tipoCi || e.tipo || 'General',
             marcaModelo: e.marcaModelo || e.modelo || '',
-            estado: e.estado || 'OPERATIVO',
+            estado: e.estado || 'ACTIVO',
           }))
         );
       },
       error: () => {
-        // Fallback lista básica
-        this.equiposDisponibles.set([
-          { idCi: 1, codigoInventario: 'EQ-CONT-01', nombre: 'Laptop HP Contingencia', tipoCi: 'Computadora Portátil' },
-          { idCi: 2, codigoInventario: 'IMP-CONT-02', nombre: 'Impresora Térmica Tickets', tipoCi: 'Impresora' },
-        ]);
+        this.equiposDisponibles.set([]);
+        this.errorGeneral.set('No se pudo cargar la lista de equipos disponibles del inventario.');
       },
     });
 
@@ -115,12 +136,7 @@ export class DialogoEntregarPrestamoComponent implements OnInit {
         this.cargandoRecursos.set(false);
       },
       error: () => {
-        this.areasHospitalarias.set([
-          { id: 1, nombre: 'Admisión Central', piso: 1 },
-          { id: 2, nombre: 'Emergencia General', piso: 1 },
-          { id: 3, nombre: 'Farmacia Hospitalaria', piso: 1 },
-          { id: 4, nombre: 'UCI Adultos', piso: 2 },
-        ]);
+        this.areasHospitalarias.set([]);
         this.cargandoRecursos.set(false);
       },
     });
@@ -133,11 +149,13 @@ export class DialogoEntregarPrestamoComponent implements OnInit {
     }
 
     const val = this.form.value;
+    const fechaLocal = String(val.fechaDevolucionPactada || '').trim();
+    const fechaFormateada = fechaLocal.length === 16 ? `${fechaLocal}:00` : fechaLocal;
     const req: EntregarPrestamoForm = {
       idCi: Number(val.idCi),
       idAreaDestino: Number(val.idAreaDestino),
       solicitante: val.solicitante.trim(),
-      fechaDevolucionPactada: new Date(val.fechaDevolucionPactada).toISOString(),
+      fechaDevolucionPactada: fechaFormateada,
       idTicket: val.idTicket ? Number(val.idTicket) : null,
       observaciones: val.observaciones?.trim() || null,
     };
@@ -155,6 +173,8 @@ export class DialogoEntregarPrestamoComponent implements OnInit {
     const ctrl = this.form.get(campo);
     if (!ctrl || !ctrl.touched || !ctrl.errors) return null;
     if (ctrl.errors['required']) return 'Este campo es obligatorio.';
+    if (ctrl.errors['fechaPasada']) return 'La fecha y hora de devolución debe ser posterior a la actual.';
+    if (ctrl.errors['fechaInvalida']) return 'Ingrese una fecha y hora válida.';
     if (ctrl.errors['minlength']) return `Mínimo ${ctrl.errors['minlength'].requiredLength} caracteres.`;
     if (ctrl.errors['maxlength']) return `Máximo ${ctrl.errors['maxlength'].requiredLength} caracteres.`;
     return 'Dato no válido.';

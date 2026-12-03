@@ -43,7 +43,8 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 0.15rem 0.35rem;
+  padding: 0.35rem 0.5rem;
+  min-height: var(--touch-min, 44px);
   border-radius: var(--radius-sm, 4px);
   transition: all 0.15s ease-in-out;
 

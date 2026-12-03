@@ -105,6 +105,10 @@
     }
   }
 
+  .btn__texto:empty {
+    display: none;
+  }
+
   .spinner {
     width: 18px;
     height: 18px;

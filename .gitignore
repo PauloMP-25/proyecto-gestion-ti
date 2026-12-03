@@ -80,3 +80,7 @@ backend/target/
 .claude/
 CLAUDE.md
 docs/claude/
+
+# Archivos adjuntos subidos en ejecución local
+uploads/
+backend/uploads/

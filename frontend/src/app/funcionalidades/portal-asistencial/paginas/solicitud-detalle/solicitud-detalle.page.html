@@ -28,22 +28,68 @@
   } @else {
     @let s = solicitud()!;
 
-    <!-- Paso 1 de confirmación si está en RESUELTO -->
-    @if (s.etapa === 'RESUELTO') {
-      <app-tarjeta-confirmacion-solucion
-        [ticketId]="s.id"
-        (solucionConfirmada)="onSolucionConfirmada()"
-        (solicitudReabierta)="onSolicitudReabierta($event)"
-      ></app-tarjeta-confirmacion-solucion>
+    <!-- Acción de confirmación en sitio cuando el técnico concluyó la atención (etapa EN_ATENCION) -->
+    @if (s.etapa === 'EN_ATENCION') {
+      <div class="solicitud-detalle__alerta-atencion" role="region" aria-label="Confirmar resolución en sitio">
+        <div class="alerta-atencion__info">
+          <div class="alerta-atencion__icono-wrap" aria-hidden="true">
+            <app-icono nombre="check_circle" tamano="md"></app-icono>
+          </div>
+          <div class="alerta-atencion__textos">
+            <strong>¿El personal técnico ya atendió su solicitud en su equipo?</strong>
+            <span>Una vez que el ingeniero concluyó y usted verificó que el servicio funciona, marque aquí para pasar la solicitud a Resuelto y valorar la atención.</span>
+          </div>
+        </div>
+        <button 
+          type="button" 
+          class="btn-marcar-resuelto" 
+          (click)="marcarComoResuelto()"
+          [disabled]="resolviendo()">
+          <app-icono nombre="task_alt" tamano="sm"></app-icono>
+          <span>{{ resolviendo() ? 'Marcando...' : 'Confirmar y Pasar a Resuelto' }}</span>
+        </button>
+      </div>
     }
 
-    <!-- Paso 2 de calificación si está en CERRADO y no calificado -->
+    <!-- Resumen de solución aplicada y confirmación antes de calificar (etapa RESUELTO) -->
+    @if (s.etapa === 'RESUELTO') {
+      <div class="solicitud-detalle__confirmacion" style="box-sizing: border-box; width: 100%; padding-inline: 2px;">
+        <app-tarjeta-confirmacion-solucion
+          [ticketId]="s.id"
+          (solucionConfirmada)="onSolucionConfirmada()"
+          (solicitudReabierta)="onSolicitudReabierta($event)"
+        ></app-tarjeta-confirmacion-solucion>
+      </div>
+    }
+
+    <!-- Encuesta de Satisfacción Asistencial (CSAT) tras confirmar cierre -->
     @if (s.etapa === 'CERRADO' && !s.calificada && !calificacionPospuesta()) {
       <app-tarjeta-calificacion
         [ticketId]="s.id"
         (calificacionEnviada)="onCalificacionEnviada()"
         (pospuesto)="onCalificacionPospuesta()"
       ></app-tarjeta-calificacion>
+    }
+
+    <!-- Opción de cancelación si el problema se resolvió solo (etapa REGISTRADO) -->
+    @if (s.etapa === 'REGISTRADO') {
+      <div class="solicitud-detalle__alerta-cancelacion" role="region" aria-label="Cancelar solicitud anticipadamente">
+        <div class="alerta-cancelacion__info">
+          <app-icono nombre="help_outline" tamano="sm"></app-icono>
+          <div class="alerta-cancelacion__textos">
+            <strong>¿El problema se solucionó solo?</strong>
+            <span>Si el servicio se restableció o ya no necesita soporte, puede cancelar la solicitud para liberar la atención.</span>
+          </div>
+        </div>
+        <button 
+          type="button" 
+          class="btn-cancelar-solicitud" 
+          (click)="confirmarCancelacion()"
+          [disabled]="cancelando()">
+          <app-icono nombre="cancel" tamano="xs"></app-icono>
+          <span>{{ cancelando() ? 'Cancelando...' : 'Cancelar Solicitud' }}</span>
+        </button>
+      </div>
     }
 
     <!-- Cabecera principal de la solicitud -->
@@ -96,8 +142,20 @@
       }
     </section>
 
-    <!-- Compromiso y tiempo estimado -->
-    @if (s.etapa !== 'CERRADO' && s.tiempoEstimadoSolucionIso) {
+    <!-- Resumen de solución cuando la solicitud ya fue cerrada -->
+    @if (s.etapa === 'CERRADO' && s.solucionAplicada) {
+      <section class="solicitud-detalle__seccion" aria-labelledby="solucion-cerrada-titulo">
+        <h2 id="solucion-cerrada-titulo" class="solicitud-detalle__seccion-titulo">
+          Solución aplicada
+        </h2>
+        <p class="solicitud-detalle__descripcion-texto">
+          {{ s.solucionAplicada }}
+        </p>
+      </section>
+    }
+
+    <!-- Compromiso y tiempo estimado (solo mientras sigue pendiente o en atención) -->
+    @if (s.etapa !== 'RESUELTO' && s.etapa !== 'CERRADO' && s.tiempoEstimadoSolucionIso) {
       <section class="solicitud-detalle__estimado-card" aria-label="Tiempo de atención">
         <div class="solicitud-detalle__estimado-icono" aria-hidden="true">
           <app-icono nombre="schedule" tamano="md"></app-icono>
@@ -153,11 +211,22 @@
       </section>
     }
 
-    <!-- Novedades y seguimiento asistencial -->
+    <!-- Detalles y seguimiento asistencial -->
     <section class="solicitud-detalle__seccion" aria-labelledby="novedades-titulo">
       <h2 id="novedades-titulo" class="solicitud-detalle__seccion-titulo">
-        Novedades
+        Detalles
       </h2>
+
+      @if (s.solucionAplicada) {
+        <div class="solicitud-detalle__solucion-bloque" style="margin-bottom: 1rem; padding: 0.875rem 1rem; border-radius: 8px; background: var(--color-surface-sunken, #f8fafc); border-left: 3px solid var(--color-secondary-base, #1b5e20);">
+          <strong style="display: block; margin-bottom: 0.35rem; color: var(--color-secondary-base, #1b5e20);">
+            Solución aplicada por la Mesa de Ayuda
+          </strong>
+          <p class="solicitud-detalle__descripcion-texto" style="margin: 0; white-space: pre-line;">
+            {{ s.solucionAplicada }}
+          </p>
+        </div>
+      }
 
       @if (s.hitos && s.hitos.length > 0) {
         <ol class="solicitud-detalle__hitos-lista" aria-label="Novedades de la atención">

@@ -57,7 +57,7 @@
       </div>
       <div class="kpi-tarjeta__cuerpo">
         <span class="kpi-tarjeta__valor">{{ store.metricas().devueltos }}</span>
-        <span class="kpi-tarjeta__etiqueta">Devueltos a stock</span>
+        <span class="kpi-tarjeta__etiqueta">Recogidos a stock</span>
       </div>
     </div>
   </section>
@@ -111,7 +111,7 @@
             <th scope="col">Área Asignada</th>
             <th scope="col">Solicitante</th>
             <th scope="col">Fecha Préstamo</th>
-            <th scope="col">Devolución Pactada</th>
+            <th scope="col">Recojo Pactado</th>
             <th scope="col">Estado</th>
             <th scope="col" class="th-acciones">Acción</th>
           </tr>
@@ -148,7 +148,7 @@
                   {{ p.fechaDevolucionPactada | date:'dd/MM/yyyy HH:mm' }}
                 </span>
                 @if (p.fechaDevolucionReal) {
-                  <span class="fecha-real">Devuelto: {{ p.fechaDevolucionReal | date:'dd/MM/yyyy' }}</span>
+                  <span class="fecha-real">Recogido: {{ p.fechaDevolucionReal | date:'dd/MM/yyyy' }}</span>
                 }
               </td>
               <td>
@@ -156,11 +156,17 @@
                   @case ('VIGENTE') {
                     <span class="badge-estado badge-estado--vigente">En préstamo</span>
                   }
+                  @case ('POR_RECOGER') {
+                    <span class="badge-estado badge-estado--por-recoger">Por recoger</span>
+                    @if (p.personaRecoge) {
+                      <span class="sub-estado">Recoge: {{ p.personaRecoge }}</span>
+                    }
+                  }
                   @case ('VENCIDO') {
                     <span class="badge-estado badge-estado--vencido">Plazo vencido</span>
                   }
                   @case ('DEVUELTO') {
-                    <span class="badge-estado badge-estado--devuelto">Devuelto</span>
+                    <span class="badge-estado badge-estado--devuelto">Recogido</span>
                   }
                 }
                 @if (p.estadoDevolucion) {
@@ -168,15 +174,25 @@
                 }
               </td>
               <td class="td-acciones">
-                @if (p.estado !== 'DEVUELTO') {
+                @if (p.estado === 'POR_RECOGER') {
                   <button
                     type="button"
                     class="btn-tabla btn-tabla--devolver"
                     (click)="abrirModalDevolucion(p)"
-                    title="Registrar devolución de equipo"
+                    title="Confirmar recepción del equipo recogido"
                   >
-                    <span class="material-symbols-outlined" aria-hidden="true">assignment_returned</span>
-                    <span>Devolver</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>
+                    <span>Confirmar recojo</span>
+                  </button>
+                } @else if (p.estado !== 'DEVUELTO') {
+                  <button
+                    type="button"
+                    class="btn-tabla btn-tabla--devolver"
+                    (click)="abrirModalDevolucion(p)"
+                    title="Programar o registrar recojo de equipo en el área"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
+                    <span>Recoger</span>
                   </button>
                 } @else {
                   <span class="texto-completado">Completado</span>
@@ -201,11 +217,14 @@
               @case ('VIGENTE') {
                 <span class="badge-estado badge-estado--vigente">En préstamo</span>
               }
+              @case ('POR_RECOGER') {
+                <span class="badge-estado badge-estado--por-recoger">Por recoger</span>
+              }
               @case ('VENCIDO') {
                 <span class="badge-estado badge-estado--vencido">Vencido</span>
               }
               @case ('DEVUELTO') {
-                <span class="badge-estado badge-estado--devuelto">Devuelto</span>
+                <span class="badge-estado badge-estado--devuelto">Recogido</span>
               }
             }
           </div>
@@ -227,10 +246,20 @@
               </div>
             </div>
 
+            @if (p.estado === 'POR_RECOGER' && p.personaRecoge) {
+              <div class="item-fila">
+                <span class="material-symbols-outlined icono-detalle" aria-hidden="true">local_shipping</span>
+                <div>
+                  <span class="item-etiqueta">Recoge:</span>
+                  <span class="item-valor">{{ p.personaRecoge }}</span>
+                </div>
+              </div>
+            }
+
             <div class="item-fila">
               <span class="material-symbols-outlined icono-detalle" aria-hidden="true">schedule</span>
               <div>
-                <span class="item-etiqueta">Devolución Pactada:</span>
+                <span class="item-etiqueta">Recojo Pactado:</span>
                 <span class="item-valor" [class.texto-peligro]="p.estado === 'VENCIDO'">
                   {{ p.fechaDevolucionPactada | date:'dd/MM/yyyy HH:mm' }}
                 </span>
@@ -246,19 +275,28 @@
           </div>
 
           <div class="prestamo-card__footer">
-            @if (p.estado !== 'DEVUELTO') {
+            @if (p.estado === 'POR_RECOGER') {
               <button
                 type="button"
                 class="btn btn--accion-movil"
                 (click)="abrirModalDevolucion(p)"
               >
-                <span class="material-symbols-outlined" aria-hidden="true">assignment_returned</span>
-                <span>Registrar Devolución</span>
+                <span class="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>
+                <span>Confirmar Recojo</span>
+              </button>
+            } @else if (p.estado !== 'DEVUELTO') {
+              <button
+                type="button"
+                class="btn btn--accion-movil"
+                (click)="abrirModalDevolucion(p)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
+                <span>Recoger Equipo</span>
               </button>
             } @else {
               <div class="info-retorno">
                 <span class="material-symbols-outlined icono-ok" aria-hidden="true">check</span>
-                <span>Devuelto el {{ p.fechaDevolucionReal | date:'dd/MM/yyyy' }} ({{ p.estadoDevolucion }})</span>
+                <span>Recogido el {{ p.fechaDevolucionReal | date:'dd/MM/yyyy' }} ({{ p.estadoDevolucion }})</span>
               </div>
             }
           </div>

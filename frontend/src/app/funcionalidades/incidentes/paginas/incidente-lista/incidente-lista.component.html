@@ -14,7 +14,6 @@
 
   @if (!modoPropios) {
     <app-incidente-filtros
-      [estadoInicial]="modoEscalados ? EstadoTicket.ESCALADO : ''"
       (alCambiar)="alCambiarFiltros($event)">
     </app-incidente-filtros>
   }
@@ -39,11 +38,14 @@
             <tr>
               <th scope="col">Código</th>
               <th scope="col">Título</th>
+              <th scope="col">Categoría</th>
               <th scope="col">Prioridad</th>
               <th scope="col">Estado</th>
-              <th scope="col">Tiempo de atención</th>
+              <th scope="col">Compromiso</th>
+              <th scope="col">Hora Registro</th>
               <th scope="col">Área</th>
               <th scope="col">Asignado a</th>
+              <th scope="col" class="th-acciones">Acción</th>
             </tr>
           </thead>
           <tbody>
@@ -60,11 +62,21 @@
                     <span class="tabla-tickets__sub">{{ t.solicitante.nombre }}</span>
                   }
                 </td>
+                <td>{{ t.categoria?.nombre || 'Soporte General' }}</td>
                 <td><app-prioridad-insignia [prioridad]="t.prioridad" [compacto]="true"></app-prioridad-insignia></td>
                 <td><app-estado-etiqueta [estado]="t.estado"></app-estado-etiqueta></td>
                 <td><app-sla-insignia [estado]="t.estadoSla" [limite]="limiteSla(t)"></app-sla-insignia></td>
+                <td class="td-hora-registro">
+                  <span class="hora-registro">{{ t.fechaCreacion | date:'HH:mm' }}</span>
+                  <span class="fecha-registro">{{ t.fechaCreacion | date:'dd/MM/yyyy' }}</span>
+                </td>
                 <td>{{ t.area.nombre }}</td>
                 <td>{{ t.asignadoA?.nombre ?? 'Sin asignar' }}</td>
+                <td class="td-acciones" (click)="$event.stopPropagation()">
+                  <a [routerLink]="['/incidentes', t.id]" class="btn-ver-icono" aria-label="Ver detalle del ticket" title="Ver ticket">
+                    <span class="material-symbols-outlined icono-ojo" aria-hidden="true">visibility</span>
+                  </a>
+                </td>
               </tr>
             }
           </tbody>

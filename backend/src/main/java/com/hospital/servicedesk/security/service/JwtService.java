@@ -16,16 +16,32 @@ public class JwtService {
 
     private final SecretKey secretKey;
     private final long expiration;
+    private final long refreshExpiration;
 
     public JwtService(
             @Value("${jwt.secret}") String secret,
-            @Value("${jwt.expiration}") long expiration) {
+            @Value("${jwt.expiration}") long expiration,
+            @Value("${jwt.refresh-expiration:604800000}") long refreshExpiration) {
 
         this.secretKey = Keys.hmacShaKeyFor(
                 Decoders.BASE64.decode(secret)
         );
 
         this.expiration = expiration;
+        this.refreshExpiration = refreshExpiration;
+    }
+
+    public String generateRefreshToken(UserDetails userDetails) {
+        Date now = new Date();
+        Date expirationDate = new Date(now.getTime() + refreshExpiration);
+
+        return Jwts.builder()
+                .subject(userDetails.getUsername())
+                .claim("token_type", "refresh")
+                .issuedAt(now)
+                .expiration(expirationDate)
+                .signWith(secretKey)
+                .compact();
     }
 
     public String generateToken(UserDetails userDetails) {
@@ -47,11 +63,27 @@ public class JwtService {
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
+        Claims claims = extractAllClaims(token);
+        String tokenType = claims.get("token_type", String.class);
+        if ("refresh".equalsIgnoreCase(tokenType)) {
+            return false;
+        }
+        String username = claims.getSubject();
+        return username != null
+                && username.equals(userDetails.getUsername())
+                && !claims.getExpiration().before(new Date());
+    }
 
-        String username = extractUsername(token);
-
-        return username.equals(userDetails.getUsername())
-                && !isTokenExpired(token);
+    public boolean isRefreshTokenValid(String token, UserDetails userDetails) {
+        Claims claims = extractAllClaims(token);
+        String tokenType = claims.get("token_type", String.class);
+        if (!"refresh".equalsIgnoreCase(tokenType)) {
+            return false;
+        }
+        String username = claims.getSubject();
+        return username != null
+                && username.equals(userDetails.getUsername())
+                && !claims.getExpiration().before(new Date());
     }
 
     private boolean isTokenExpired(String token) {

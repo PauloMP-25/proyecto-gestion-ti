@@ -66,48 +66,113 @@ export class TicketMapper {
     return NivelSoporte.N1;
   }
 
+  private mapearReferencia(valor: any, nombreFallback: string, idFallback = 0): { id: number; nombre: string } {
+    if (!valor) {
+      return { id: idFallback, nombre: nombreFallback };
+    }
+    if (typeof valor === 'string') {
+      return { id: idFallback, nombre: valor.trim() || nombreFallback };
+    }
+    if (typeof valor === 'object') {
+      return {
+        id: Number(valor.id ?? valor.idArea ?? valor.idUsuario ?? idFallback),
+        nombre: String(valor.nombre ?? valor.nombreCompleto ?? nombreFallback).trim(),
+      };
+    }
+    return { id: idFallback, nombre: nombreFallback };
+  }
+
   resumen(raw: any): TicketResumen {
+    const areaRef = this.mapearReferencia(raw.area ?? raw.areaNombre, 'Área General');
+    const categoriaRef = this.mapearReferencia(
+      raw.categoria ?? raw.categoriaNombre ?? raw.nombreCategoria ?? raw.ciNombre,
+      'Soporte General'
+    );
+    const solicitanteRef = this.mapearReferencia(
+      raw.solicitante ?? raw.solicitanteNombre ?? raw.usuarioReporta,
+      'Personal Hospitalario'
+    );
+    const asignadoRef = raw.asignadoA
+      ? this.mapearReferencia(raw.asignadoA, 'Técnico')
+      : raw.tecnicoNombre
+      ? { id: Number(raw.tecnicoId ?? 0), nombre: String(raw.tecnicoNombre) }
+      : null;
+
     return {
-      id: raw.id,
-      codigo: raw.codigo,
+      id: Number(raw.id ?? raw.idTicket),
+      codigo: raw.codigo ?? `TCK-${String(raw.id ?? raw.idTicket).padStart(5, '0')}`,
       tipo: raw.tipo === 'SOLICITUD' ? 'SOLICITUD' : 'INCIDENTE',
-      titulo: raw.titulo,
+      titulo: raw.titulo ?? raw.asunto ?? 'Sin asunto',
       prioridad: this.prioridad(raw.prioridad),
       estado: this.estado(raw.estado),
       estadoSla: this.estadoSla(raw.estadoSla),
       nivelSoporte: this.nivelSoporte(raw.nivelSoporte),
-      area: raw.area,
-      solicitante: raw.solicitante,
-      asignadoA: raw.asignadoA ?? null,
-      fechaCreacion: raw.fechaCreacion,
-      fechaLimiteResolucion: raw.fechaLimiteResolucion ?? null,
+      area: areaRef,
+      categoria: categoriaRef,
+      solicitante: solicitanteRef,
+      asignadoA: asignadoRef,
+      fechaCreacion: raw.fechaCreacion ? String(raw.fechaCreacion).split('.')[0] : '',
+      fechaLimiteResolucion: raw.fechaLimiteResolucion ? String(raw.fechaLimiteResolucion).split('.')[0] : null,
     };
   }
 
   detalle(raw: any): Ticket {
+    const categoriaRef = this.mapearReferencia(
+      raw.categoria ?? raw.categoriaNombre ?? raw.nombreCategoria ?? raw.ciNombre,
+      'Sistemas e Infraestructura TI'
+    );
+
+    const impactoValor = raw.impacto ? String(raw.impacto).toUpperCase().trim() : 'MEDIO';
+    const urgenciaValor = raw.urgencia ? String(raw.urgencia).toUpperCase().trim() : 'MEDIA';
+
+    const fechaLimiteRespuesta = raw.fechaLimiteRespuesta ?? raw.slaVista?.limiteRespuestaIso ?? null;
+    const anexo = raw.anexoContacto ?? raw.anexo ?? null;
+
+    const equipoObj = raw.equipo ?? (raw.ciNombre ? {
+      id: Number(raw.ciId ?? 1),
+      hostname: String(raw.ciNombre),
+      ip: raw.ipOrigen ?? null,
+    } : null);
+
     return {
       ...this.resumen(raw),
       descripcion: raw.descripcion ?? '',
-      categoria: raw.categoria,
-      impacto: raw.impacto,
-      urgencia: raw.urgencia,
-      anexoContacto: raw.anexoContacto ?? null,
-      equipo: raw.equipo ?? null,
+      categoria: categoriaRef,
+      impacto: impactoValor as any,
+      urgencia: urgenciaValor as any,
+      anexoContacto: anexo,
+      equipo: equipoObj,
       ipOrigen: raw.ipOrigen ?? null,
-      fechaAsignacion: raw.fechaAsignacion ?? null,
-      fechaLimiteRespuesta: raw.fechaLimiteRespuesta ?? null,
-      fechaRespuestaReal: raw.fechaRespuestaReal ?? null,
-      fechaResolucionReal: raw.fechaResolucionReal ?? null,
-      fechaCierre: raw.fechaCierre ?? null,
-      historial: (raw.historial ?? []).map((h: any) => ({
-        fecha: h.fecha,
-        usuario: h.usuario,
-        estadoAnterior: h.estadoAnterior == null ? null : this.estado(h.estadoAnterior),
-        estadoNuevo: this.estado(h.estadoNuevo),
-        comentario: h.comentario ?? '',
-      })),
+      fechaAsignacion: raw.fechaAsignacion ? String(raw.fechaAsignacion).split('.')[0] : null,
+      fechaLimiteRespuesta: fechaLimiteRespuesta ? String(fechaLimiteRespuesta).split('.')[0] : null,
+      fechaRespuestaReal: raw.fechaRespuestaReal ? String(raw.fechaRespuestaReal).split('.')[0] : null,
+      fechaResolucionReal: raw.fechaResolucionReal ? String(raw.fechaResolucionReal).split('.')[0] : null,
+      fechaCierre: raw.fechaCierre ? String(raw.fechaCierre).split('.')[0] : null,
+      historial: (raw.historial ?? []).map((h: any) => {
+        const accionNorm = h.accion ? String(h.accion).toUpperCase().trim() : null;
+        let estadoNuevoMapeado: EstadoTicket | null = null;
+        if (h.estadoNuevo != null && String(h.estadoNuevo).trim() !== '') {
+          estadoNuevoMapeado = this.estado(h.estadoNuevo);
+        } else if (accionNorm) {
+          if (accionNorm === 'CREACION') estadoNuevoMapeado = EstadoTicket.NUEVO;
+          else if (accionNorm === 'ASIGNACION' || accionNorm === 'TOMAR_TICKET' || accionNorm === 'INICIO_ATENCION') estadoNuevoMapeado = EstadoTicket.EN_PROCESO;
+          else if (accionNorm === 'ESCALAMIENTO') estadoNuevoMapeado = EstadoTicket.ESCALADO;
+          else if (accionNorm === 'RESOLUCION' || accionNorm === 'SOLUCION') estadoNuevoMapeado = EstadoTicket.RESUELTO;
+          else if (accionNorm === 'CIERRE' || accionNorm === 'CALIFICACION') estadoNuevoMapeado = EstadoTicket.CERRADO;
+          else if (accionNorm === 'REAPERTURA') estadoNuevoMapeado = EstadoTicket.REABIERTO;
+        }
+        return {
+          fecha: h.fechaAccion ? String(h.fechaAccion).split('.')[0] : (h.fecha ? String(h.fecha).split('.')[0] : ''),
+          usuario: h.usuario?.nombreVisible ?? (typeof h.usuario === 'string' ? h.usuario : 'Personal HSMSI'),
+          accion: accionNorm,
+          ipOrigen: h.ipOrigen ?? null,
+          estadoAnterior: h.estadoAnterior == null || String(h.estadoAnterior).trim() === '' ? null : this.estado(h.estadoAnterior),
+          estadoNuevo: estadoNuevoMapeado,
+          comentario: h.detalle ?? h.comentario ?? '',
+        };
+      }),
       escalamientos: (raw.escalamientos ?? []).map((e: any) => ({
-        fecha: e.fecha,
+        fecha: e.fecha ? String(e.fecha).split('.')[0] : '',
         nivelOrigen: this.nivelSoporte(e.nivelOrigen),
         nivelDestino: this.nivelSoporte(e.nivelDestino),
         usuarioOrigen: e.usuarioOrigen,

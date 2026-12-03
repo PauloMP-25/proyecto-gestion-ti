@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../../nucleo/auth/auth.service';
 import { Pagina } from '../../../compartido/modelos/pagina.model';
 import { Prioridad } from '../../../compartido/modelos/prioridad.enum';
 import { EstadoTicket } from '../../../compartido/modelos/estado-ticket.enum';
@@ -29,7 +30,13 @@ import { TurnoApi } from './turno.api';
 @Injectable()
 export class TurnoHttp extends TurnoApi {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly base = `${environment.apiUrl}/tickets`;
+
+  private usuarioActualId(): number | null {
+    const id = this.auth.usuarioActual()?.id;
+    return id != null ? Number(id) : null;
+  }
 
   resumen(): Observable<ResumenTurno> {
     return this.http.get<ResumenTurnoDto>(`${this.base}/turno/resumen`).pipe(
@@ -70,7 +77,7 @@ export class TurnoHttp extends TurnoApi {
       { params }
     ).pipe(
       map(res => ({
-        contenido: res.contenido.map(mapearTicketTurno),
+        contenido: res.contenido.map(dto => mapearTicketTurno(dto, this.usuarioActualId())),
         totalElementos: res.totalElementos,
         totalPaginas: res.totalPaginas,
         pagina: res.pagina,
@@ -81,20 +88,20 @@ export class TurnoHttp extends TurnoApi {
 
   obtener(id: number): Observable<TicketTurno> {
     return this.http.get<TicketTurnoDto>(`${this.base}/${id}`).pipe(
-      map(mapearTicketTurno)
+      map(dto => mapearTicketTurno(dto, this.usuarioActualId()))
     );
   }
 
   tomar(id: number, p: TomarTicketPayload): Observable<TicketTurno> {
     const payload: TomarTicketPayloadDto = { iniciarAtencion: p.iniciarAtencion };
     return this.http.put<TicketTurnoDto>(`${this.base}/${id}/tomar`, payload).pipe(
-      map(mapearTicketTurno)
+      map(dto => mapearTicketTurno(dto, this.usuarioActualId()))
     );
   }
 
   iniciarAtencion(id: number): Observable<TicketTurno> {
     return this.http.put<TicketTurnoDto>(`${this.base}/${id}/iniciar-atencion`, {}).pipe(
-      map(mapearTicketTurno)
+      map(dto => mapearTicketTurno(dto, this.usuarioActualId()))
     );
   }
 
@@ -107,7 +114,7 @@ export class TurnoHttp extends TurnoApi {
       articuloConocimientoId: p.articuloConocimientoId,
     };
     return this.http.post<TicketTurnoDto>(`${this.base}/${id}/solucion`, payload).pipe(
-      map(mapearTicketTurno)
+      map(dto => mapearTicketTurno(dto, this.usuarioActualId()))
     );
   }
 
@@ -118,7 +125,7 @@ export class TurnoHttp extends TurnoApi {
       categoriaN2Id: p.categoriaN2Id,
     };
     return this.http.put<TicketTurnoDto>(`${this.base}/${id}/escalar`, payload).pipe(
-      map(mapearTicketTurno)
+      map(dto => mapearTicketTurno(dto, this.usuarioActualId()))
     );
   }
 }
@@ -126,6 +133,18 @@ export class TurnoHttp extends TurnoApi {
 /**
  * Función pura de mapeo DTO -> TicketTurno
  */
+export function normalizarEstadoTurno(raw: unknown): EstadoTicket {
+  const v = String(raw ?? '').toUpperCase().trim();
+  if (v === 'ABIERTO' || v === 'NUEVO') return EstadoTicket.NUEVO;
+  if (v === 'ASIGNADO') return EstadoTicket.ASIGNADO;
+  if (v === 'EN_PROGRESO' || v === 'EN_PROCESO' || v === 'EN_ATENCION') return EstadoTicket.EN_PROCESO;
+  if (v === 'ESCALADO') return EstadoTicket.ESCALADO;
+  if (v === 'RESUELTO') return EstadoTicket.RESUELTO;
+  if (v === 'CERRADO') return EstadoTicket.CERRADO;
+  if (v === 'REABIERTO') return EstadoTicket.REABIERTO;
+  return EstadoTicket.NUEVO;
+}
+
 export function normalizarPrioridad(raw: unknown): Prioridad {
   const v = String(raw ?? '').toUpperCase();
   if (v === 'P1' || v === 'P1_CRITICA' || v === 'CRITICA') return Prioridad.P1_CRITICA;
@@ -135,20 +154,59 @@ export function normalizarPrioridad(raw: unknown): Prioridad {
   return Prioridad.P3_MEDIA;
 }
 
-export function mapearTicketTurno(dto: TicketTurnoDto): TicketTurno {
+export function mapearTicketTurno(dto: TicketTurnoDto, usuarioActualId: number | null = null): TicketTurno {
+  const raw = dto as any;
+  const fechaCreacionIso = dto.fechaCreacionIso || (raw.fechaCreacion ? String(raw.fechaCreacion).split('.')[0] : '');
+  const limiteRespuestaIso =
+    dto.slaVista?.limiteRespuestaIso ||
+    (raw.fechaLimiteRespuesta ? String(raw.fechaLimiteRespuesta).split('.')[0] : fechaCreacionIso);
+  const limiteResolucionIso =
+    dto.slaVista?.limiteResolucionIso ||
+    (raw.fechaLimiteResolucion ? String(raw.fechaLimiteResolucion).split('.')[0] : fechaCreacionIso);
+  const respuestaRealIso = raw.fechaRespuestaReal ? String(raw.fechaRespuestaReal).split('.')[0] : null;
+  const estadoNormalizado = normalizarEstadoTurno(dto.estado);
+
+  const asignadoA = dto.asignadoA
+    ? {
+        id: Number(dto.asignadoA.id),
+        nombre: dto.asignadoA.nombre,
+      }
+    : raw.tecnicoId != null || raw.tecnicoNombre
+    ? {
+        id: Number(raw.tecnicoId ?? 0),
+        nombre: String(raw.tecnicoNombre ?? 'Técnico'),
+      }
+    : null;
+
+  const esMio =
+    dto.esMio !== undefined
+      ? !!dto.esMio
+      : asignadoA != null && usuarioActualId != null && Number(asignadoA.id) === Number(usuarioActualId);
+
+  const historialRaw: any[] | undefined = Array.isArray(raw.historial) ? raw.historial : undefined;
+  const historial = historialRaw?.map((h: any) => ({
+    fecha: h.fechaAccion ? String(h.fechaAccion).split('.')[0] : (h.fecha ? String(h.fecha).split('.')[0] : ''),
+    usuario: h.usuario?.nombreVisible ?? (typeof h.usuario === 'string' ? h.usuario : 'Personal HSMSI'),
+    accion: h.accion ? String(h.accion).toUpperCase().trim() : null,
+    ipOrigen: h.ipOrigen ?? null,
+    estadoAnterior: h.estadoAnterior ? normalizarEstadoTurno(h.estadoAnterior) : null,
+    estadoNuevo: h.estadoNuevo ? normalizarEstadoTurno(h.estadoNuevo) : null,
+    comentario: h.detalle ?? h.comentario ?? '',
+  }));
+
   return {
-    id: dto.id,
-    codigo: dto.codigo,
-    titulo: dto.titulo,
-    descripcion: dto.descripcion,
+    id: Number(dto.id ?? raw.idTicket),
+    codigo: dto.codigo || `TCK-${String(dto.id ?? raw.idTicket ?? 0).padStart(5, '0')}`,
+    titulo: dto.titulo || raw.asunto || 'Sin asunto',
+    descripcion: dto.descripcion || '',
     prioridad: normalizarPrioridad(dto.prioridad),
-    estado: (dto.estado as EstadoTicket) || EstadoTicket.NUEVO,
+    estado: estadoNormalizado,
     nivelSoporte: (dto.nivelSoporte as NivelSoporte) || NivelSoporte.N1,
-    categoriaId: dto.categoriaId,
-    categoriaNombre: dto.categoriaNombre,
-    areaNombre: dto.areaNombre,
-    solicitanteNombre: dto.solicitanteNombre,
-    anexo: dto.anexo || null,
+    categoriaId: Number(dto.categoriaId ?? raw.categoria?.id ?? 1),
+    categoriaNombre: dto.categoriaNombre || raw.categoria?.nombre || 'Sistemas e Infraestructura TI',
+    areaNombre: dto.areaNombre || raw.area || 'Área General',
+    solicitanteNombre: dto.solicitanteNombre || 'Personal Hospitalario',
+    anexo: dto.anexo || raw.anexoContacto || null,
     equipo: dto.equipo
       ? {
           id: dto.equipo.id,
@@ -158,24 +216,29 @@ export function mapearTicketTurno(dto: TicketTurnoDto): TicketTurno {
           area: dto.equipo.area,
           tipo: dto.equipo.tipo as any,
         }
-      : null,
-    asignadoA: dto.asignadoA
+      : raw.ciNombre
       ? {
-          id: dto.asignadoA.id,
-          nombre: dto.asignadoA.nombre,
+          id: Number(raw.ciId ?? 1),
+          hostname: String(raw.ciNombre),
+          ip: raw.ipOrigen ?? null,
+          areaId: 0,
+          area: dto.areaNombre || raw.area || '',
+          tipo: 'COMPUTADORA' as any,
         }
       : null,
-    esMio: !!dto.esMio,
+    asignadoA,
+    esMio,
     reabierto: !!dto.reabierto,
-    fechaCreacionIso: dto.fechaCreacionIso,
+    fechaCreacionIso,
     sla: {
-      inicioIso: dto.slaVista?.inicioIso || dto.fechaCreacionIso,
-      limiteRespuestaIso: dto.slaVista?.limiteRespuestaIso || dto.fechaCreacionIso,
-      limiteResolucionIso: dto.slaVista?.limiteResolucionIso || dto.fechaCreacionIso,
-      fase: dto.slaVista?.fase || 'RESPUESTA',
-      respuestaRealIso: null,
-      estadoServidor: Prioridad.P1_CRITICA ? ('A_TIEMPO' as any) : ('A_TIEMPO' as any),
+      inicioIso: dto.slaVista?.inicioIso || fechaCreacionIso,
+      limiteRespuestaIso,
+      limiteResolucionIso,
+      fase: dto.slaVista?.fase || (estadoNormalizado === EstadoTicket.EN_PROCESO ? 'RESOLUCION' : 'RESPUESTA'),
+      respuestaRealIso,
+      estadoServidor: (raw.estadoSla as any) || ('A_TIEMPO' as any),
       desfaseServidorMs: dto.ahoraServidorIso ? Date.parse(dto.ahoraServidorIso) - Date.now() : 0,
     },
+    historial,
   };
 }

@@ -1,6 +1,7 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -13,6 +14,7 @@ import {
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../../nucleo/auth/auth.service';
+import { rutaInicioPorRol } from '../../../../nucleo/auth/ruta-inicio';
 import { NotificacionService } from '../../../../nucleo/servicios/notificacion.service';
 import { CampoFormularioComponent } from '../../../../compartido/ui/moleculas/campo-formulario/campo-formulario.component';
 import { API_ENDPOINTS } from '../../../../nucleo/config/api-endpoints';
@@ -45,6 +47,9 @@ export class CambiarContrasenaPage {
   readonly mostrarConfirmar = signal<boolean>(false);
   readonly guardando = signal<boolean>(false);
   readonly errorGeneral = signal<string | null>(null);
+  readonly esCambioForzado = computed(
+    () => !!this.authService.usuarioActual()?.debeCambiarContrasena
+  );
 
   readonly valorClaveActual = signal<string>('');
 
@@ -112,19 +117,29 @@ export class CambiarContrasenaPage {
       })
       .subscribe({
         next: () => {
+          const eraForzado = this.esCambioForzado();
           this.guardando.set(false);
           this.authService.marcarContrasenaCambiada();
           this.notificacion.exito(
-            'Su contraseña ha sido actualizada exitosamente. Bienvenido(a) al sistema.'
+            eraForzado
+              ? 'Su contraseña ha sido actualizada exitosamente. Bienvenido(a) al sistema.'
+              : 'Su contraseña ha sido actualizada exitosamente.'
           );
-          this.router.navigate(['/']);
+          const rol = this.authService.usuarioActual()?.rol;
+          this.router.navigateByUrl(rol ? rutaInicioPorRol(rol) : '/');
         },
         error: (err) => {
           this.guardando.set(false);
           const msj =
+            err?.error?.message ||
             err?.error?.mensaje ||
             'No se pudo actualizar la contraseña. Verifique que la contraseña actual sea la correcta.';
           this.errorGeneral.set(msj);
+          setTimeout(() => {
+            const inputActual = document.getElementById('contrasenaActual') as HTMLInputElement | null;
+            inputActual?.focus();
+            inputActual?.select();
+          }, 0);
         },
       });
   }

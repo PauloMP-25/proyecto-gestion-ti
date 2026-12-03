@@ -4,10 +4,13 @@
 .sidebar-backdrop {
   display: none;
   position: fixed;
-  inset: 0;
+  top: var(--comp-navbar-alto, 4rem);
+  right: 0;
+  bottom: 0;
+  left: 0;
   background-color: var(--comp-sidebar-backdrop-bg, rgba(15, 23, 42, 0.4));
   backdrop-filter: blur(2px);
-  z-index: var(--comp-sidebar-backdrop-z, 90);
+  z-index: var(--comp-sidebar-backdrop-z, 150);
   opacity: 0;
   transition: opacity var(--transition-normal, 0.2s ease);
 

@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../../nucleo/auth/auth.service';
+import { rutaInicioPorRol } from '../../../../nucleo/auth/ruta-inicio';
 
 @Component({
   selector: 'app-acceso-denegado',
@@ -9,4 +11,11 @@ import { RouterLink } from '@angular/router';
   styleUrl: './acceso-denegado.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccesoDenegadoComponent {}
+export class AccesoDenegadoComponent {
+  private readonly authService = inject(AuthService);
+
+  readonly rutaPrincipal = computed(() => {
+    const rol = this.authService.rolActual();
+    return rol ? rutaInicioPorRol(rol) : '/login';
+  });
+}

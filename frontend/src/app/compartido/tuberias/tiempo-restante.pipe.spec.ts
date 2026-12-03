@@ -19,14 +19,14 @@ describe('TiempoRestantePipe', () => {
     expect(pipe.transform(limite, ahora)).toBe('45s');
   });
 
-  it('muestra "vencido hace Xm" con menos de una hora vencida', () => {
+  it('muestra "Vencido" sin tiempo negativo con menos de una hora vencida', () => {
     const limite = new Date(ahora - 30 * 60_000).toISOString();
-    expect(pipe.transform(limite, ahora)).toBe('vencido hace 30m');
+    expect(pipe.transform(limite, ahora)).toBe('Vencido');
   });
 
-  it('muestra "vencido hace Xh Ym" con más de una hora vencida', () => {
+  it('muestra "Vencido" sin tiempo negativo con más de una hora vencida', () => {
     const limite = new Date(ahora - (2 * 60 + 5) * 60_000).toISOString();
-    expect(pipe.transform(limite, ahora)).toBe('vencido hace 2h 5m');
+    expect(pipe.transform(limite, ahora)).toBe('Vencido');
   });
 
   it('devuelve "--" ante fecha vacía o inválida', () => {

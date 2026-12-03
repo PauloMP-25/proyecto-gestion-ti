@@ -29,6 +29,23 @@ export class TablaAdministracionComponent {
   readonly tieneAcciones = input<boolean>(true);
   readonly filtrosActivos = input<number>(0);
 
+  // Paginación estándar de 15 elementos
+  readonly pagina = model<number>(0);
+  readonly tamano = input<number>(15);
+  readonly totalElementos = input<number>(0);
+  readonly totalPaginas = input<number>(1);
+  readonly mostrarPaginacion = input<boolean>(true);
+  readonly alCambiarPagina = output<number>();
+
+  readonly primerElemento = () => {
+    if (this.totalElementos() === 0) return 0;
+    return this.pagina() * this.tamano() + 1;
+  };
+
+  readonly ultimoElemento = () => {
+    return Math.min((this.pagina() + 1) * this.tamano(), this.totalElementos());
+  };
+
   // model() expone automáticamente el input busqueda y el output busquedaChange
   readonly busqueda = model<string>('');
   readonly alLimpiarFiltros = output<void>();
@@ -40,5 +57,12 @@ export class TablaAdministracionComponent {
   limpiarFiltros(): void {
     this.busqueda.set('');
     this.alLimpiarFiltros.emit();
+  }
+
+  irAPagina(p: number): void {
+    if (p >= 0 && p < this.totalPaginas()) {
+      this.pagina.set(p);
+      this.alCambiarPagina.emit(p);
+    }
   }
 }

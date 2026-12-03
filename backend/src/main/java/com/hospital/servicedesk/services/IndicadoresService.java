@@ -8,4 +8,5 @@ public interface IndicadoresService {
     Map<String, Object> getKpis();
     DashboardRespuestaDTO getDashboard();
     DashboardRespuestaDTO getDashboard(String periodo);
+    Map<String, Long> getTicketsPorArea();
 }

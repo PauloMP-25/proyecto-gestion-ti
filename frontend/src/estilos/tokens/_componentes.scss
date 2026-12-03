@@ -106,7 +106,7 @@
   --comp-navbar-bg: var(--color-surface-card);
   --comp-navbar-borde: 1px solid var(--color-border-subtle);
   --comp-navbar-sombra: var(--shadow-sm);
-  --comp-navbar-z: var(--z-sticky);
+  --comp-navbar-z: var(--z-drawer);
 
   /* Menú lateral */
   --comp-sidebar-ancho: var(--prim-medida-250);
@@ -114,9 +114,9 @@
   --comp-sidebar-bg: var(--color-surface-card);
   --comp-sidebar-borde: 1px solid var(--color-border-subtle);
   --comp-sidebar-sombra-movil: var(--shadow-modal);
-  --comp-sidebar-z: var(--z-sticky);
+  --comp-sidebar-z: var(--z-drawer);
   --comp-sidebar-backdrop-bg: var(--color-surface-overlay);
-  --comp-sidebar-backdrop-z: var(--z-drawer);
+  --comp-sidebar-backdrop-z: var(--z-sticky);
   --comp-sidebar-titulo-texto: var(--color-text-muted);
 
   /* Ítem de navegación */

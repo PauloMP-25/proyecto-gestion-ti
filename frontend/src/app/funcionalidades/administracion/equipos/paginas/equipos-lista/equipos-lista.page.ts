@@ -7,6 +7,7 @@ import {
   computed,
   effect,
 } from '@angular/core';
+import { PrestamosApi } from '../../../../prestamos/servicios/prestamos.api';
 import { EquiposStore } from '../../estado/equipos.store';
 import { EquipoItem } from '../../modelos/equipos.model';
 import { AreasApi } from '../../../areas/servicios/areas.api';
@@ -17,10 +18,11 @@ import { BarraPestanasComponent, Pestana } from '../../../../../compartido/ui/mo
 import { EquiposTablaComponent } from './componentes/equipos-tabla/equipos-tabla.component';
 import { EquiposFiltrosComponent } from './componentes/equipos-filtros/equipos-filtros.component';
 import { MapaRedComponent } from '../../componentes/mapa-red/mapa-red.component';
+import { ListaIpsAreaComponent } from '../../componentes/mapa-red/lista-ips-area/lista-ips-area.component';
 import { DialogoEquipoComponent } from '../../componentes/dialogo-equipo/dialogo-equipo.component';
 import { DialogoConfirmacionComponent } from '../../../../../compartido/ui/organismos/dialogo-confirmacion/dialogo-confirmacion.component';
 
-export type PestanaInventario = 'equipos' | 'red';
+export type PestanaInventario = 'equipos' | 'red' | 'matriz-ips';
 
 @Component({
   selector: 'app-equipos-lista-page',
@@ -32,6 +34,7 @@ export type PestanaInventario = 'equipos' | 'red';
     EquiposTablaComponent,
     EquiposFiltrosComponent,
     MapaRedComponent,
+    ListaIpsAreaComponent,
     DialogoEquipoComponent,
     DialogoConfirmacionComponent,
   ],
@@ -42,8 +45,10 @@ export type PestanaInventario = 'equipos' | 'red';
 export class EquiposListaPage implements OnInit {
   readonly store = inject(EquiposStore);
   private readonly areasApi = inject(AreasApi);
+  private readonly prestamosApi = inject(PrestamosApi, { optional: true });
 
   readonly pestanaActiva = signal<string>('equipos');
+  readonly idsEnPrestamo = signal<Set<number>>(new Set());
 
   // Filtros
   readonly areas = signal<AreaResumen[]>([]);
@@ -66,14 +71,20 @@ export class EquiposListaPage implements OnInit {
   readonly pestanas = computed<Pestana[]>(() => [
     {
       id: 'equipos',
-      etiqueta: 'Equipos hospitalarios',
+      etiqueta: 'Gestión de equipos',
       icono: 'devices',
       conteo: this.store.total(),
     },
     {
       id: 'red',
-      etiqueta: 'Mapa de red por áreas',
+      etiqueta: 'Distribucion de Red por Áreas',
       icono: 'lan',
+      conteo: this.areas().length,
+    },
+    {
+      id: 'matriz-ips',
+      etiqueta: 'Matriz de IPs',
+      icono: 'grid_view',
       conteo: `${this.conteoIps()} con IP`,
       conteoDestacado: true,
     },
@@ -99,6 +110,23 @@ export class EquiposListaPage implements OnInit {
 
   ngOnInit(): void {
     this.cargarAreas();
+    this.cargarEquiposEnPrestamo();
+  }
+
+  private cargarEquiposEnPrestamo(): void {
+    if (!this.prestamosApi) return;
+    this.prestamosApi.listar().subscribe({
+      next: (lista) => {
+        const ids = new Set<number>(
+          (lista || [])
+            .filter((p) => p.estado === 'VIGENTE' || p.estado === 'VENCIDO')
+            .map((p) => Number(p.idCi))
+            .filter((id) => Number.isFinite(id) && id > 0)
+        );
+        this.idsEnPrestamo.set(ids);
+      },
+      error: () => this.idsEnPrestamo.set(new Set()),
+    });
   }
 
   private cargarAreas(): void {

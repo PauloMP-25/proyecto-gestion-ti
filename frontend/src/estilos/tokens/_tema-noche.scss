@@ -6,14 +6,32 @@
   --color-surface-sunken: var(--prim-noche-900);
   --color-surface-hover:  var(--prim-noche-700);
   --color-surface-overlay: var(--prim-alfa-noche-70);
-  --color-border-subtle:  var(--prim-noche-600);
-  --color-border-strong:  var(--prim-noche-500);
-  --color-text-main:      var(--prim-slate-100);
-  --color-text-secondary: var(--prim-slate-300);
-  --color-text-muted:     var(--prim-slate-400);
-  --color-text-inverse:   var(--prim-noche-950);
-  --color-primary-base:   var(--prim-guinda-500);
-  --color-primary-hover:  var(--prim-guinda-400);
+  --color-border-subtle:  var(--prim-noche-500);
+  --color-border-strong:  var(--prim-slate-500);
+  --color-text-main:      var(--prim-blanco);
+  --color-text-secondary: var(--prim-slate-200);
+  --color-text-muted:     var(--prim-slate-300);
+  --color-text-inverse:   var(--prim-blanco);
+  --color-text-on-primary: var(--prim-blanco);
+  --color-primary-base:   var(--prim-guinda-700);
+  --color-primary-hover:  var(--prim-guinda-500);
+  --color-primary-light:  var(--prim-rojo-200);
+  --color-acento-texto:   var(--prim-blanco);
+
+  /* Compatibilidad con estilos heredados (--hsmsi-*) que aún no migran a tokens semánticos. */
+  --hsmsi-texto:              var(--color-text-main);
+  --hsmsi-texto-secundario:   var(--color-text-secondary);
+  --hsmsi-color-texto:        var(--color-text-main);
+  --hsmsi-color-texto-secundario: var(--color-text-secondary);
+  --hsmsi-superficie-hover:   var(--color-surface-hover);
+  --hsmsi-superficie-activa:  var(--color-surface-hover);
+  --hsmsi-superficie-suave:   var(--color-surface-sunken);
+  --hsmsi-guinda:             var(--prim-blanco);
+  --hsmsi-primario:           var(--prim-blanco);
+  --color-texto:              var(--color-text-main);
+  --color-superficie:         var(--color-surface-card);
+  --color-primario:           var(--color-primary-base);
+
   --sla-ok-bg:     var(--prim-esmeralda-900);
   --sla-ok-text:   var(--prim-esmeralda-200);
   --sla-ok-border: var(--prim-esmeralda-600);
@@ -30,7 +48,7 @@
   --color-p3-bg:   var(--prim-ambar-900);
   --color-p3-text: var(--prim-ambar-200);
   --color-p4-bg:   var(--prim-azul-900);
-  --color-p4-text: var(--prim-azul-200);
+  --color-p4-text: var(--prim-blanco);
 
   --color-escalado-bg:     var(--prim-violeta-900);
   --color-escalado-text:   var(--prim-violeta-200);

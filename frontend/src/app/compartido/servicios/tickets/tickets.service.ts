@@ -9,6 +9,7 @@ export type AccionEstado = 'iniciar' | 'cerrar' | 'reabrir';
 export abstract class TicketsService {
   abstract crear(dto: CrearTicketDto): Observable<Ticket>;
   abstract listar(f: TicketFiltros, p: Paginacion): Observable<Pagina<TicketResumen>>;
+  abstract listarPanelControl(): Observable<TicketResumen[]>;
   abstract misTickets(p: Paginacion): Observable<Pagina<TicketResumen>>;
   abstract obtener(id: number): Observable<Ticket>;
   abstract tecnicos(): Observable<Tecnico[]>;

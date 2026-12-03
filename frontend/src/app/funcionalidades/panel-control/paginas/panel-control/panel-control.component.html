@@ -1,7 +1,8 @@
 <div class="dashboard-contenedor">
-  <!-- Cabecera de Navegación por Pestañas (En lugar del título duplicado) -->
+  <!-- Cabecera de Navegación, Filtros y Acciones Operativas -->
   <header class="consola-header">
-    <div class="consola-header__izq">
+    <div class="consola-header__barra-principal">
+      <!-- 1. BOTONES DE NAVEGACIÓN -->
       <nav class="nav-pestanas" role="tablist" aria-label="Secciones del Panel de Control">
         <button 
           type="button" 
@@ -23,9 +24,8 @@
           <span class="tab-btn__texto">Gráficos y Estadísticas</span>
         </button>
       </nav>
-    </div>
 
-    <div class="consola-header__centro">
+      <!-- 2. FILTROS DE PERÍODO -->
       <div class="periodo-selector-pills" role="group" aria-label="Filtro de período de análisis y métricas">
         <button 
           type="button" 
@@ -52,48 +52,49 @@
           Mensual (30d)
         </button>
       </div>
-    </div>
 
-    <div class="consola-header__der">
+      <!-- 3. BOTONES DE ACCIÓN OPERATIVA -->
       <div class="acciones-header">
         <button 
           type="button" 
-          class="btn-refrescar" 
+          class="btn-accion-header btn-accion-header--refrescar" 
           (click)="refrescar()" 
           title="Actualizar datos del panel">
           <app-icono nombre="sync" tamano="xs"></app-icono>
-          <span>Actualizar</span>
+          <span class="btn-texto-responsive">Actualizar</span>
         </button>
 
         <button 
           type="button" 
-          class="btn-accion-reporte btn-accion-reporte--pdf" 
+          class="btn-accion-header btn-accion-header--pdf" 
           (click)="descargarReportePdf()" 
           [disabled]="descargandoPdf()"
           title="Descargar informe ejecutivo oficial en formato PDF">
           <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-          <span>{{ descargandoPdf() ? 'Generando...' : 'Exportar PDF' }}</span>
+          <span class="btn-texto-responsive">{{ descargandoPdf() ? 'Generando...' : 'Exportar PDF' }}</span>
         </button>
 
         @if (esAdministrador()) {
           <button 
             type="button" 
-            class="btn-accion-reporte btn-accion-reporte--correo" 
+            class="btn-accion-header btn-accion-header--correo" 
             (click)="enviarReporteCorreo()" 
             [disabled]="enviandoCorreo()"
             title="Enviar informe ejecutivo en PDF al correo institucional del Administrador">
             <span class="material-symbols-outlined" aria-hidden="true">mail</span>
-            <span>{{ enviandoCorreo() ? 'Enviando...' : 'Enviar al correo' }}</span>
+            <span class="btn-texto-responsive">{{ enviandoCorreo() ? 'Enviando...' : 'Enviar al correo' }}</span>
           </button>
         }
 
-        <app-boton 
-          variante="primario" 
-          icono="add"
-          ariaLabel="Registrar nuevo incidente"
-          (click)="onNuevoIncidente()">
-          Nuevo Incidente
-        </app-boton>
+        <button 
+          type="button"
+          class="btn-accion-header btn-accion-header--nuevo"
+          (click)="onNuevoIncidente()"
+          title="Registrar nuevo incidente"
+          aria-label="Registrar nuevo incidente">
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span>Nueva Solicitud</span>
+        </button>
       </div>
     </div>
   </header>
@@ -102,20 +103,34 @@
 
   <!-- PESTAÑA 1: Control en vivo (Métricas y Cronómetro) -->
   @if (pestanaActiva() === 'metricas') {
-    <div class="pestana-contenido" role="tabpanel" aria-label="Métricas y Cronómetro SLA">
+    <div class="pestana-contenido" role="tabpanel" aria-label="Métricas y Cronómetro de Compromisos">
       <!-- 4 Métricas Esenciales -->
       <section class="seccion-kpis" aria-label="Indicadores Operativos Clave">
-        <app-kpi-panel [kpis]="kpis()" [rol]="rolActual()"></app-kpi-panel>
+        @if (cargandoMetricas()) {
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;" aria-busy="true" aria-label="Cargando indicadores">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div style="padding: 1.25rem; border-radius: 12px; background: var(--color-surface-card); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 0.75rem;">
+                <app-esqueleto ancho="65%" alto="0.9rem"></app-esqueleto>
+                <app-esqueleto ancho="45%" alto="2rem"></app-esqueleto>
+                <app-esqueleto ancho="80%" alto="0.8rem"></app-esqueleto>
+              </div>
+            }
+          </div>
+        } @else {
+          <app-kpi-panel [kpis]="kpis()" [rol]="rolActual()"></app-kpi-panel>
+        }
       </section>
 
       <!-- Cronómetro y Reloj de Ticket en Atención -->
-      <section class="seccion-cronometro" aria-label="Cronómetro de Atención y SLA">
+      <section class="seccion-cronometro" aria-label="Cronómetro de Atención y Compromisos">
         <app-reloj-ticket-activo
           [ticket]="ticketEnAtencion()"
           [ticketsDisponibles]="ticketsFiltrados()"
           (alSeleccionarOtroTicket)="onSeleccionarTicket($event)"
+          (alAtenderTicket)="onAtenderTicket($event)"
           (alResolverTicket)="onResolverTicket($event)"
-          (alEscalarTicket)="onEscalarTicket($event)">
+          (alEscalarTicket)="onEscalarTicket($event)"
+          (alVerDetalle)="onVerDetalleTicket($event)">
         </app-reloj-ticket-activo>
       </section>
     </div>

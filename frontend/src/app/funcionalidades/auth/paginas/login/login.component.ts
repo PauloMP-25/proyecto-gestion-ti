@@ -1,7 +1,7 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { switchMap } from 'rxjs';
 import { AuthService } from '../../../../nucleo/auth/auth.service';
@@ -13,6 +13,7 @@ import { environment } from '../../../../../environments/environment';
 
 interface AuthResponse {
   token: string;
+  refreshToken?: string;
   correo: string;
   rol: string;
   nivelSoporte?: string;
@@ -36,22 +37,32 @@ interface UsuarioMeResponse {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private router = inject(Router);
   private authService = inject(AuthService);
   private tokenStorage = inject(TokenStorageService);
   private http = inject(HttpClient);
 
-  public usuario = signal<string>('admin');
-  public password = signal<string>('admin');
+  public usuario = signal<string>('');
+  public password = signal<string>('');
   public mostrarPassword = signal<boolean>(false);
+  public recordarCredenciales = signal<boolean>(false);
   public cargando = signal<boolean>(false);
   public errorMensaje = signal<string | null>(null);
+
+  ngOnInit(): void {
+    const credencialesGuardadas = this.tokenStorage.obtenerCredencialesRecordadas();
+    if (credencialesGuardadas && credencialesGuardadas.usuario) {
+      this.usuario.set(credencialesGuardadas.usuario);
+      this.password.set(credencialesGuardadas.contrasena);
+      this.recordarCredenciales.set(true);
+    }
+  }
 
   toggleMostrarPassword(): void {
     this.mostrarPassword.update(valor => !valor);
@@ -75,6 +86,17 @@ export class LoginComponent {
     }).pipe(
       switchMap(authRes => {
         this.tokenStorage.guardarToken(authRes.token);
+        if (authRes.refreshToken) {
+          this.tokenStorage.guardarRefreshToken(authRes.refreshToken);
+        }
+
+        // Persistir o limpiar credenciales en caché/almacenamiento del navegador
+        if (this.recordarCredenciales()) {
+          this.tokenStorage.guardarCredencialesRecordadas(user, pass);
+        } else {
+          this.tokenStorage.limpiarCredencialesRecordadas();
+        }
+
         return this.http.get<UsuarioMeResponse>('/api/auth/me');
       })
     ).subscribe({
@@ -91,7 +113,10 @@ export class LoginComponent {
           debeCambiarContrasena: !!me.debeCambiarContrasena,
         };
         this.authService.establecerUsuario(sesion);
-        this.router.navigateByUrl(rutaInicioPorRol(rolNormalizado));
+        const destino = sesion.debeCambiarContrasena
+          ? '/cuenta/cambiar-contrasena'
+          : rutaInicioPorRol(rolNormalizado);
+        this.router.navigateByUrl(destino);
       },
       error: (err) => {
         this.cargando.set(false);
@@ -112,7 +137,7 @@ export class LoginComponent {
       case RolUsuario.ADMINISTRADOR:
         return 'Jefe de Estadística e Informática';
       case RolUsuario.PRACTICANTE:
-        return 'Soporte Técnico N1 (Mesa de Ayuda)';
+        return 'Practicante (Mesa de Ayuda)';
       case RolUsuario.USUARIO_FINAL:
       default:
         return 'Personal Hospitalario';

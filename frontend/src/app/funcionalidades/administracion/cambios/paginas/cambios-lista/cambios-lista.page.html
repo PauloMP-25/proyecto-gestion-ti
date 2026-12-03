@@ -1,92 +1,105 @@
 <app-plantilla-pagina anchoMaximo="completo">
-  <div class="contenedor-cambios">
-    <!-- Cabecera de Página -->
-    <header class="cabecera-seccion">
-      <div class="cabecera-info">
-        <div class="badge-modulo">
-          <app-icono nombre="change_circle" tamano="sm" />
-          <span>Gestión Institucional</span>
-          <span class="badge-estado">Módulo en Desarrollo</span>
-        </div>
-        <h1 class="titulo-principal">Solicitudes de Cambio Técnico</h1>
-        <p class="subtitulo">
-          Control, evaluación y seguimiento de modificaciones en la infraestructura tecnológica del Hospital Santa María del Socorro.
-        </p>
-      </div>
+  <app-cabecera-pagina
+    titulo="Solicitudes de cambio técnico"
+    subtitulo="Evalúe, programe y controle las intervenciones sobre sistemas, red y equipos sin afectar la atención de pacientes."
+    icono="change_circle"
+  >
+    <app-boton acciones icono="add" (alHacerClick)="abrirNuevo()"> Nueva solicitud </app-boton>
+  </app-cabecera-pagina>
 
-      <div class="cabecera-acciones">
-        <app-boton
-          variante="secundario"
-          (alHacerClick)="volverAlPanel()"
-        >
-          <app-icono nombre="arrow_back" tamano="sm" />
-          Volver al Panel
-        </app-boton>
-      </div>
-    </header>
+  <app-cambios-resumen
+    [conteo]="store.conteoPorEstado()"
+    [estadoActivo]="store.filtro().estado"
+    (alSeleccionarEstado)="store.actualizarFiltro({ estado: $event })"
+  />
 
-    <!-- Banner Informativo -->
-    <div class="banner-aviso" role="status">
-      <div class="banner-icono">
-        <app-icono nombre="construction" tamano="lg" />
-      </div>
-      <div class="banner-texto">
-        <strong>Sección en fase de implementación activa:</strong>
-        <span>
-          Este módulo permitirá programar ventanas de mantenimiento, evaluar impactos asistenciales y registrar autorizaciones técnicas. Próximamente se habilitará el flujo de registro y aprobación en línea.
-        </span>
-      </div>
+  <app-barra-filtros
+    placeholder="Buscar por código, título, área o responsable…"
+    [busqueda]="store.filtro().texto"
+    (busquedaChange)="store.actualizarFiltro({ texto: $event })"
+    [filtrosActivos]="store.filtrosActivos()"
+    (alLimpiar)="store.limpiarFiltros()"
+  >
+    <app-cambios-filtros
+      filtros
+      [filtro]="store.filtro()"
+      (alCambiar)="store.actualizarFiltro($event)"
+    />
+  </app-barra-filtros>
+
+  @if (store.cargando()) {
+    <div class="esqueletos" aria-live="polite" aria-label="Cargando solicitudes de cambio">
+      @for (item of [1, 2, 3, 4]; track item) {
+        <app-esqueleto preset="fila-tabla" />
+      }
     </div>
-
-    <!-- Muestra de Datos / Tabla de Solicitudes Programadas -->
-    <section class="tarjeta-tabla" aria-labelledby="tabla-solicitudes-titulo">
-      <div class="tarjeta-cabecera">
-        <h2 id="tabla-solicitudes-titulo" class="tarjeta-titulo">
-          <app-icono nombre="event_upcoming" tamano="md" />
-          Próximos Cambios y Mantenimientos Programados
-        </h2>
+  } @else if (store.error(); as mensaje) {
+    <app-alerta-en-linea tono="peligro" icono="error">
+      {{ mensaje }}
+      <app-boton variante="outline" tamano="sm" icono="refresh" (alHacerClick)="store.cargar()">
+        Reintentar
+      </app-boton>
+    </app-alerta-en-linea>
+  } @else if (store.vacio()) {
+    <app-estado-vacio
+      icono="inbox"
+      mensaje="No hay solicitudes de cambio con los filtros seleccionados."
+    />
+  } @else {
+    @if (viewport.esDesktop()) {
+      <app-cambios-tabla [cambios]="store.cambios()" (alSeleccionar)="seleccionar($event)" />
+    } @else {
+      <div class="grid-tarjetas">
+        @for (cambio of store.cambios(); track cambio.id) {
+          <app-tarjeta-cambio [cambio]="cambio" (alSeleccionar)="seleccionar($event)" />
+        }
       </div>
+    }
+  }
 
-      <div class="tabla-contenedor">
-        <table class="tabla-hsmsi">
-          <thead>
-            <tr>
-              <th scope="col">Código</th>
-              <th scope="col">Descripción del Cambio</th>
-              <th scope="col">Área Afectada</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Fecha Programada</th>
-              <th scope="col">Responsable</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of solicitudes(); track item.id) {
-              <tr>
-                <td class="col-codigo">
-                  <code>{{ item.codigo }}</code>
-                </td>
-                <td class="col-titulo">
-                  <strong>{{ item.titulo }}</strong>
-                </td>
-                <td class="col-area">{{ item.areaAfectada }}</td>
-                <td class="col-tipo">
-                  <span class="chip-tipo" [attr.data-tipo]="item.tipoCambio">
-                    {{ item.tipoCambio }}
-                  </span>
-                </td>
-                <td class="col-estado">
-                  <span class="chip-estado" [attr.data-estado]="item.estado">
-                    {{ item.estado }}
-                  </span>
-                </td>
-                <td class="col-fecha">{{ item.fechaProgramada }}</td>
-                <td class="col-solicitante">{{ item.solicitante }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
+  <app-panel-detalle-cambio
+    [abierto]="panelAbierto()"
+    [cambio]="store.seleccionado()"
+    [cargando]="store.cargandoDetalle()"
+    [acciones]="store.accionesDelSeleccionado()"
+    [guardando]="store.guardando()"
+    (alCerrar)="cerrarPanel()"
+    (alAccion)="solicitarAccion($event)"
+    (alEditar)="abrirEditar()"
+    (alEliminar)="solicitarEliminar()"
+  />
+
+  @if (dialogoAbierto()) {
+    <app-dialogo-solicitud-cambio
+      [solicitud]="solicitudEnEdicion()"
+      [areas]="store.areas()"
+      [guardando]="store.guardando()"
+      (alGuardar)="guardarSolicitud($event)"
+      (alCancelar)="cerrarDialogo()"
+    />
+  }
+
+  @if (store.seleccionado(); as cambio) {
+    @if (accionPendiente(); as accion) {
+      <app-dialogo-decision-cambio
+        [accion]="accion"
+        [cambio]="cambio"
+        [guardando]="store.guardando()"
+        (alConfirmar)="confirmarAccion($event)"
+        (alCancelar)="cancelarAccion()"
+      />
+    }
+  }
+
+  @if (cambioParaEliminar(); as cambio) {
+    <app-dialogo-confirmacion
+      [titulo]="'¿Eliminar el borrador ' + cambio.codigo + '?'"
+      mensaje="Se eliminará la solicitud de cambio. Esta acción no se puede deshacer."
+      textoConfirmar="Eliminar borrador"
+      textoCancelar="Conservar solicitud"
+      [esPeligroso]="true"
+      (confirmar)="confirmarEliminar()"
+      (cancelar)="cancelarEliminar()"
+    />
+  }
 </app-plantilla-pagina>

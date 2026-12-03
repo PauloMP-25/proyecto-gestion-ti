@@ -51,6 +51,15 @@ export const PORTAL_ASISTENCIAL_ROUTES: Routes = [
             (m) => m.AyudaArticuloPage
           ),
       },
+      {
+        path: 'cambio-equipo',
+        data: { miga: 'Cambio de Equipo' },
+        title: 'Mesa de Ayuda · Cambio de equipo',
+        loadComponent: () =>
+          import('./paginas/cambio-equipo/cambio-equipo.page').then(
+            (m) => m.CambioEquipoPage
+          ),
+      },
     ],
   },
 ];

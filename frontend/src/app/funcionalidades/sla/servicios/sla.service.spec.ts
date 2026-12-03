@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { SlaService } from './sla.service';
 import { EstadoSla } from '../../../compartido/modelos/estado-sla.enum';
 import { PrioridadTicket } from '../../../compartido/modelos/prioridad.enum';
@@ -7,7 +9,12 @@ describe('SlaService', () => {
   let service: SlaService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
     service = TestBed.inject(SlaService);
   });
 

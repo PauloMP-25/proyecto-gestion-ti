@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DialogoAccesibleDirective } from '../../../directivas/dialogo-accesible.directive';
@@ -74,9 +75,19 @@ export class DialogoResolverTicketComponent implements OnInit {
     return `resolver:${this.ticketId() || this.codigo()}`;
   }
 
-  readonly conteoDiagnostico = computed(() => textoUtil(this.form.controls.diagnostico.value).length);
-  readonly conteoAccion = computed(() => textoUtil(this.form.controls.accionRealizada.value).length);
-  readonly conteoInsumos = computed(() => textoUtil(this.form.controls.insumosUtilizados.value).length);
+  private readonly diagnosticoValor = toSignal(this.form.controls.diagnostico.valueChanges, {
+    initialValue: this.form.controls.diagnostico.value,
+  });
+  private readonly accionValor = toSignal(this.form.controls.accionRealizada.valueChanges, {
+    initialValue: this.form.controls.accionRealizada.value,
+  });
+  private readonly insumosValor = toSignal(this.form.controls.insumosUtilizados.valueChanges, {
+    initialValue: this.form.controls.insumosUtilizados.value,
+  });
+
+  readonly conteoDiagnostico = computed(() => textoUtil(this.diagnosticoValor()).length);
+  readonly conteoAccion = computed(() => textoUtil(this.accionValor()).length);
+  readonly conteoInsumos = computed(() => textoUtil(this.insumosValor()).length);
 
   ngOnInit(): void {
     if (this.articuloSugeridoId()) {

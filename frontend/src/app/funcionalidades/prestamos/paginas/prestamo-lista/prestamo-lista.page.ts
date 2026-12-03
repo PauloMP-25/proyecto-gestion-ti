@@ -36,8 +36,9 @@ export class PrestamoListaPage implements OnInit {
   readonly opcionesFiltroEstado: { valor: EstadoPrestamo; etiqueta: string }[] = [
     { valor: 'TODOS', etiqueta: 'Todos los registros' },
     { valor: 'VIGENTE', etiqueta: 'En préstamo activo' },
+    { valor: 'POR_RECOGER', etiqueta: 'Por recoger' },
     { valor: 'VENCIDO', etiqueta: 'Plazo vencido' },
-    { valor: 'DEVUELTO', etiqueta: 'Devueltos' },
+    { valor: 'DEVUELTO', etiqueta: 'Recogidos' },
   ];
 
   ngOnInit(): void {

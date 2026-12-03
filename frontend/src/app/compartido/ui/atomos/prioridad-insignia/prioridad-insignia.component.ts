@@ -22,24 +22,24 @@ export class PrioridadInsigniaComponent {
         return {
           clase: 'prioridad--p1',
           icono: 'emergency',
-          texto: 'P1 - Crítico',
-          codigo: 'P1',
+          texto: 'CRÍTICO',
+          codigo: 'CRÍTICO',
         };
       case PrioridadTicket.P2:
       case 'P2':
         return {
           clase: 'prioridad--p2',
           icono: 'warning',
-          texto: 'P2 - Alto',
-          codigo: 'P2',
+          texto: 'ALTO',
+          codigo: 'ALTO',
         };
       case PrioridadTicket.P3:
       case 'P3':
         return {
           clase: 'prioridad--p3',
           icono: 'schedule',
-          texto: 'P3 - Medio',
-          codigo: 'P3',
+          texto: 'MEDIO',
+          codigo: 'MEDIO',
         };
       case PrioridadTicket.P4:
       case 'P4':
@@ -47,8 +47,8 @@ export class PrioridadInsigniaComponent {
         return {
           clase: 'prioridad--p4',
           icono: 'info',
-          texto: 'P4 - Bajo',
-          codigo: 'P4',
+          texto: 'BAJO',
+          codigo: 'BAJO',
         };
     }
   });

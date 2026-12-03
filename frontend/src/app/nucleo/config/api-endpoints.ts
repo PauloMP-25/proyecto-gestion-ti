@@ -2,6 +2,7 @@ import { environment } from '../../../environments/environment';
 
 export const API_ENDPOINTS = {
   tickets: `${environment.apiUrl}/tickets`,
+  ticketsPanelControl: `${environment.apiUrl}/tickets/panel-control`,
   reportarProblema: `${environment.apiUrl}/tickets/reportar`,
   contextoAtencion: `${environment.apiUrl}/contexto-atencion`,
   contextoCliente: `${environment.apiUrl}/tickets/contexto-cliente`,
@@ -26,6 +27,7 @@ export const API_ENDPOINTS = {
     configuracion: `${environment.apiUrl}/sla/configuracion`,
   },
   admin: {
+    cambios: `${environment.apiUrl}/rfc`,
     areas: `${environment.apiUrl}/admin/areas`,
     personal: `${environment.apiUrl}/admin/personal`,
     equipos: `${environment.apiUrl}/admin/equipos`,

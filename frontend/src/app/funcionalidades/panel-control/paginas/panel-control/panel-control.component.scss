@@ -22,240 +22,259 @@
 }
 
 /* ==========================================================
-   HEADER CON NAVEGACIÓN POR PESTAÑAS (TABS)
+   HEADER CON NAVEGACIÓN, FILTROS Y ACCIONES EN LÍNEA
    ========================================================== */
 .consola-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--espacio-xs);
-  padding-bottom: var(--espacio-2xs);
+  flex-direction: column;
+  padding-bottom: var(--espacio-sm);
   border-bottom: 1px solid var(--color-border-subtle);
+  width: 100%;
+  box-sizing: border-box;
 
-  &__izq {
+  &__barra-principal {
     display: flex;
     align-items: center;
-    flex: 1;
-    min-width: 0;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--espacio-sm);
+    width: 100%;
+
+    @include r.hasta(lg) {
+      gap: var(--espacio-xs);
+    }
+
+    @include r.hasta(md) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--espacio-sm);
+    }
   }
 
-  &__centro {
-    display: flex;
+  /* 1. NAVEGACIÓN DE PESTAÑAS (CONTROL EN VIVO / ESTADÍSTICAS) */
+  .nav-pestanas {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: 4px;
+    background-color: var(--color-surface-sunken);
+    padding: 3px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-subtle);
+    box-sizing: border-box;
+
+    @include r.hasta(md) {
+      width: 100%;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 38px;
+      min-height: 38px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+      box-sizing: border-box;
+
+      @include r.hasta(md) {
+        flex: 1;
+        padding: 0 8px;
+        font-size: var(--font-size-xs);
+      }
+
+      &:hover:not(.tab-btn--activo) {
+        background-color: rgb(255 255 255 / 65%);
+        color: var(--color-text-main);
+      }
+
+      /* Pestaña Activa: Blanco con Acento Guinda Institucional */
+      &--activo {
+        background-color: var(--color-surface-card);
+        color: var(--color-primary-base);
+        font-weight: 700;
+        border-color: rgb(112 28 28 / 25%);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+
+      @include a11y.foco-visible;
+    }
   }
 
+  /* 2. FILTROS DE PERÍODO (HOY / SEMANAL / MENSUAL) */
   .periodo-selector-pills {
     display: inline-flex;
+    align-items: center;
+    gap: 4px;
     background-color: var(--color-surface-sunken);
     border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-full, 9999px);
-    padding: 4px;
-    gap: 4px;
-  }
+    border-radius: var(--radius-md);
+    padding: 3px;
+    box-sizing: border-box;
 
-  .pill-btn {
-    background: transparent;
-    border: none;
-    padding: 6px 16px;
-    border-radius: var(--radius-full, 9999px);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--color-text-secondary);
-    cursor: pointer;
-    transition: all var(--transition-fast);
-
-    &:hover {
-      color: var(--color-text-main);
-    }
-
-    &--activo {
-      background-color: var(--color-surface-card);
-      color: var(--color-primary-base);
-      font-weight: 700;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    }
-  }
-
-  &__der {
-    display: flex;
-    align-items: center;
-  }
-
-  @include r.hasta(lg) {
-    flex-direction: column;
-    align-items: stretch;
-
-    &__izq {
+    @include r.hasta(md) {
       width: 100%;
     }
 
-    &__der {
-      width: 100%;
-      justify-content: flex-end;
-    }
-  }
-}
-
-/* BARRA DE PESTAÑAS */
-.nav-pestanas {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background-color: var(--color-surface-sunken);
-  padding: 4px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-subtle);
-  overflow-x: auto;
-  max-width: 100%;
-
-  @include r.hasta(lg) {
-    width: 100%;
-  }
-
-  /* Scrollbar fina si desborda */
-  &::-webkit-scrollbar {
-    height: 3px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background-color: var(--color-border-subtle);
-    border-radius: var(--radius-sm);
-  }
-}
-
-.tab-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--espacio-2xs);
-  min-height: 40px;
-  padding: 0 1.15rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all var(--transition-fast);
-
-  &__texto {
-    letter-spacing: -0.01em;
-  }
-
-  &:hover:not(.tab-btn--activo) {
-    background-color: rgb(255 255 255 / 60%);
-    color: var(--color-text-main);
-  }
-
-  /* Pestaña Activa */
-  &--activo {
-    background-color: var(--color-surface-card);
-    color: var(--color-primary-base);
-    border-color: rgb(112 28 28 / 20%);
-    box-shadow: var(--shadow-sm);
-  }
-
-  @include a11y.foco-visible;
-
-  @include r.hasta(sm) {
-    padding: 0 var(--espacio-xs);
-    font-size: var(--font-size-xs);
-
-    &__texto {
-      display: inline-block;
-      white-space: nowrap;
-    }
-  }
-}
-
-/* ACCIONES A LA DERECHA */
-.acciones-header {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-2xs);
-
-  @include r.hasta(sm) {
-    width: 100%;
-    justify-content: space-between;
-
-    .btn-refrescar {
-      flex: 1;
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
-    }
-  }
-}
+      height: 38px;
+      min-height: 38px;
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+      box-sizing: border-box;
 
-.btn-refrescar {
-  @include b.boton-base;
-  @include b.boton-secundario;
+      @include r.hasta(md) {
+        flex: 1;
+        padding: 0 8px;
+        font-size: var(--font-size-xs);
+      }
 
-  gap: 6px;
-  min-height: var(--touch-min);
-  padding: 0 var(--espacio-xs);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-}
+      &:hover:not(.pill-btn--activo) {
+        background-color: rgb(255 255 255 / 65%);
+        color: var(--color-text-main);
+      }
 
-.btn-accion-reporte {
-  @include b.boton-base;
+      /* Filtro Activo: Slate Oscuro Institucional con Contraste AAA */
+      &--activo {
+        background-color: #0f172a;
+        color: #ffffff;
+        font-weight: 700;
+        border-color: #0f172a;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      }
 
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--touch-min);
-  padding: 0 var(--espacio-xs);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-
-  .material-symbols-outlined {
-    font-size: 1.125rem;
-  }
-
-  &--pdf {
-    background-color: var(--color-surface-card);
-    border: 1px solid var(--color-border-subtle);
-    color: var(--color-primary-base);
-
-    &:hover:not(:disabled) {
-      background-color: rgb(112 28 28 / 8%);
-      border-color: var(--color-primary-base);
+      @include a11y.foco-visible;
     }
   }
 
-  &--correo {
-    background-color: var(--color-surface-card);
-    border: 1px solid var(--color-border-subtle);
-    color: #1b5e20;
+  /* 3. BOTONES DE ACCIÓN OPERATIVA */
+  .acciones-header {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espacio-xs);
+    flex-wrap: wrap;
 
-    &:hover:not(:disabled) {
-      background-color: rgb(27 94 32 / 8%);
-      border-color: #1b5e20;
+    @include r.hasta(md) {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--espacio-xs);
     }
-  }
 
-  &--config {
-    background-color: var(--color-surface-card);
-    border: 1px solid var(--color-border-subtle);
-    color: #475569;
-
-    &:hover:not(:disabled) {
-      background-color: rgb(71 85 105 / 8%);
-      border-color: #475569;
-      color: #0f172a;
+    @include r.hasta(sm) {
+      grid-template-columns: 1fr;
     }
-  }
 
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+    .btn-accion-header {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+      box-sizing: border-box;
+
+      @include r.hasta(md) {
+        width: 100%;
+      }
+
+      .material-symbols-outlined {
+        font-size: 1.15rem;
+      }
+
+      /* Actualizar */
+      &--refrescar {
+        background-color: var(--color-surface-card);
+        border: 1px solid var(--color-border-subtle);
+        color: var(--color-text-main);
+
+        &:hover {
+          background-color: var(--color-surface-sunken);
+          border-color: #94a3b8;
+        }
+      }
+
+      /* Exportar PDF */
+      &--pdf {
+        background-color: var(--color-surface-card);
+        border: 1px solid #fecdd3;
+        color: #9f1239;
+
+        &:hover:not(:disabled) {
+          background-color: #fff1f2;
+          border-color: #fb7185;
+        }
+
+        &:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+      }
+
+      /* Enviar por Correo */
+      &--correo {
+        background-color: var(--color-surface-card);
+        border: 1px solid #bbf7d0;
+        color: #166534;
+
+        &:hover:not(:disabled) {
+          background-color: #f0fdf4;
+          border-color: #4ade80;
+        }
+
+        &:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+      }
+
+      /* Nuevo Incidente (Botón Primario Institucional) */
+      &--nuevo {
+        background-color: var(--color-primary-base);
+        border: 1px solid var(--color-primary-base);
+        color: #ffffff;
+        font-weight: 700;
+        box-shadow: 0 1px 3px rgba(112, 28, 28, 0.25);
+
+        &:hover {
+          background-color: var(--color-primary-dark);
+          border-color: var(--color-primary-dark);
+          box-shadow: 0 2px 5px rgba(112, 28, 28, 0.35);
+        }
+
+        @include r.hasta(md) {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @include a11y.foco-visible;
+    }
   }
 }
 

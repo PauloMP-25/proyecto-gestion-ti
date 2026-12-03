@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   OnInit,
   inject,
   signal,
@@ -7,6 +8,8 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, interval } from 'rxjs';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
 import { LineaTiempoEtapasComponent } from '../../../../compartido/ui/organismos/linea-tiempo-etapas/linea-tiempo-etapas.component';
 import { TarjetaConfirmacionSolucionComponent } from '../../componentes/tarjeta-confirmacion-solucion/tarjeta-confirmacion-solucion.component';
@@ -34,6 +37,7 @@ import { Prioridad } from '../../../../compartido/modelos/prioridad.enum';
 export class SolicitudDetallePage implements OnInit {
   private route = inject(ActivatedRoute);
   private solicitudesApi = inject(PortalSolicitudesApi);
+  private destroyRef = inject(DestroyRef);
 
   readonly cargando = signal(true);
   readonly solicitud = signal<SolicitudDetalle | null>(null);
@@ -41,16 +45,44 @@ export class SolicitudDetallePage implements OnInit {
   readonly calificacionPospuesta = signal(false);
 
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    const id = idParam ? parseInt(idParam, 10) : NaN;
-
-    if (isNaN(id)) {
+    const idParam = (this.route.snapshot.paramMap.get('id') || '').trim();
+    if (!/^\d+$/.test(idParam)) {
+      this.cargando.set(false);
+      this.noEncontrado.set(true);
+      return;
+    }
+    const id = Number(idParam);
+    if (!Number.isSafeInteger(id) || id <= 0) {
       this.cargando.set(false);
       this.noEncontrado.set(true);
       return;
     }
 
     this.cargarSolicitud(id);
+
+    // Refresco ligero automático al volver a la pestaña y cada 15s solo si está visible
+    fromEvent(document, 'visibilitychange')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso(id);
+        }
+      });
+
+    interval(15000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso(id);
+        }
+      });
+  }
+
+  private refrescarSilencioso(id: number): void {
+    this.solicitudesApi.obtenerDetalle(id).subscribe({
+      next: (data) => this.solicitud.set(data),
+      error: () => {},
+    });
   }
 
   cargarSolicitud(id: number): void {
@@ -66,6 +98,78 @@ export class SolicitudDetallePage implements OnInit {
         this.solicitud.set(null);
         this.noEncontrado.set(true);
         this.cargando.set(false);
+      },
+    });
+  }
+
+  readonly cancelando = signal(false);
+  readonly resolviendo = signal(false);
+
+  marcarComoResuelto(): void {
+    const s = this.solicitud();
+    if (!s || this.resolviendo()) return;
+
+    const seguro = confirm(
+      '¿El personal técnico ya atendió y solucionó el inconveniente en su equipo o servicio?\n\nElija Aceptar para marcar el ticket como Resuelto y acceder a la breve encuesta de satisfacción.'
+    );
+    if (!seguro) return;
+
+    this.resolviendo.set(true);
+    this.solicitudesApi.marcarResuelto(s.id).subscribe({
+      next: () => {
+        this.resolviendo.set(false);
+        this.solicitud.set({
+          ...s,
+          etapa: 'RESUELTO',
+          requiereConfirmacion: true,
+          hitos: [
+            ...s.hitos,
+            {
+              id: s.hitos.length + 1,
+              etapa: 'RESUELTO',
+              mensaje: 'Atención presencial en sitio concluida y verificada con el personal asistencial.',
+              fechaIso: new Date().toISOString(),
+            },
+          ],
+        });
+      },
+      error: () => {
+        this.resolviendo.set(false);
+        alert('No se pudo actualizar el estado de la solicitud en este momento.');
+      },
+    });
+  }
+
+  confirmarCancelacion(): void {
+    const s = this.solicitud();
+    if (!s || this.cancelando()) return;
+
+    const seguro = confirm(
+      '¿Desea cancelar esta solicitud?\n\nElija Aceptar si el inconveniente ya se solucionó por sí solo o ya no requiere atención técnica.'
+    );
+    if (!seguro) return;
+
+    this.cancelando.set(true);
+    this.solicitudesApi.cancelar(s.id).subscribe({
+      next: () => {
+        this.cancelando.set(false);
+        this.solicitud.set({
+          ...s,
+          etapa: 'CERRADO',
+          hitos: [
+            ...s.hitos,
+            {
+              id: s.hitos.length + 1,
+              etapa: 'CERRADO',
+              mensaje: 'El usuario canceló la solicitud porque el servicio se restableció automáticamente.',
+              fechaIso: new Date().toISOString(),
+            },
+          ],
+        });
+      },
+      error: () => {
+        this.cancelando.set(false);
+        alert('No se pudo cancelar la solicitud en este momento.');
       },
     });
   }
@@ -116,13 +220,25 @@ export class SolicitudDetallePage implements OnInit {
     if (s) {
       this.solicitud.set({
         ...s,
+        etapa: 'CERRADO',
         calificada: true,
+        requiereConfirmacion: false,
+        hitos: [
+          ...s.hitos,
+          {
+            id: s.hitos.length + 1,
+            etapa: 'CERRADO',
+            mensaje: 'Atención calificada y solicitud cerrada formalmente con conformidad del usuario.',
+            fechaIso: new Date().toISOString(),
+          },
+        ],
       });
     }
   }
 
   onCalificacionPospuesta(): void {
     this.calificacionPospuesta.set(true);
+    this.onSolucionConfirmada();
   }
 
   esTiempoExcedido(isoFecha: string | null): boolean {
@@ -148,12 +264,12 @@ export class SolicitudDetallePage implements OnInit {
         return 'Urgencia Inmediata';
       case Prioridad.P2_ALTA:
       case Prioridad.P2:
-        return 'Urgente';
+        return 'Atención Prioritaria';
       case Prioridad.P3_MEDIA:
       case Prioridad.P3:
-        return 'Normal';
+        return 'Atención Normal';
       default:
-        return 'Planificada';
+        return 'Sin Urgencia';
     }
   }
 

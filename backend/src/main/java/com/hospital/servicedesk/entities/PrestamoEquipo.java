@@ -57,6 +57,15 @@ public class PrestamoEquipo {
     @Column(name = "estado_devolucion", length = 30)
     private String estadoDevolucion;
 
+    @Column(name = "persona_recoge", length = 120)
+    private String personaRecoge;
+
+    @Column(name = "fecha_aviso_recojo")
+    private LocalDateTime fechaAvisoRecojo;
+
+    @Column(name = "indicacion_recojo", length = 300)
+    private String indicacionRecojo;
+
     @Column(name = "observaciones", length = 500)
     private String observaciones;
 }

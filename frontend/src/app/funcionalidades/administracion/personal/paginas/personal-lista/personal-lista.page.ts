@@ -1,6 +1,8 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  computed,
+  effect,
   inject,
   OnInit,
   signal,
@@ -18,6 +20,7 @@ import { PersonalFiltrosComponent } from './componentes/personal-filtros/persona
 import { DialogoPersonalComponent } from '../../componentes/dialogo-personal/dialogo-personal.component';
 import { DialogoContrasenaTemporalComponent } from '../../componentes/dialogo-contrasena-temporal/dialogo-contrasena-temporal.component';
 import { DialogoConfirmacionComponent } from '../../../../../compartido/ui/organismos/dialogo-confirmacion/dialogo-confirmacion.component';
+import { DialogoFormularioComponent } from '../../../../../compartido/ui/organismos/dialogo-formulario/dialogo-formulario.component';
 
 @Component({
   selector: 'app-personal-lista-page',
@@ -30,6 +33,7 @@ import { DialogoConfirmacionComponent } from '../../../../../compartido/ui/organ
     DialogoPersonalComponent,
     DialogoContrasenaTemporalComponent,
     DialogoConfirmacionComponent,
+    DialogoFormularioComponent,
   ],
   templateUrl: './personal-lista.page.html',
   styleUrl: './personal-lista.page.scss',
@@ -53,8 +57,16 @@ export class PersonalListaPage implements OnInit {
   readonly itemParaToggle = signal<PersonalItem | null>(null);
   readonly itemParaRestablecer = signal<PersonalItem | null>(null);
 
+  constructor() {
+    effect(() => {
+      const busqueda = this.busquedaTexto();
+      const idArea = this.filtroArea();
+      const rol = this.filtroRol();
+      this.store.cargar({ busqueda, idArea, rol, pagina: 0 });
+    });
+  }
+
   ngOnInit(): void {
-    this.store.cargar();
     this.cargarAreas();
   }
 
@@ -114,7 +126,16 @@ export class PersonalListaPage implements OnInit {
     });
   }
 
+  readonly modoRestablecer = signal<'AUTO' | 'MANUAL'>('AUTO');
+  readonly claveManualRestablecer = signal<string>('');
+  readonly claveManualValida = computed(() => {
+    const val = this.claveManualRestablecer().trim();
+    return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(val);
+  });
+
   confirmarRestablecer(item: PersonalItem): void {
+    this.modoRestablecer.set('AUTO');
+    this.claveManualRestablecer.set('');
     this.itemParaRestablecer.set(item);
   }
 
@@ -122,7 +143,11 @@ export class PersonalListaPage implements OnInit {
     const item = this.itemParaRestablecer();
     if (!item) return;
 
-    this.store.restablecerContrasena(item.id).subscribe({
+    const esManual = this.modoRestablecer() === 'MANUAL';
+    if (esManual && !this.claveManualValida()) return;
+
+    const claveManual = esManual ? this.claveManualRestablecer().trim() : undefined;
+    this.store.restablecerContrasena(item.id, claveManual).subscribe({
       next: (res) => {
         this.itemParaRestablecer.set(null);
         this.usuarioClaveTemporal.set(item.nombreUsuario ?? '');

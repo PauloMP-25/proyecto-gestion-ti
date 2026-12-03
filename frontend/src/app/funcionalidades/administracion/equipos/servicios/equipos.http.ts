@@ -30,7 +30,7 @@ export class EquiposHttp extends EquiposApi {
   listar(filtro?: FiltroEquipos): Observable<Pagina<EquipoItem>> {
     let params = new HttpParams()
       .set('pagina', String(filtro?.pagina ?? 0))
-      .set('tamano', String(filtro?.tamano ?? 20));
+      .set('tamano', String(filtro?.tamano ?? 15));
 
     if (filtro?.idArea) {
       params = params.set('idArea', String(filtro.idArea));

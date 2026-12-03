@@ -2,6 +2,18 @@
   display: block;
 }
 
+:host ::ng-deep td,
+td {
+  padding: 0.95rem 1rem;
+  font-size: var(--text-body-size, 1rem);
+  vertical-align: middle;
+
+  &:first-child,
+  &.celda-primera {
+    padding-left: 1.5rem !important;
+  }
+}
+
 .fila-personal {
   &--inactiva {
     opacity: 0.65;
@@ -9,77 +21,74 @@
   }
 }
 
-.celda-colaborador {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.fila-nombre {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-xs, 0.5rem);
+.celda-primera {
+  padding-left: 1.5rem !important;
 }
 
 .nombre-visible {
-  font-weight: var(--font-weight-semibold, 600);
+  font-weight: 600;
+  font-size: var(--text-body-size, 1rem);
   color: var(--color-text-main, #0f172a);
+  white-space: nowrap;
 }
 
-.nombre-completo {
-  font-size: var(--font-size-xs, 0.75rem);
-  color: var(--color-text-muted, #64748b);
+.text-center {
+  text-align: center;
 }
 
 .codigo-usuario {
   font-family: monospace;
-  font-size: var(--font-size-xs, 0.75rem);
+  font-size: var(--text-body-sm-size, 0.875rem);
+  font-weight: 600;
   color: var(--color-text-main, #0f172a);
   background-color: var(--color-surface-sunken, #f1f5f9);
-  padding: 0.1rem var(--espacio-xs, 0.5rem);
-  border-radius: var(--radius-xs, 2px);
+  padding: 0.25rem var(--espacio-xs, 0.5rem);
+  border-radius: var(--radius-xs, 4px);
+  border: 1px solid var(--color-border-subtle, #cbd5e1);
 }
 
 .celda-correo {
-  font-size: var(--font-size-xs, 0.75rem);
-  color: var(--color-text-muted, #64748b);
+  font-size: var(--text-body-sm-size, 0.875rem);
+  color: var(--color-text-secondary, #334155);
 }
 
 .badge-rol {
   display: inline-flex;
-  font-size: var(--font-size-xs, 0.75rem);
-  padding: var(--espacio-2xs, 0.125rem) var(--espacio-xs, 0.5rem);
+  font-size: var(--text-body-sm-size, 0.875rem);
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
   border-radius: var(--radius-sm, 4px);
   background-color: var(--color-surface-sunken, #f1f5f9);
   color: var(--color-text-main, #0f172a);
-  border: 1px solid var(--color-border-subtle, #e2e8f0);
+  border: 1px solid var(--color-border-subtle, #cbd5e1);
 
   &--admin {
     background-color: var(--color-primary-sunken, #fee2e2);
     color: var(--color-primary-base, #701c1c);
-    border-color: var(--color-primary-sunken, #fee2e2);
-    font-weight: var(--font-weight-medium, 500);
+    border-color: #fca5a5;
+    font-weight: 600;
   }
 }
 
 .badge-estado {
   display: inline-flex;
-  font-size: var(--font-size-xs, 0.75rem);
-  padding: var(--espacio-2xs, 0.125rem) var(--espacio-xs, 0.5rem);
+  font-size: var(--text-body-sm-size, 0.875rem);
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
   border-radius: var(--radius-sm, 4px);
   background-color: var(--color-surface-sunken, #f1f5f9);
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, #475569);
 
   &--activo {
     background-color: var(--color-secondary-sunken, #dcfce7);
     color: var(--color-secondary-base, #166534);
-    font-weight: var(--font-weight-medium, 500);
+    font-weight: 600;
   }
 
   &--bloqueado {
     background-color: var(--color-error-bg, #fef2f2);
     color: var(--color-error-text, #dc2626);
-    font-weight: var(--font-weight-medium, 500);
+    font-weight: 600;
   }
 }
 

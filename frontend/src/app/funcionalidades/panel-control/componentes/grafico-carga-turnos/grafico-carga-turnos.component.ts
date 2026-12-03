@@ -29,6 +29,7 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
 
   private panelService = inject(PanelControlService);
   private chartInstance: Chart | null = null;
+  private temaObserver: MutationObserver | null = null;
 
   constructor() {
     effect(() => {
@@ -44,6 +45,16 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
     requestAnimationFrame(() => {
       this.construirGrafico();
     });
+
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+      this.temaObserver = new MutationObserver(() => {
+        this.construirGrafico();
+      });
+      this.temaObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-tema'],
+      });
+    }
   }
 
   private construirGrafico(): void {
@@ -60,6 +71,11 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
     const labels = datos.map(d => d.dia);
     const manana = datos.map(d => d.turnoManana);
     const tarde = datos.map(d => d.turnoTarde);
+    const noche = datos.map(d => d.turnoNoche ?? 0);
+    const esNoche = typeof document !== 'undefined' && document.documentElement.getAttribute('data-tema') === 'noche';
+    const colorTexto = esNoche ? '#F8FAFC' : '#334155';
+    const colorEje = esNoche ? '#CBD5E1' : '#475569';
+    const colorGrilla = esNoche ? '#334155' : '#E2E8F0';
 
     this.chartInstance = new Chart(ctx, {
       type: 'bar',
@@ -74,7 +90,7 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
             borderWidth: 1,
             borderRadius: 4,
             barPercentage: 0.7,
-            categoryPercentage: 0.6,
+            categoryPercentage: 0.65,
           },
           {
             label: 'Guardia Tarde (13:00 - 19:00)',
@@ -84,7 +100,17 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
             borderWidth: 1,
             borderRadius: 4,
             barPercentage: 0.7,
-            categoryPercentage: 0.6,
+            categoryPercentage: 0.65,
+          },
+          {
+            label: 'Guardia Noche (19:00 - 07:00)',
+            data: noche,
+            backgroundColor: '#334155', // Slate nocturno
+            borderColor: '#1E293B',
+            borderWidth: 1,
+            borderRadius: 4,
+            barPercentage: 0.7,
+            categoryPercentage: 0.65,
           },
         ],
       },
@@ -100,7 +126,7 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
               boxHeight: 12,
               borderRadius: 2,
               useBorderRadius: true,
-              color: '#334155',
+              color: colorTexto,
               font: {
                 family: "'Inter', system-ui, sans-serif",
                 size: 11,
@@ -127,7 +153,7 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
           datalabels: {
             anchor: 'end',
             align: 'top',
-            color: '#475569',
+            color: colorTexto,
             font: {
               family: "'Inter', system-ui, sans-serif",
               size: 10,
@@ -140,16 +166,16 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
           x: {
             grid: { display: false },
             ticks: {
-              color: '#475569',
+              color: colorEje,
               font: { family: "'Inter', sans-serif", size: 11, weight: 600 },
             },
           },
           y: {
             beginAtZero: true,
-            grid: { color: '#E2E8F0' },
+            grid: { color: colorGrilla },
             ticks: {
               precision: 0,
-              color: '#64748B',
+              color: colorEje,
               font: { family: "'Inter', sans-serif", size: 11 },
             },
           },
@@ -168,10 +194,17 @@ export class GraficoCargaTurnosComponent implements AfterViewInit, OnDestroy {
     this.chartInstance.data.labels = datos.map(d => d.dia);
     this.chartInstance.data.datasets[0].data = datos.map(d => d.turnoManana);
     this.chartInstance.data.datasets[1].data = datos.map(d => d.turnoTarde);
+    if (this.chartInstance.data.datasets[2]) {
+      this.chartInstance.data.datasets[2].data = datos.map(d => d.turnoNoche ?? 0);
+    }
     this.chartInstance.update();
   }
 
   ngOnDestroy(): void {
+    if (this.temaObserver) {
+      this.temaObserver.disconnect();
+      this.temaObserver = null;
+    }
     if (this.chartInstance) {
       this.chartInstance.destroy();
       this.chartInstance = null;

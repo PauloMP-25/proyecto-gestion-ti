@@ -16,11 +16,7 @@
 
       <!-- Acciones de Guardado según la pestaña -->
       <div class="acciones-header">
-        @if (pestanaActiva() === 'compromisos') {
-          <app-boton variante="primario" icono="save" (click)="guardarConfiguracionCompromisos()">
-            Guardar Compromisos
-          </app-boton>
-        } @else if (pestanaActiva() === 'metas') {
+        @if (pestanaActiva() === 'metas') {
           <app-boton variante="primario" icono="save" (click)="guardarConfiguracionMetas()">
             Guardar Metas de KPIs
           </app-boton>
@@ -163,10 +159,12 @@
       <section class="tarjeta-config" aria-label="Tiempos de Compromiso de Atención">
         <div class="tarjeta-config__header">
           <h2 class="tarjeta-config__titulo">Umbrales de Compromiso por Nivel de Prioridad</h2>
-          <span class="badge-modulo">Compromiso Hospitalario</span>
+          <app-boton variante="primario" icono="save" (click)="guardarConfiguracionCompromisos()">
+            Guardar
+          </app-boton>
         </div>
         <p class="tarjeta-config__desc">
-          Tiempos máximos de primera respuesta y resolución técnica definitiva acordados con las jefaturas médicas del hospital.
+          Tiempos máximos de primera respuesta y resolución técnica definitiva acordados.
         </p>
 
         <div class="lista-reglas-sla">
@@ -188,7 +186,7 @@
                 <div class="campo-tiempo">
                   <label for="resp-{{ regla.prioridad }}">Tiempo de Respuesta:</label>
                   <div class="input-con-unidad">
-                    <input id="resp-{{ regla.prioridad }}" type="number" [(ngModel)]="regla.tiempoRespuestaMin" min="5" step="5" />
+                    <input id="resp-{{ regla.prioridad }}" type="number" [(ngModel)]="regla.tiempoRespuestaMin" min="5" step="5" style="font-size: 1.25rem; font-weight: 700;" />
                     <span>min</span>
                   </div>
                 </div>
@@ -196,15 +194,7 @@
                 <div class="campo-tiempo">
                   <label for="resol-{{ regla.prioridad }}">Tiempo de Resolución:</label>
                   <div class="input-con-unidad">
-                    <input id="resol-{{ regla.prioridad }}" type="number" [(ngModel)]="regla.tiempoResolucionMin" min="15" step="15" />
-                    <span>min</span>
-                  </div>
-                </div>
-
-                <div class="campo-tiempo">
-                  <label for="jef-{{ regla.prioridad }}">Alerta a Jefatura:</label>
-                  <div class="input-con-unidad">
-                    <input id="jef-{{ regla.prioridad }}" type="number" [(ngModel)]="regla.notificarJefaturaMin" min="10" step="5" />
+                    <input id="resol-{{ regla.prioridad }}" type="number" [(ngModel)]="regla.tiempoResolucionMin" min="15" step="15" style="font-size: 1.25rem; font-weight: 700;" />
                     <span>min</span>
                   </div>
                 </div>
@@ -367,7 +357,7 @@
             <span class="tag-prioridad tag--p1-critica">P1</span>
           </div>
           <div class="resumen-card__info">
-            <span class="resumen-card__etiqueta">Críticas (STAT)</span>
+            <span class="resumen-card__etiqueta">Críticas</span>
             <span class="resumen-card__valor">{{ conteoPorPrioridad().p1 }}</span>
           </div>
         </div>

@@ -52,6 +52,15 @@ export const ADMINISTRACION_ROUTES: Routes = [
         title: 'Centro de Soluciones y Guías - Mesa de Ayuda HSMSI',
       },
       {
+        path: 'conocimiento/:id',
+        loadComponent: () =>
+          import(
+            './conocimiento/paginas/conocimiento-detalle/conocimiento-detalle.page'
+          ).then((m) => m.ConocimientoDetallePage),
+        data: { miga: 'Detalle de guía' },
+        title: 'Detalle de guía - Mesa de Ayuda HSMSI',
+      },
+      {
         path: 'cambios',
         loadComponent: () =>
           import(

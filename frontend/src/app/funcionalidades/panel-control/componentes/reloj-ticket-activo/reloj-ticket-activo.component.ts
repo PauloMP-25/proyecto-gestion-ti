@@ -23,36 +23,183 @@ export class RelojTicketActivoComponent implements OnDestroy {
   readonly ticketsDisponibles = input<TicketResumen[]>([]);
 
   readonly alSeleccionarOtroTicket = output<TicketResumen>();
+  readonly alAtenderTicket = output<TicketResumen>();
   readonly alResolverTicket = output<TicketResumen>();
   readonly alEscalarTicket = output<TicketResumen>();
+  readonly alVerDetalle = output<TicketResumen>();
 
   // Rol del usuario: Solo Nivel 1 (PRACTICANTE) escala a Nivel 2
   readonly rolActual = this.authService.rolActual;
   readonly puedeEscalar = computed(() => this.rolActual() === RolUsuario.PRACTICANTE);
 
-  // Estado del dropdown moderno de selección
-  readonly selectorAbierto = signal<boolean>(false);
+  // Lista ordenada por prioridad y antigüedad (SLA más urgente primero)
+  readonly ticketsOrdenados = computed(() => {
+    const lista = [...this.ticketsDisponibles()];
+    const pesoPrioridad: Record<string, number> = {
+      'P1': 1,
+      'P2': 2,
+      'P3': 3,
+      'P4': 4,
+    };
+    return lista.sort((a, b) => {
+      const pesoA = pesoPrioridad[a.prioridad] ?? 5;
+      const pesoB = pesoPrioridad[b.prioridad] ?? 5;
+      if (pesoA !== pesoB) {
+        return pesoA - pesoB;
+      }
+      // Los más antiguos primero (SLA más próximo a vencer)
+      const fechaA = a.fechaCreacion ? new Date(a.fechaCreacion).getTime() : 0;
+      const fechaB = b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : 0;
+      return fechaA - fechaB;
+    });
+  });
+
+  readonly indiceActual = computed(() => {
+    const actual = this.ticket();
+    if (!actual) return 0;
+    const idx = this.ticketsOrdenados().findIndex(t => t.id === actual.id);
+    return idx >= 0 ? idx : 0;
+  });
+
+  readonly totalTickets = computed(() => this.ticketsOrdenados().length);
+  readonly tieneAnterior = computed(() => this.indiceActual() > 0);
+  readonly tieneSiguiente = computed(() => this.indiceActual() < this.totalTickets() - 1);
+
+  readonly estaPendienteInicio = computed(() => {
+    const t = this.ticket();
+    if (!t) return false;
+    return t.estado === 'NUEVO' || (t.estado as string) === 'ABIERTO';
+  });
+
+  irAnterior(): void {
+    if (this.tieneAnterior()) {
+      const prev = this.ticketsOrdenados()[this.indiceActual() - 1];
+      if (prev) {
+        this.alSeleccionarOtroTicket.emit(prev);
+      }
+    }
+  }
+
+  irSiguiente(): void {
+    if (this.tieneSiguiente()) {
+      const next = this.ticketsOrdenados()[this.indiceActual() + 1];
+      if (next) {
+        this.alSeleccionarOtroTicket.emit(next);
+      }
+    }
+  }
+
+  onAtender(): void {
+    const t = this.ticket();
+    if (t) {
+      this.alAtenderTicket.emit(t);
+    }
+  }
+
+  onVerDetalle(): void {
+    const t = this.ticket();
+    if (t) {
+      this.alVerDetalle.emit(t);
+    }
+  }
 
   // Estados del reloj
-  readonly segundosTranscurridos = signal<number>(1124); // Ej: 18m 44s
+  readonly ahoraMs = signal<number>(Date.now());
   readonly pausado = signal<boolean>(false);
   readonly minutosPausadosTotal = signal<number>(0);
 
   private intervalId: ReturnType<typeof setInterval> | null = null;
 
+  // Tiempos computados a partir del ticket y del reloj en vivo
+  readonly inicioMs = computed(() => {
+    const t = this.ticket();
+    if (!t?.fechaCreacion) return Date.now();
+    const parsed = new Date(t.fechaCreacion).getTime();
+    return isNaN(parsed) ? Date.now() : parsed;
+  });
+
+  readonly limiteMs = computed(() => {
+    const t = this.ticket();
+    if (!t) return Date.now() + 3600000;
+    if (t.slaResolucion?.fechaVencimiento) {
+      const parsed = new Date(t.slaResolucion.fechaVencimiento).getTime();
+      if (!isNaN(parsed)) return parsed;
+    }
+    // Fallback por prioridad si no viene fecha límite explícita
+    const duracionMinutos = t.prioridad === PrioridadTicket.P1 ? 60 :
+                            t.prioridad === PrioridadTicket.P2 ? 240 :
+                            t.prioridad === PrioridadTicket.P3 ? 480 : 1440;
+    return this.inicioMs() + duracionMinutos * 60000;
+  });
+
+  readonly duracionTotalMs = computed(() => {
+    return Math.max(60000, this.limiteMs() - this.inicioMs());
+  });
+
+  readonly tiempoRestanteMs = computed(() => {
+    return this.limiteMs() - this.ahoraMs();
+  });
+
+  readonly estaVencido = computed(() => {
+    return this.tiempoRestanteMs() <= 0;
+  });
+
+  readonly porcentajeConsumido = computed(() => {
+    const total = this.duracionTotalMs();
+    const transcurrido = this.ahoraMs() - this.inicioMs();
+    const pct = Math.round((transcurrido / total) * 100);
+    return Math.min(100, Math.max(0, pct));
+  });
+
+  readonly estadoSemicolo = computed<'A_TIEMPO' | 'ALERTA' | 'INCUMPLIDO'>(() => {
+    if (this.estaVencido()) return 'INCUMPLIDO';
+    if (this.porcentajeConsumido() >= 80 || this.tiempoRestanteMs() < 15 * 60000) {
+      return 'ALERTA';
+    }
+    return 'A_TIEMPO';
+  });
+
+  readonly tiempoRestanteFormateado = computed(() => {
+    const ms = this.tiempoRestanteMs();
+    // Cuando vence el plazo, detener el reloj en el tiempo máximo cumplido (sin negativos)
+    if (ms <= 0) {
+      const totalMin = Math.max(1, Math.round(this.duracionTotalMs() / 60000));
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      const plazoStr = h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${totalMin} min`;
+      return `Vencido (${plazoStr})`;
+    }
+
+    const totalSegundos = Math.floor(ms / 1000);
+    const horas = Math.floor(totalSegundos / 3600);
+    const minutos = Math.floor((totalSegundos % 3600) / 60);
+    const segundos = totalSegundos % 60;
+
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return horas > 0
+      ? `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`
+      : `${pad(minutos)}:${pad(segundos)}`;
+  });
+
+  readonly etiquetaMetaSla = computed(() => {
+    const t = this.ticket();
+    if (!t) return 'Objetivo de atención';
+    const totalMin = Math.max(1, Math.round(this.duracionTotalMs() / 60000));
+    const plazo = totalMin >= 60 && totalMin % 60 === 0
+      ? `${totalMin / 60} h`
+      : totalMin > 60
+      ? `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`
+      : `${totalMin} min`;
+    const nivel =
+      t.prioridad === PrioridadTicket.P1 ? 'P1 (Atención Inmediata)' :
+      t.prioridad === PrioridadTicket.P2 ? 'P2 (Atención Prioritaria)' :
+      t.prioridad === PrioridadTicket.P3 ? 'P3 (Turno Actual)' :
+      'P4 (Planificado)';
+    return `Compromiso ${nivel}: ≤ ${plazo}`;
+  });
+
   constructor() {
     this.iniciarTemporizador();
-
-    effect(() => {
-      const t = this.ticket();
-      if (t) {
-        // Si cambia el ticket, reiniciamos el reloj basado en el tiempo ya transcurrido
-        const consumidoMin = (t.slaResolucion?.tiempoRestanteMinutos !== undefined)
-          ? Math.max(0, 60 - t.slaResolucion.tiempoRestanteMinutos)
-          : 15;
-        this.segundosTranscurridos.set(consumidoMin * 60);
-      }
-    });
   }
 
   private iniciarTemporizador(): void {
@@ -60,8 +207,8 @@ export class RelojTicketActivoComponent implements OnDestroy {
       clearInterval(this.intervalId);
     }
     this.intervalId = setInterval(() => {
-      if (!this.pausado() && this.ticket()) {
-        this.segundosTranscurridos.update(s => s + 1);
+      if (!this.pausado() && this.ticket() && !this.estaVencido()) {
+        this.ahoraMs.set(Date.now());
       }
     }, 1000);
   }
@@ -70,75 +217,6 @@ export class RelojTicketActivoComponent implements OnDestroy {
     this.pausado.update(p => !p);
     if (this.pausado()) {
       this.minutosPausadosTotal.update(m => m + 1);
-    }
-  }
-
-  formatearTiempo(segundosTotales: number): string {
-    const horas = Math.floor(segundosTotales / 3600);
-    const minutos = Math.floor((segundosTotales % 3600) / 60);
-    const segundos = segundosTotales % 60;
-
-    const pad = (num: number) => num.toString().padStart(2, '0');
-    if (horas > 0) {
-      return `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
-    }
-    return `${pad(minutos)}:${pad(segundos)}`;
-  }
-
-  obtenerSlaRestante(ticket: TicketResumen | null): { texto: string; segundos: number; vencido: boolean } {
-    const minutosBase = ticket?.slaResolucion?.tiempoRestanteMinutos ?? 60;
-    const duracionTotal = Math.max(60, minutosBase + Math.floor(this.segundosTranscurridos() / 60));
-    return this.calcularTiempoRestante(duracionTotal);
-  }
-
-  calcularTiempoRestante(minutosLimiteTotal: number = 60): { texto: string; segundos: number; vencido: boolean } {
-    const totalSegundosLimite = minutosLimiteTotal * 60;
-    const restantes = totalSegundosLimite - this.segundosTranscurridos();
-    
-    if (restantes <= 0) {
-      return {
-        texto: '-' + this.formatearTiempo(Math.abs(restantes)),
-        segundos: restantes,
-        vencido: true,
-      };
-    }
-    return {
-      texto: this.formatearTiempo(restantes),
-      segundos: restantes,
-      vencido: false,
-    };
-  }
-
-  calcularPorcentajeSLA(minutosLimiteTotal: number = 60): number {
-    const totalSegundos = minutosLimiteTotal * 60;
-    const porcentaje = Math.round((this.segundosTranscurridos() / totalSegundos) * 100);
-    return Math.min(100, Math.max(0, porcentaje));
-  }
-
-  toggleSelector(): void {
-    this.selectorAbierto.update(v => !v);
-  }
-
-  cerrarSelector(): void {
-    this.selectorAbierto.set(false);
-  }
-
-  seleccionarTicketDropdown(ticket: TicketResumen): void {
-    this.alSeleccionarOtroTicket.emit(ticket);
-    this.selectorAbierto.set(false);
-  }
-
-  @HostListener('document:click', ['$event'])
-  onClickDocument(event: MouseEvent): void {
-    if (this.selectorAbierto() && !this.elementRef.nativeElement.contains(event.target)) {
-      this.selectorAbierto.set(false);
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.selectorAbierto()) {
-      this.selectorAbierto.set(false);
     }
   }
 

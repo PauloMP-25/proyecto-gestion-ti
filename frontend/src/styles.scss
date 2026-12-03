@@ -54,3 +54,314 @@ html, body {
   height: 100%;
   width: 100%;
 }
+
+/* Evitar doble botón "X" en inputs type="search" cuando el diseño ya incluye botón de limpieza */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Estados consistentes para botones terciarios (acciones de tabla) y botones con foco */
+.btn--terciario,
+.btn-ver-icono,
+.btn-accion-tabla {
+  transition: background-color var(--transition-fast, 150ms), color var(--transition-fast, 150ms), box-shadow var(--transition-fast, 150ms);
+
+  &:hover:not(:disabled) {
+    background-color: var(--prim-guinda-50, #fdf2f2);
+    color: var(--color-primary-base, #701c1c);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary-base, #701c1c);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* ==========================================================================
+   ERGONOMÍA DE TABLAS HOSPITALARIAS - MARGEN Y LEGIBILIDAD
+   ========================================================================== */
+.tabla-admin__tabla,
+.tabla-hsms,
+.tabla-tickets,
+.tabla-turno,
+.tabla-prestamos,
+.tabla-cambios,
+.tabla-ips,
+.tabla-matriz,
+.tabla-areas,
+.tabla-datos,
+.mis-solicitudes__tabla {
+  th {
+    text-align: center !important;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 1.5rem !important;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 1.5rem !important;
+  }
+
+  .col-codigo,
+  .tabla-tickets__codigo,
+  .codigo-texto {
+    white-space: nowrap !important;
+  }
+
+  th.col-codigo,
+  td.col-codigo {
+    width: 102px;
+    min-width: 98px;
+  }
+
+  th.col-prioridad,
+  td.col-prioridad {
+    width: 72px;
+    white-space: nowrap;
+  }
+
+  th.col-estado,
+  td.col-estado {
+    width: 98px;
+    white-space: nowrap;
+  }
+
+  th.th-acciones,
+  td.td-acciones,
+  th.col-accion,
+  td.col-accion {
+    width: 56px;
+    text-align: center !important;
+  }
+
+  .btn-ver-icono {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 4px !important;
+  }
+
+  td.td-hora-registro {
+    white-space: nowrap;
+
+    .hora-registro {
+      display: block;
+      font-weight: 600;
+    }
+
+    .fecha-registro {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--color-text-muted);
+    }
+  }
+}
+
+/* ==========================================================================
+   MODO NOCHE — CONTRASTE WCAG AAA EN CTAs, NAVBAR, MENÚ ACTIVO Y P4
+   ========================================================================== */
+:root[data-tema='noche'] {
+  .marca-hospital__subtitulo {
+    color: #e2e8f0 !important;
+  }
+
+  .menu-item.activo,
+  .menu-item.router-link-active,
+  .sidebar-nav a.activo,
+  .sidebar-nav a.router-link-active {
+    background-color: #701c1c !important;
+    color: #ffffff !important;
+
+    .material-symbols-outlined,
+    app-icono,
+    span {
+      color: #ffffff !important;
+    }
+  }
+
+  .btn--primario,
+  .btn-nuevo,
+  .btn-actualizar,
+  .btn-acceso {
+    background-color: #701c1c !important;
+    color: #ffffff !important;
+  }
+
+  .tag--p4-baja,
+  .insignia-prioridad--P4,
+  .insignia-prioridad--P4_BAJA {
+    background-color: #1e3a8a !important;
+    color: #ffffff !important;
+    border-color: #3b82f6 !important;
+  }
+
+  /* Textos, botones outlined, pestañas e íconos que en modo claro eran guinda/rojo → blanco AAA en modo noche */
+  .btn-accion-header--pdf,
+  .btn-accion-header--correo,
+  .btn-accion-header--refrescar,
+  .tab-btn--activo,
+  .pestana--activa,
+  .comparador-meta,
+  .kpi-meta__operador {
+    color: #ffffff !important;
+    border-color: #64748b !important;
+
+    .material-symbols-outlined,
+    app-icono,
+    span {
+      color: #ffffff !important;
+    }
+  }
+
+  /* Tarjeta de cronómetro en modo noche (contraste AAA sobre fondo oscuro) */
+  .tarjeta-reloj--cronometro,
+  .tarjeta-reloj--cronometro.tarjeta--vencido,
+  .tarjeta-reloj--cronometro.tarjeta--alerta {
+    background: #1e293b !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+
+    .cronometro-titulo,
+    .reloj-subtexto,
+    .cronometro-header-izq,
+    .tarjeta-cronometro__meta,
+    p,
+    span {
+      color: #f8fafc !important;
+    }
+
+    .reloj-digitos,
+    .reloj-digitos--vencido {
+      color: #fca5a5 !important;
+    }
+
+    .tarjeta-cronometro__meta {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+
+      app-icono,
+      span {
+        color: #f8fafc !important;
+      }
+    }
+  }
+
+  /* Auditoría global WCAG AAA en Modo Noche: íconos, enlaces y etiquetas que eran guinda/rojo → blanco */
+  .cabecera-pagina__icono,
+  .tarjeta-seccion__titulo app-icono,
+  .tarjeta-detalle__titulo app-icono,
+  .btn-volver,
+  .pagina-detalle__volver,
+  .solicitud-detalle__volver,
+  .dato-item__valor--enlace,
+  .guia-card__ver,
+  .ayuda-rapida__guia-cta,
+  .reloj-meta-item app-icono,
+  .btn--terciario {
+    color: #f8fafc !important;
+
+    .material-symbols-outlined,
+    app-icono,
+    span {
+      color: #f8fafc !important;
+    }
+  }
+
+  /* Badges con fondo claro en modo claro → superficie oscura con texto blanco AAA en modo noche */
+  .sla-estado-tag.tag--vencido,
+  .badge-codigo {
+    background-color: #7f1d1d !important;
+    color: #ffffff !important;
+    border-color: #ef4444 !important;
+  }
+
+  /* Menú lateral: hover siempre en blanco AAA (nunca guinda oscuro) */
+  .menu-item:hover,
+  .sidebar-nav a:hover {
+    background-color: #1e2f4a !important;
+    color: #ffffff !important;
+
+    .material-symbols-outlined,
+    app-icono,
+    span {
+      color: #ffffff !important;
+    }
+  }
+
+  /* Códigos de ticket, ícono del ojo, ícono de computadora en Áreas y botón tacho en Guías */
+  .tabla-tickets__codigo,
+  .codigo-texto,
+  .codigo-ticket,
+  .codigo-cambio,
+  .btn-ver-icono,
+  .btn-ver-icono .material-symbols-outlined,
+  .icono-ojo,
+  .tabla-areas .material-symbols-outlined,
+  .tabla-areas app-icono {
+    color: #f8fafc !important;
+  }
+
+  /* Botón eliminar (tacho) en Guías y tablas: rosa claro AAA sobre fondo oscuro */
+  .btn-eliminar,
+  .btn-peligro-icono,
+  button[aria-label*='Eliminar'] .material-symbols-outlined,
+  button[title*='Eliminar'] .material-symbols-outlined {
+    color: #fca5a5 !important;
+  }
+
+  /* Estado "En mantenimiento" en Equipos y Red y "Completado/Devuelto" en Préstamos */
+  .badge-mantenimiento,
+  .estado-mantenimiento,
+  .chip--mantenimiento {
+    background-color: #7c2d12 !important;
+    color: #ffffff !important;
+    border-color: #ea580c !important;
+  }
+
+  .tabla-prestamos,
+  .tabla-prestamos th,
+  .tabla-prestamos td {
+    background-color: var(--color-surface-card) !important;
+    color: var(--color-text-main) !important;
+    border-color: var(--color-border-subtle) !important;
+  }
+
+  .badge-devuelto,
+  .badge-completado,
+  .estado-devuelto {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #475569 !important;
+  }
+
+  /* Mejorar visibilidad de textos grises/secundarios y placeholders en Modo Noche (WCAG AAA) */
+  .t-caption,
+  .tabla-tickets__sub,
+  .fecha-registro,
+  .subtitulo-principal,
+  .cabecera-pagina__subtitulo,
+  .pagina-lista__conteo,
+  small {
+    color: #cbd5e1 !important;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8 !important;
+  }
+}

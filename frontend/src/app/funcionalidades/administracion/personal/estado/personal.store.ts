@@ -22,7 +22,7 @@ export class PersonalStore {
   private readonly _filtro = signal<FiltroPersonal>({
     busqueda: '',
     pagina: 0,
-    tamano: 10,
+    tamano: 15,
   });
 
   readonly personal = this._personal.asReadonly();
@@ -31,6 +31,10 @@ export class PersonalStore {
   readonly cargando = this._cargando.asReadonly();
   readonly filtro = this._filtro.asReadonly();
   readonly vacio = computed(() => !this._cargando() && this._personal().length === 0);
+
+  cambiarPagina(nuevaPagina: number): void {
+    this.cargar({ pagina: nuevaPagina });
+  }
 
   cargar(f: Partial<FiltroPersonal> = {}): void {
     this._filtro.update((actual) => ({ ...actual, ...f }));
@@ -41,9 +45,28 @@ export class PersonalStore {
       .pipe(finalize(() => this._cargando.set(false)))
       .subscribe({
         next: (pag) => {
-          this._personal.set(pag.contenido);
-          this._total.set(pag.totalElementos);
-          this._totalPaginas.set(pag.totalPaginas);
+          let lista = pag.contenido || [];
+          const f = this._filtro();
+          if (f.busqueda && f.busqueda.trim()) {
+            const q = f.busqueda.trim().toLowerCase();
+            lista = lista.filter(
+              (p) =>
+                p.nombreVisible.toLowerCase().includes(q) ||
+                p.nombreCompleto.toLowerCase().includes(q) ||
+                p.correo.toLowerCase().includes(q) ||
+                (p.nombreUsuario ?? '').toLowerCase().includes(q)
+            );
+          }
+          if (f.idArea != null) {
+            lista = lista.filter((p) => p.idArea === f.idArea);
+          }
+          if (f.rol) {
+            lista = lista.filter((p) => p.rol === f.rol);
+          }
+          this._personal.set(lista);
+          const filtroLocalActivo = Boolean((f.busqueda && f.busqueda.trim()) || f.idArea != null || f.rol);
+          this._total.set(filtroLocalActivo ? lista.length : pag.totalElementos);
+          this._totalPaginas.set(filtroLocalActivo ? 1 : pag.totalPaginas);
         },
         error: (err) => {
           const mensaje = err?.error?.mensaje || 'Error al cargar el listado de personal.';
@@ -95,8 +118,8 @@ export class PersonalStore {
     );
   }
 
-  restablecerContrasena(id: number): Observable<ContrasenaTemporalInfo> {
-    return this.api.restablecerContrasena(id).pipe(
+  restablecerContrasena(id: number, nuevaContrasena?: string): Observable<ContrasenaTemporalInfo> {
+    return this.api.restablecerContrasena(id, nuevaContrasena).pipe(
       tap({
         next: (info) => {
           this.notificacion.exito(`Contraseña restablecida para ${info.nombreCompleto}.`);

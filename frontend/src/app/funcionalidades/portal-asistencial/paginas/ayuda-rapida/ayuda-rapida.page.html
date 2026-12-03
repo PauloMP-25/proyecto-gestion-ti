@@ -97,7 +97,7 @@
     } @else {
       <div class="ayuda-rapida__guias-lista">
         @for (art of articulos(); track art.id) {
-          <article class="ayuda-rapida__guia-card">
+          <article class="ayuda-rapida__guia-card" [style.border-left]="'4px solid ' + colorCategoria(art.categoriaId)">
             <div class="ayuda-rapida__guia-cuerpo">
               <span class="ayuda-rapida__guia-categoria">{{ art.categoriaNombre }}</span>
               <h3 class="ayuda-rapida__guia-titulo">
@@ -128,7 +128,7 @@
         ¿No encuentra solución a su problema?
       </h2>
       <p class="ayuda-rapida__soporte-bajada">
-        El equipo de soporte técnico hospitalario está disponible para atenderle.
+        El equipo de la Mesa de Ayuda hospitalaria está disponible para atenderle.
       </p>
     </div>
     <a routerLink="/solicitudes/nuevo" class="ayuda-rapida__btn-reportar">

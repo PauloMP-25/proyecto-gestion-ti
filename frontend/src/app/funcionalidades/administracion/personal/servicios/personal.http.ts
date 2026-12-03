@@ -33,7 +33,14 @@ export class PersonalHttp extends PersonalApi {
       .set('tamano', String(filtro?.tamano ?? 10));
 
     if (filtro?.busqueda && filtro.busqueda.trim()) {
-      params = params.set('busqueda', filtro.busqueda.trim());
+      const q = filtro.busqueda.trim();
+      params = params.set('busqueda', q).set('buscar', q);
+    }
+    if (filtro?.idArea != null) {
+      params = params.set('idArea', String(filtro.idArea));
+    }
+    if (filtro?.rol) {
+      params = params.set('rol', filtro.rol);
     }
 
     return this.http
@@ -94,11 +101,12 @@ export class PersonalHttp extends PersonalApi {
       .pipe(map(aPersonalItem));
   }
 
-  restablecerContrasena(id: number): Observable<ContrasenaTemporalInfo> {
+  restablecerContrasena(id: number, nuevaContrasena?: string): Observable<ContrasenaTemporalInfo> {
+    const body = nuevaContrasena?.trim() ? { nuevaContrasena: nuevaContrasena.trim() } : {};
     return this.http
       .post<RestablecerContrasenaRespuestaDto>(
         `${API_ENDPOINTS.admin.personal}/${id}/restablecer-contrasena`,
-        {}
+        body
       )
       .pipe(map(aContrasenaTemporalInfo));
   }

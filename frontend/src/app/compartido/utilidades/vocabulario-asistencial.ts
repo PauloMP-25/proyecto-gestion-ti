@@ -13,6 +13,7 @@ export const TERMINOS_PROHIBIDOS_USUARIO_FINAL: readonly RegExp[] = [
 // ---- Etapas (usuario final) ----
 export const ETIQUETA_ETAPA: Record<EtapaSeguimiento, string> = {
   REGISTRADO: 'Registrado',
+  EN_CAMINO: 'En camino',
   EN_ATENCION: 'En atención',
   RESUELTO: 'Resuelto',
   CERRADO: 'Cerrado',
@@ -20,6 +21,7 @@ export const ETIQUETA_ETAPA: Record<EtapaSeguimiento, string> = {
 
 export const MENSAJE_ETAPA: Record<EtapaSeguimiento, string> = {
   REGISTRADO:  'Recibimos su solicitud. Un técnico la tomará en breve.',
+  EN_CAMINO:   'Un técnico tomó su solicitud y se dirige hacia su área.',
   EN_ATENCION: 'Un técnico de TI está trabajando en su caso.',
   RESUELTO:    'Su solicitud fue atendida. Necesitamos su confirmación.',
   CERRADO:     'Solicitud cerrada. ¡Gracias por avisarnos!',

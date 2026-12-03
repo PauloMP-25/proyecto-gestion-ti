@@ -3,9 +3,9 @@
   <header class="consola-header">
     <div class="consola-header__izq">
       <div class="titulo-vista">
-        <h1 class="titulo-vista__texto">Incidentes Críticos</h1>
+        <h1 class="titulo-vista__texto">Atenciones Críticas</h1>
         <span class="titulo-vista__conteo">
-          {{ totalActivos() }} {{ totalActivos() === 1 ? 'incidente activo' : 'incidentes activos' }}
+          {{ totalActivos() }} {{ totalActivos() === 1 ? 'caso activo' : 'casos activos' }}
         </span>
       </div>
     </div>
@@ -28,9 +28,9 @@
         <app-boton
           variante="primario"
           icono="add"
-          ariaLabel="Registrar nuevo incidente"
+          ariaLabel="Registrar nueva solicitud"
           (alHacerClick)="nuevoIncidente()">
-          Nuevo Incidente
+          Nueva Solicitud
         </app-boton>
       </div>
     </div>

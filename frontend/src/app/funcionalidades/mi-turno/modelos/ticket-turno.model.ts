@@ -14,6 +14,16 @@ export interface TecnicoAsignado {
   nombre: string;
 }
 
+export interface HistorialTurnoEntrada {
+  fecha: string;
+  usuario: string;
+  accion?: string | null;
+  ipOrigen?: string | null;
+  estadoAnterior: string | null;
+  estadoNuevo: string | null;
+  comentario: string;
+}
+
 export interface TicketTurno {
   id: number;
   codigo: string;
@@ -33,6 +43,7 @@ export interface TicketTurno {
   reabierto: boolean;
   fechaCreacionIso: string;
   sla: SlaTicketVista;
+  historial?: HistorialTurnoEntrada[];
 }
 
 export interface ResumenTurno {

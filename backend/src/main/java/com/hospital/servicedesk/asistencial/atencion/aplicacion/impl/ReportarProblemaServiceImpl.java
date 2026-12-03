@@ -8,22 +8,24 @@ import com.hospital.servicedesk.asistencial.atencion.dominio.objetivo.ResolutorO
 import com.hospital.servicedesk.asistencial.atencion.dto.ContextoAtencionRespuesta;
 import com.hospital.servicedesk.asistencial.atencion.dto.ReportarProblemaSolicitud;
 import com.hospital.servicedesk.entities.Area;
+import com.hospital.servicedesk.entities.Categoria;
 import com.hospital.servicedesk.entities.ElementoConfiguracion;
 import com.hospital.servicedesk.entities.EstadoSLA;
 import com.hospital.servicedesk.entities.EstadoTicket;
 import com.hospital.servicedesk.entities.HistorialTicket;
-import com.hospital.servicedesk.entities.Impacto;
 import com.hospital.servicedesk.entities.Prioridad;
 import com.hospital.servicedesk.entities.Ticket;
-import com.hospital.servicedesk.entities.Urgencia;
 import com.hospital.servicedesk.entities.Usuario;
 import com.hospital.servicedesk.exceptions.RecursoNoEncontradoException;
 import com.hospital.servicedesk.exceptions.ReglaNegocioException;
+import com.hospital.servicedesk.operaciones.compromisos.dominio.PoliticaCompromisoAtencion;
 import com.hospital.servicedesk.repositories.AreaRepository;
+import com.hospital.servicedesk.repositories.CategoriaRepository;
 import com.hospital.servicedesk.repositories.ElementoConfiguracionRepository;
 import com.hospital.servicedesk.repositories.HistorialTicketRepository;
 import com.hospital.servicedesk.repositories.TicketRepository;
 import com.hospital.servicedesk.repositories.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,9 +45,12 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
     private final TicketRepository ticketRepository;
     private final HistorialTicketRepository historialTicketRepository;
     private final ContextoAtencionService contextoAtencionService;
+    private final CategoriaRepository categoriaRepository;
+    private final PoliticaCompromisoAtencion politicaCompromiso;
     private final Map<ObjetivoFalla, ResolutorObjetivoFalla> resolutores;
     private final Clock clock;
 
+    @Autowired
     public ReportarProblemaServiceImpl(
             UsuarioRepository usuarioRepository,
             AreaRepository areaRepository,
@@ -54,7 +59,9 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
             HistorialTicketRepository historialTicketRepository,
             ContextoAtencionService contextoAtencionService,
             List<ResolutorObjetivoFalla> resolutoresLista,
-            Clock clock
+            Clock clock,
+            CategoriaRepository categoriaRepository,
+            PoliticaCompromisoAtencion politicaCompromiso
     ) {
         this.usuarioRepository = usuarioRepository;
         this.areaRepository = areaRepository;
@@ -62,6 +69,8 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
         this.ticketRepository = ticketRepository;
         this.historialTicketRepository = historialTicketRepository;
         this.contextoAtencionService = contextoAtencionService;
+        this.categoriaRepository = categoriaRepository;
+        this.politicaCompromiso = politicaCompromiso;
         this.clock = clock;
 
         this.resolutores = new EnumMap<>(ObjetivoFalla.class);
@@ -75,6 +84,20 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
                 throw new IllegalStateException("Falta implementar ResolutorObjetivoFalla para el objetivo: " + obj);
             }
         }
+    }
+
+    public ReportarProblemaServiceImpl(
+            UsuarioRepository usuarioRepository,
+            AreaRepository areaRepository,
+            ElementoConfiguracionRepository elementoRepository,
+            TicketRepository ticketRepository,
+            HistorialTicketRepository historialTicketRepository,
+            ContextoAtencionService contextoAtencionService,
+            List<ResolutorObjetivoFalla> resolutoresLista,
+            Clock clock
+    ) {
+        this(usuarioRepository, areaRepository, elementoRepository, ticketRepository,
+                historialTicketRepository, contextoAtencionService, resolutoresLista, clock, null, null);
     }
 
     @Override
@@ -100,9 +123,20 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
                 ? elementoRepository.findById(ctx.equipo().id()).orElse(null)
                 : null;
 
-        Prioridad prioridad = calcularPrioridad(solicitud.impacto(), solicitud.urgencia());
-        int horasSla = (prioridad == Prioridad.CRITICA) ? 2 : (prioridad == Prioridad.ALTA ? 4 : 8);
         LocalDateTime ahora = LocalDateTime.now(clock);
+        Prioridad prioridad = (politicaCompromiso != null)
+                ? politicaCompromiso.calcularPrioridad(solicitud.impacto(), solicitud.urgencia())
+                : calcularPrioridadRespaldo(solicitud.impacto(), solicitud.urgencia());
+        LocalDateTime limiteRespuesta = (politicaCompromiso != null)
+                ? politicaCompromiso.calcularLimiteRespuesta(ahora, solicitud.impacto(), solicitud.urgencia(), prioridad)
+                : ahora.plusMinutes(prioridad == Prioridad.CRITICA ? 15 : (prioridad == Prioridad.ALTA ? 30 : 60));
+        LocalDateTime limiteResolucion = (politicaCompromiso != null)
+                ? politicaCompromiso.calcularLimite(ahora, solicitud.impacto(), solicitud.urgencia(), prioridad)
+                : ahora.plusHours(prioridad == Prioridad.CRITICA ? 2 : (prioridad == Prioridad.ALTA ? 4 : 8));
+
+        Categoria categoria = (solicitud.idCategoria() != null && categoriaRepository != null)
+                ? categoriaRepository.findById(solicitud.idCategoria()).orElse(null)
+                : null;
 
         Ticket ticket = Ticket.builder()
                 .tipo(solicitud.tipo())
@@ -112,11 +146,18 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
                 .urgencia(solicitud.urgencia())
                 .prioridad(prioridad)
                 .estado(EstadoTicket.ABIERTO)
+                .nivelSoporte("N1")
+                .categoria(categoria)
                 .area(area)
                 .elementoConfiguracion(ciAfectado != null ? ciAfectado : ciOrigen)
                 .usuarioReporta(usuario)
                 .ipOrigen(ipOrigen)
-                .fechaLimiteResolucion(ahora.plusHours(horasSla))
+                .anexoContacto(solicitud.anexoContacto() != null && !solicitud.anexoContacto().isBlank()
+                        ? solicitud.anexoContacto().trim()
+                        : null)
+                .fechaCreacion(ahora)
+                .fechaLimiteRespuesta(limiteRespuesta)
+                .fechaLimiteResolucion(limiteResolucion)
                 .estadoSla(EstadoSLA.DENTRO_TIEMPO)
                 .build();
 
@@ -131,6 +172,8 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
         HistorialTicket audit = HistorialTicket.builder()
                 .ticket(ticket)
                 .accion("CREACION")
+                .estadoNuevo(EstadoTicket.ABIERTO.name())
+                .ipOrigen(ipOrigen)
                 .detalle(detalle)
                 .usuario(usuario)
                 .fechaAccion(ahora)
@@ -142,11 +185,6 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
     }
 
     private Area resolverAreaFinal(ContextoAtencionRespuesta ctx, ReportarProblemaSolicitud solicitud, Usuario usuario) {
-        if (ctx.estadoDeteccion() == EstadoDeteccion.DETECTADO && ctx.area() != null) {
-            return areaRepository.findById(ctx.area().id())
-                    .orElseThrow(() -> new RecursoNoEncontradoException("Área detectada no encontrada: " + ctx.area().id()));
-        }
-
         if (solicitud.idAreaManual() != null) {
             Area manual = areaRepository.findById(solicitud.idAreaManual())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Área no encontrada con id: " + solicitud.idAreaManual()));
@@ -160,13 +198,19 @@ public class ReportarProblemaServiceImpl implements ReportarProblemaService {
             return usuario.getArea();
         }
 
+        if (ctx.estadoDeteccion() == EstadoDeteccion.DETECTADO && ctx.area() != null) {
+            return areaRepository.findById(ctx.area().id())
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Área detectada no encontrada: " + ctx.area().id()));
+        }
+
         throw new ReglaNegocioException("idAreaManual", "No se detectó el equipo; debe seleccionar el área donde ocurre la falla");
     }
 
-    private Prioridad calcularPrioridad(Impacto imp, Urgencia urg) {
-        if (imp == Impacto.ALTO && urg == Urgencia.ALTA) return Prioridad.CRITICA;
-        if (imp == Impacto.ALTO || urg == Urgencia.ALTA) return Prioridad.ALTA;
-        if (imp == Impacto.BAJO && urg == Urgencia.BAJA) return Prioridad.BAJA;
+    private Prioridad calcularPrioridadRespaldo(com.hospital.servicedesk.entities.Impacto imp, com.hospital.servicedesk.entities.Urgencia urg) {
+        if (imp == com.hospital.servicedesk.entities.Impacto.ALTO && urg == com.hospital.servicedesk.entities.Urgencia.ALTA) return Prioridad.CRITICA;
+        if ((imp == com.hospital.servicedesk.entities.Impacto.ALTO && urg == com.hospital.servicedesk.entities.Urgencia.MEDIA)
+                || (imp == com.hospital.servicedesk.entities.Impacto.MEDIO && urg == com.hospital.servicedesk.entities.Urgencia.ALTA)) return Prioridad.ALTA;
+        if (imp == com.hospital.servicedesk.entities.Impacto.BAJO && urg == com.hospital.servicedesk.entities.Urgencia.BAJA) return Prioridad.BAJA;
         return Prioridad.MEDIA;
     }
 }

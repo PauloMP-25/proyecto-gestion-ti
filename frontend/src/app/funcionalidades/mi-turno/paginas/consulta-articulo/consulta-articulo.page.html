@@ -31,66 +31,136 @@
   <!-- Contenido de la Guía -->
   @else {
     @let art = articulo()!;
+    @let tienePanelDerecho = !!(videoEmbedSeguro() || (art.adjuntos && art.adjuntos.length > 0) || ticketOrigenId());
 
     <article class="articulo-contenido">
-      <div class="articulo-meta">
-        <span class="articulo-categoria">{{ art.categoriaNombre }}</span>
-        @if (ticketOrigenId()) {
-          <span class="articulo-ticket-badge">Vinculado a ticket actual</span>
+      <div class="articulo-grid" [class.articulo-grid--unica]="!tienePanelDerecho">
+        <!-- Columna izquierda: Título, síntoma, causa probable, pasos y precauciones -->
+        <div class="articulo-col-izquierda">
+          <div class="articulo-meta">
+            <span class="articulo-categoria">{{ art.categoriaNombre }}</span>
+            @if (ticketOrigenId()) {
+              <span class="articulo-ticket-badge">Vinculado a ticket actual</span>
+            }
+          </div>
+
+          <h1 class="articulo-titulo">{{ art.titulo }}</h1>
+
+          <!-- Bloque Síntoma -->
+          <section class="bloque-seccion bloque-seccion--sintoma">
+            <h2 class="bloque-seccion__titulo">
+              <app-icono nombre="report_problem" tamano="sm" aria-hidden="true"></app-icono>
+              <span>Síntoma reportado</span>
+            </h2>
+            <p class="bloque-seccion__texto">{{ art.sintoma }}</p>
+          </section>
+
+          <!-- Bloque Causa Raíz -->
+          @if (art.causaRaiz) {
+            <section class="bloque-seccion bloque-seccion--causa">
+              <h2 class="bloque-seccion__titulo">
+                <app-icono nombre="psychology" tamano="sm" aria-hidden="true"></app-icono>
+                <span>Causa probable</span>
+              </h2>
+              <p class="bloque-seccion__texto">{{ art.causaRaiz }}</p>
+            </section>
+          }
+
+          <!-- Bloque Pasos de Solución -->
+          <section class="bloque-seccion bloque-seccion--pasos">
+            <h2 class="bloque-seccion__titulo">
+              <app-icono nombre="format_list_numbered" tamano="sm" aria-hidden="true"></app-icono>
+              <span>Procedimiento de solución paso a paso</span>
+            </h2>
+            <ol class="lista-pasos">
+              @for (paso of art.pasos; track $index) {
+                <li class="paso-item">
+                  <span class="paso-item__numero">{{ $index + 1 }}</span>
+                  <p class="paso-item__texto">{{ paso }}</p>
+                </li>
+              }
+            </ol>
+          </section>
+
+          <!-- Bloque Precauciones -->
+          @if (art.precauciones && art.precauciones.length > 0) {
+            <section class="bloque-seccion bloque-seccion--causa">
+              <h2 class="bloque-seccion__titulo">
+                <app-icono nombre="warning" tamano="sm" aria-hidden="true"></app-icono>
+                <span>Precauciones importantes</span>
+              </h2>
+              <ul class="articulo-precauciones">
+                @for (prec of art.precauciones; track $index) {
+                  <li>{{ prec }}</li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+
+        <!-- Columna derecha: Video, documentos descargables y acción de vinculación -->
+        @if (tienePanelDerecho) {
+          <aside class="articulo-col-derecha" aria-label="Multimedia, adjuntos y acción">
+            @if (videoEmbedSeguro(); as videoSrc) {
+              <section class="bloque-seccion bloque-seccion--pasos">
+                <h2 class="bloque-seccion__titulo">
+                  <app-icono nombre="play_arrow" tamano="sm" aria-hidden="true"></app-icono>
+                  <span>Video explicativo</span>
+                </h2>
+                <div class="articulo-video">
+                  <iframe
+                    [src]="videoSrc"
+                    [title]="'Video explicativo de ' + art.titulo"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                    loading="lazy"
+                  ></iframe>
+                </div>
+              </section>
+            }
+
+            @if (art.adjuntos && art.adjuntos.length > 0) {
+              <section class="bloque-seccion bloque-seccion--pasos">
+                <h2 class="bloque-seccion__titulo">
+                  <app-icono nombre="description" tamano="sm" aria-hidden="true"></app-icono>
+                  <span>Documentos de apoyo descargables</span>
+                </h2>
+                <ul class="articulo-adjuntos">
+                  @for (adj of art.adjuntos; track adj.id) {
+                    <li class="articulo-adjuntos__item">
+                      <span class="articulo-adjuntos__info">
+                        <app-icono nombre="description" tamano="sm" aria-hidden="true"></app-icono>
+                        <span>{{ adj.nombreOriginal }} ({{ formatearTamano(adj.tamanoBytes) }})</span>
+                      </span>
+                      <button
+                        type="button"
+                        class="btn-descargar-adjunto"
+                        (click)="descargarAdjunto(adj)"
+                      >
+                        <app-icono nombre="arrow_downward" tamano="xs" aria-hidden="true"></app-icono>
+                        <span>Descargar</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (ticketOrigenId()) {
+              <div class="articulo-accion-inferior">
+                <button
+                  type="button"
+                  class="btn-usar-ticket"
+                  (click)="usarEnTicket()"
+                  aria-label="Vincular esta solución al ticket de atención actual">
+                  <app-icono nombre="assignment_turned_in" tamano="sm" aria-hidden="true"></app-icono>
+                  <span>Usar esta solución en el ticket</span>
+                </button>
+              </div>
+            }
+          </aside>
         }
       </div>
-
-      <h1 class="articulo-titulo">{{ art.titulo }}</h1>
-
-      <!-- Bloque Síntoma -->
-      <section class="bloque-seccion bloque-seccion--sintoma">
-        <h2 class="bloque-seccion__titulo">
-          <app-icono nombre="report_problem" tamano="sm" aria-hidden="true"></app-icono>
-          <span>Síntoma reportado</span>
-        </h2>
-        <p class="bloque-seccion__texto">{{ art.sintoma }}</p>
-      </section>
-
-      <!-- Bloque Causa Raíz -->
-      @if (art.causaRaiz) {
-        <section class="bloque-seccion bloque-seccion--causa">
-          <h2 class="bloque-seccion__titulo">
-            <app-icono nombre="psychology" tamano="sm" aria-hidden="true"></app-icono>
-            <span>Causa probable</span>
-          </h2>
-          <p class="bloque-seccion__texto">{{ art.causaRaiz }}</p>
-        </section>
-      }
-
-      <!-- Bloque Pasos de Solución -->
-      <section class="bloque-seccion bloque-seccion--pasos">
-        <h2 class="bloque-seccion__titulo">
-          <app-icono nombre="format_list_numbered" tamano="sm" aria-hidden="true"></app-icono>
-          <span>Procedimiento de solución paso a paso</span>
-        </h2>
-        <ol class="lista-pasos">
-          @for (paso of art.pasos; track $index) {
-            <li class="paso-item">
-              <span class="paso-item__numero">{{ $index + 1 }}</span>
-              <p class="paso-item__texto">{{ paso }}</p>
-            </li>
-          }
-        </ol>
-      </section>
-
-      <!-- Acción: Usar en el Ticket si proviene de una ficha -->
-      @if (ticketOrigenId()) {
-        <div class="articulo-accion-inferior">
-          <button
-            type="button"
-            class="btn-usar-ticket"
-            (click)="usarEnTicket()"
-            aria-label="Vincular esta solución al ticket de atención actual">
-            <app-icono nombre="assignment_turned_in" tamano="sm" aria-hidden="true"></app-icono>
-            <span>Usar esta solución en el ticket</span>
-          </button>
-        </div>
-      }
     </article>
   }
 </div>

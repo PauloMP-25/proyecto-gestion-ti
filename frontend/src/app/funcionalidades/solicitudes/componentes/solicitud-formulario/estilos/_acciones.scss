@@ -1,0 +1,111 @@
+@use 'estilos/mixins/responsive' as r;
+
+.borrador-aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin: var(--espacio-2) 0 0;
+}
+
+.footer-acciones {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--espacio-3);
+  padding-block-start: var(--espacio-4);
+  border-block-start: 1px solid var(--color-border-subtle);
+  margin-top: var(--espacio-3);
+
+  @include r.desde(sm) {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__izq,
+  &__der {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-2);
+    inline-size: 100%;
+
+    @include r.desde(sm) {
+      inline-size: auto;
+    }
+  }
+
+  &__izq {
+    justify-content: flex-start;
+  }
+
+  &__der {
+    justify-content: flex-end;
+  }
+}
+
+.btn-cancelar,
+.btn-atras,
+.btn-siguiente,
+.btn-enviar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  min-height: 48px; /* Touch target optimo */
+  padding: var(--espacio-3) var(--espacio-5);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-base); /* 16px legible para botones principales */
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  inline-size: 100%;
+
+  @include r.desde(sm) {
+    inline-size: auto;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #701C1C;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-cancelar,
+.btn-atras {
+  border: 1.5px solid var(--color-border-subtle);
+  background-color: #FFFFFF;
+  color: var(--color-text-main);
+
+  &:hover:not(:disabled) {
+    background-color: #F8FAFC;
+    border-color: #94A3B8;
+  }
+}
+
+.btn-siguiente,
+.btn-enviar {
+  border: 1.5px solid #701C1C;
+  background-color: #701C1C;
+  color: #FFFFFF;
+
+  &:hover:not(:disabled) {
+    background-color: #551414;
+    border-color: #551414;
+  }
+}
+
+.btn-enviar {
+  background-color: #1B5E20; /* Verde MINSA éxito */
+  border-color: #1B5E20;
+
+  &:hover:not(:disabled) {
+    background-color: #144918;
+    border-color: #144918;
+  }
+}

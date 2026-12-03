@@ -12,9 +12,10 @@ import { DistribucionTipoComponent } from '../../componentes/distribucion-tipo/d
 import { GraficoCargaTurnosComponent } from '../../componentes/grafico-carga-turnos/grafico-carga-turnos.component';
 import { GraficoEstadoEquiposComponent } from '../../componentes/grafico-estado-equipos/grafico-estado-equipos.component';
 import { RelojTicketActivoComponent } from '../../componentes/reloj-ticket-activo/reloj-ticket-activo.component';
-import { BotonComponent } from '../../../../compartido/ui/atomos/boton/boton.component';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
+import { EsqueletoComponent } from '../../../../compartido/ui/atomos/esqueleto/esqueleto.component';
 import { TicketResumen } from '../../../../compartido/modelos/ticket-resumen.model';
+import { EstadoTicket } from '../../../../compartido/modelos/estado-ticket.enum';
 
 import { HttpClient } from '@angular/common/http';
 import { API_ENDPOINTS } from '../../../../nucleo/config/api-endpoints';
@@ -37,8 +38,8 @@ export type TipoPestanaPanel = 'metricas' | 'graficos';
     GraficoCargaTurnosComponent,
     GraficoEstadoEquiposComponent,
     RelojTicketActivoComponent,
-    BotonComponent,
     IconoComponent,
+    EsqueletoComponent,
     DialogoEscalarTicketComponent,
     DialogoResolverTicketComponent,
   ],
@@ -58,31 +59,38 @@ export class PanelControlComponent implements OnInit, OnDestroy {
   readonly descargandoPdf = signal<boolean>(false);
 
 
+  readonly cargandoMetricas = this.panelService.cargandoMetricas;
   readonly periodoSeleccionado = this.panelService.periodoSeleccionado;
 
   cambiarPeriodo(periodo: 'hoy' | '7d' | '30d'): void {
     this.panelService.periodoSeleccionado.set(periodo);
   }
 
-  descargarReportePdf(): void {
-    if (this.descargandoPdf()) return;
+  private formatearFechaLocalParam(fecha: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${fecha.getFullYear()}-${pad(fecha.getMonth() + 1)}-${pad(fecha.getDate())}`;
+  }
 
-    this.descargandoPdf.set(true);
+  private construirRangoFechasQuery(): string {
     const ahora = new Date();
-    let fechaInicio: Date | null = null;
     const p = this.periodoSeleccionado();
+    let fechaInicio: Date;
     if (p === 'hoy') {
       fechaInicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
     } else if (p === '7d') {
       fechaInicio = new Date(ahora.getTime() - 7 * 24 * 60 * 60 * 1000);
-    } else if (p === '30d') {
+    } else {
       fechaInicio = new Date(ahora.getTime() - 30 * 24 * 60 * 60 * 1000);
     }
+    return `?desde=${this.formatearFechaLocalParam(fechaInicio)}&hasta=${this.formatearFechaLocalParam(ahora)}`;
+  }
 
-    let url = API_ENDPOINTS.reportes.ejecutivoPdf;
-    if (fechaInicio) {
-      url += `?fechaInicio=${fechaInicio.toISOString()}&fechaFin=${ahora.toISOString()}`;
-    }
+  descargarReportePdf(): void {
+    if (this.descargandoPdf()) return;
+
+    this.descargandoPdf.set(true);
+    const p = this.periodoSeleccionado();
+    const url = `${API_ENDPOINTS.reportes.ejecutivoPdf}${this.construirRangoFechasQuery()}`;
 
     this.http
       .get(url, { responseType: 'blob' })
@@ -122,7 +130,8 @@ export class PanelControlComponent implements OnInit, OnDestroy {
     if (this.enviandoCorreo()) return;
 
     this.enviandoCorreo.set(true);
-    this.http.post<any>(API_ENDPOINTS.reportes.enviarCorreo, {}).subscribe({
+    const urlCorreo = `${API_ENDPOINTS.reportes.enviarCorreo}${this.construirRangoFechasQuery()}`;
+    this.http.post<any>(urlCorreo, {}).subscribe({
       next: (res) => {
         this.enviandoCorreo.set(false);
         this.notificacion.exito(res?.mensaje || 'Informe ejecutivo oficial enviado al correo institucional.');
@@ -150,15 +159,23 @@ export class PanelControlComponent implements OnInit, OnDestroy {
   readonly ticketParaAccion = signal<TicketResumen | null>(null);
 
   ngOnInit(): void {
+    this.panelService.periodoSeleccionado.set('hoy');
     this.panelService.refrescarDatos();
   }
 
   constructor() {
-    // Inicializar el ticket en atención con el primer ticket crítico si existe
-    const tickets = this.panelService.ticketsFiltrados();
-    if (tickets.length > 0) {
-      this.ticketEnAtencion.set(tickets[0]);
-    }
+    // Sincronizar reactivamente el ticket en atención activa con el más prioritario de la cola activa
+    effect(() => {
+      const tickets = this.panelService.ticketsFiltrados();
+      const actual = this.ticketEnAtencion();
+      if (tickets.length > 0) {
+        if (!actual || !tickets.some((t) => t.id === actual.id)) {
+          this.ticketEnAtencion.set(tickets[0]);
+        }
+      } else {
+        this.ticketEnAtencion.set(null);
+      }
+    });
 
     // Sincronizar automáticamente la submiga activa con la pestaña seleccionada
     effect(() => {
@@ -189,6 +206,30 @@ export class PanelControlComponent implements OnInit, OnDestroy {
     this.ticketEnAtencion.set(ticket);
   }
 
+  onAtenderTicket(ticket: TicketResumen): void {
+    if (this.procesandoAccion()) return;
+    this.procesandoAccion.set(true);
+    this.ticketsService.tomar(Number(ticket.id)).subscribe({
+      next: () => {
+        this.procesandoAccion.set(false);
+        this.ticketEnAtencion.set({
+          ...ticket,
+          estado: EstadoTicket.EN_PROCESO,
+        });
+        this.notificacion.exito(`Atención iniciada para el ticket ${ticket.codigo}. El estado cambió a En Proceso.`);
+        this.panelService.refrescarDatos();
+      },
+      error: () => {
+        this.procesandoAccion.set(false);
+        this.notificacion.error(`No se pudo iniciar la atención del ticket ${ticket.codigo}.`);
+      },
+    });
+  }
+
+  onVerDetalleTicket(ticket: TicketResumen): void {
+    this.router.navigate(['/incidentes', ticket.id]);
+  }
+
   onResolverTicket(ticket: TicketResumen): void {
     this.ticketParaAccion.set(ticket);
     this.modalResolverAbierto.set(true);
@@ -213,7 +254,7 @@ export class PanelControlComponent implements OnInit, OnDestroy {
       next: () => {
         this.procesandoAccion.set(false);
         this.modalEscalarAbierto.set(false);
-        this.notificacion.exito('Ticket derivado al Nivel 2 (Especialista TI).');
+        this.notificacion.exito('Ticket escalado al Administrador.');
         this.panelService.refrescarDatos();
       },
       error: () => {

@@ -13,7 +13,7 @@
     <header class="dialogo__cabecera">
       <div>
         <h2 class="dialogo__titulo" id="titulo-dialogo-escalar">
-          Escalar a Nivel 2
+          Escalar a Administrador
         </h2>
         <p class="dialogo__subtitulo">
           <span class="dialogo__codigo">{{ codigo() }}</span>
@@ -38,49 +38,16 @@
       <div class="dialogo__aviso-derivacion">
         <app-icono nombre="trending_up" aria-hidden="true" />
         <div>
-          <strong>Derivación a Nivel 2 (Especialista TI)</strong>
-          <p>El ticket saldrá de su turno y será asignado al área especializada correspondiente.</p>
-        </div>
-      </div>
-
-      <!-- Sugerencias rápidas -->
-      <div class="dialogo__sugerencias">
-        <span class="dialogo__sugerencias-label">Sugerencias rápidas:</span>
-        <div class="dialogo__chips" role="group" aria-label="Sugerencias de motivo técnico">
-          @for (sug of sugerencias; track sug) {
-            <button
-              type="button"
-              class="dialogo__chip"
-              (click)="aplicarSugerencia(sug)"
-              [disabled]="procesando()"
-            >
-              + {{ sug }}
-            </button>
-          }
+          <strong>Derivación al Administrador</strong>
+          <p>El ticket saldrá de su turno y quedará disponible para que un Administrador lo atienda.</p>
         </div>
       </div>
 
       <!-- Formulario -->
       <form [formGroup]="form" (ngSubmit)="enviar()" id="form-escalar" novalidate>
         <div class="dialogo__campo">
-          <label class="dialogo__label" for="escalar-categoria">
-            Especialidad o área técnica sugerida (opcional)
-          </label>
-          <select
-            id="escalar-categoria"
-            class="dialogo__select"
-            formControlName="categoriaN2Id"
-          >
-            <option [ngValue]="null">-- Sin especialidad específica (Bandeja general N2) --</option>
-            @for (esp of especialidadesN2; track esp.id) {
-              <option [ngValue]="esp.id">{{ esp.nombre }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="dialogo__campo">
           <label class="dialogo__label" for="escalar-motivo">
-            Motivo de la derivación a Nivel 2 *
+            Motivo de la derivación al Administrador *
           </label>
           <textarea
             id="escalar-motivo"
@@ -89,7 +56,7 @@
             rows="4"
             maxlength="350"
             aria-describedby="ayuda-motivo-escalar error-motivo"
-            placeholder="Describa por qué requiere atención especializada de Nivel 2…"
+            placeholder="Describa por qué requiere atención del Administrador…"
           ></textarea>
           <div class="dialogo__pie-campo">
             <span id="ayuda-motivo-escalar" class="dialogo__hint">
@@ -158,7 +125,7 @@
             <span>Escalando…</span>
           } @else {
             <app-icono nombre="trending_up" aria-hidden="true" />
-            <span>Escalar a Nivel 2</span>
+            <span>Escalar a Administrador</span>
           }
         </button>
       </div>

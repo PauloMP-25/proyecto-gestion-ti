@@ -20,7 +20,11 @@
           <span class="material-symbols-outlined" aria-hidden="true">add</span>
           Registrar otro
         </button>
-        <a [routerLink]="rutaMisSolicitudes()" class="btn-primario">
+        <button type="button" class="btn-primario" (click)="irAlDetalleTicket(ticket)">
+          <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+          Ver seguimiento
+        </button>
+        <a [routerLink]="rutaMisSolicitudes()" class="btn-secundario">
           <span class="material-symbols-outlined" aria-hidden="true">list_alt</span>
           {{ textoMisSolicitudes() }}
         </a>

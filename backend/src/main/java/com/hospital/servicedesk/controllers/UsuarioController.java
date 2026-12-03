@@ -27,6 +27,7 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     @GetMapping("/usuarios/tecnicos")
+    @PreAuthorize("hasAnyRole('PRACTICANTE', 'ADMINISTRADOR')")
     public ResponseEntity<List<UsuarioRespuesta>> getTecnicosActivos() {
         return ResponseEntity.ok(usuarioService.getTecnicosActivos());
     }
@@ -71,8 +72,11 @@ public class UsuarioController {
 
     @PostMapping({"/usuarios/{id}/restablecer-contrasena", "/admin/personal/{id}/restablecer-contrasena"})
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ResponseEntity<RestablecerContrasenaRespuesta> restablecerContrasena(@PathVariable Integer id) {
-        return ResponseEntity.ok(usuarioService.restablecerContrasena(id));
+    public ResponseEntity<RestablecerContrasenaRespuesta> restablecerContrasena(
+            @PathVariable Integer id,
+            @RequestBody(required = false) Map<String, String> body) {
+        String nuevaContrasena = body != null ? body.get("nuevaContrasena") : null;
+        return ResponseEntity.ok(usuarioService.restablecerContrasena(id, nuevaContrasena));
     }
 
     @PutMapping("/cuenta/contrasena")

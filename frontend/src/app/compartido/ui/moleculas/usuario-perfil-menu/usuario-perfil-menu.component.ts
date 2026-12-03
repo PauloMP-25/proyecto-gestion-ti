@@ -39,6 +39,11 @@ export class UsuarioPerfilMenuComponent {
     this.abierto.set(false);
   }
 
+  cambiarContrasenaAccion(): void {
+    this.abierto.set(false);
+    this.alCambiarContrasena.emit();
+  }
+
   cerrarSesionAccion(): void {
     this.abierto.set(false);
     this.alCerrarSesion.emit();

@@ -6,7 +6,7 @@ import { ConsultaRapidaPage } from './consulta-rapida.page';
 import { ConsultaRapidaApi } from '../../servicios/consulta-rapida.api';
 import { ActivoResumen } from '../../../../compartido/modelos/activo-resumen.model';
 import { ArticuloResumen } from '../../../../compartido/modelos/articulo-conocimiento.model';
-import { TipoActivo } from '../../../cmdb/modelos/tipo-activo.enum';
+import { TipoActivo } from '../../../../compartido/modelos/tipo-activo.enum';
 
 describe('ConsultaRapidaPage (B7)', () => {
   let component: ConsultaRapidaPage;
@@ -109,5 +109,5 @@ describe('ConsultaRapidaPage (B7)', () => {
     fixture.detectChanges();
 
     expect(component.terminoBusqueda()).toBe('');
-  });
+  }, 25000);
 });

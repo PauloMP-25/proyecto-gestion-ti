@@ -34,22 +34,54 @@
     }
 
     <div class="tarjeta-calificacion__estrellas-contenedor">
+      <span class="tarjeta-calificacion__subpregunta">1. Calidad general de la atención recibida:</span>
       <app-calificacion-estrellas
         [valorInicial]="puntuacion()"
         (calificacionSeleccionada)="onPuntuacionCambiada($event)"
       ></app-calificacion-estrellas>
     </div>
 
+    <!-- Pregunta rápida de oportunidad y tiempo de respuesta (CSAT) -->
+    <div class="tarjeta-calificacion__velocidad-bloque">
+      <span class="tarjeta-calificacion__subpregunta">2. ¿El tiempo de atención fue oportuno para continuar su labor asistencial?</span>
+      <div class="tarjeta-calificacion__opciones-velocidad" role="radiogroup" aria-label="Tiempo de respuesta">
+        <button
+          type="button"
+          class="btn-opcion-velocidad"
+          [class.btn-opcion-velocidad--activo]="velocidad() === 'Rápida y oportuna'"
+          (click)="seleccionarVelocidad('Rápida y oportuna')">
+          <app-icono nombre="trending_up" tamano="xs"></app-icono>
+          <span>Rápida y oportuna</span>
+        </button>
+        <button
+          type="button"
+          class="btn-opcion-velocidad"
+          [class.btn-opcion-velocidad--activo]="velocidad() === 'Aceptable'"
+          (click)="seleccionarVelocidad('Aceptable')">
+          <app-icono nombre="schedule" tamano="xs"></app-icono>
+          <span>Tiempo aceptable</span>
+        </button>
+        <button
+          type="button"
+          class="btn-opcion-velocidad"
+          [class.btn-opcion-velocidad--activo]="velocidad() === 'Demoró más de lo esperado'"
+          (click)="seleccionarVelocidad('Demoró más de lo esperado')">
+          <app-icono nombre="hourglass_empty" tamano="xs"></app-icono>
+          <span>Demoró demasiado</span>
+        </button>
+      </div>
+    </div>
+
     <div class="tarjeta-calificacion__comentario-bloque">
       <label for="comentario-calificacion" class="tarjeta-calificacion__label">
-        Comentario adicional (opcional):
+        3. Comentario adicional u observación (opcional):
       </label>
       <textarea
         id="comentario-calificacion"
         class="tarjeta-calificacion__textarea"
         rows="2"
         maxlength="300"
-        placeholder="¿Desea agregar alguna observación o sugerencia sobre la atención?..."
+        placeholder="¿Desea agregar alguna observación o felicitación sobre la atención?..."
         [ngModel]="comentario()"
         (ngModelChange)="comentario.set($event)"
         [disabled]="enviando()"
@@ -67,8 +99,8 @@
         [attr.aria-busy]="enviando()"
         (click)="enviar()"
       >
-        <app-icono nombre="send" tamano="sm"></app-icono>
-        <span>{{ enviando() ? 'Enviando...' : 'Enviar opinión' }}</span>
+        <app-icono nombre="task_alt" tamano="sm"></app-icono>
+        <span>{{ enviando() ? 'Guardando y cerrando...' : 'Enviar Calificación y Cerrar Solicitud' }}</span>
       </button>
 
       <button
@@ -76,8 +108,8 @@
         class="tarjeta-calificacion__btn tarjeta-calificacion__btn--posponer"
         [disabled]="enviando()"
         (click)="posponer()"
-      >
-        <span>Ahora no</span>
+        title="Finalizar la atención y cerrar la solicitud sin encuesta">
+        <span>Omitir y Cerrar Solicitud</span>
       </button>
     </div>
   }

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TarjetaActivoComponent } from './tarjeta-activo.component';
 import { ActivoResumen } from '../../../../compartido/modelos/activo-resumen.model';
-import { TipoActivo } from '../../../cmdb/modelos/tipo-activo.enum';
+import { TipoActivo } from '../../../../compartido/modelos/tipo-activo.enum';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 describe('TarjetaActivoComponent', () => {

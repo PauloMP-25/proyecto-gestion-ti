@@ -5,5 +5,8 @@
     Su rol actual no tiene permisos para ver esta sección.
     Si cree que es un error, contacte a la Oficina de Informática.
   </p>
-  <a routerLink="/incidentes/mis-tickets" class="acceso-denegado__enlace">Ir a Mis Tickets</a>
+  <a [routerLink]="rutaPrincipal()" class="acceso-denegado__enlace">
+    <span class="material-symbols-outlined" aria-hidden="true">home</span>
+    <span>Volver a mi panel principal</span>
+  </a>
 </div>

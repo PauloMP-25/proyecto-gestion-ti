@@ -4,6 +4,6 @@ export enum NivelSoporte {
 }
 
 export const NivelSoporteEtiquetas: Record<NivelSoporte, string> = {
-  [NivelSoporte.N1]: 'Soporte operativo',
-  [NivelSoporte.N2]: 'Especialista TI',
+  [NivelSoporte.N1]: 'Practicante',
+  [NivelSoporte.N2]: 'Administrador',
 };

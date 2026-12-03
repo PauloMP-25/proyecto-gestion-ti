@@ -21,5 +21,6 @@ public interface UsuarioService {
     UsuarioRespuesta updateUsuario(Integer id, UsuarioActualizarRequest request);
     UsuarioRespuesta toggleActivo(Integer id);
     RestablecerContrasenaRespuesta restablecerContrasena(Integer id);
+    RestablecerContrasenaRespuesta restablecerContrasena(Integer id, String nuevaContrasenaManual);
     void cambiarContrasena(String email, String actual, String nuevaContrasena);
 }

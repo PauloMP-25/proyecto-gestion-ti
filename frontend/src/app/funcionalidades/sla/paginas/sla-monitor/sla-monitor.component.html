@@ -13,20 +13,34 @@
       </div>
     </div>
 
-    <div class="header-acciones">
-      <button 
-        type="button" 
-        class="btn-configurar-sla" 
-        (click)="irAConfiguracion()">
-        <app-icono nombre="settings" tamano="xs"></app-icono>
-        <span>Configurar Matriz y Umbrales</span>
-      </button>
-    </div>
+    @if (esAdmin()) {
+      <div class="header-acciones">
+        <button 
+          type="button" 
+          class="btn-configurar-sla" 
+          (click)="irAConfiguracion()">
+          <app-icono nombre="settings" tamano="xs"></app-icono>
+          <span>Configurar Matriz y Umbrales</span>
+        </button>
+      </div>
+    }
   </header>
 
   <!-- GRID DE KPIS GLOBALES -->
+  @if (cargandoMetricas()) {
+    <section class="kpi-grid" aria-label="Cargando métricas de compromisos" aria-busy="true">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="kpi-card">
+          <div class="kpi-card__info" style="width: 100%; gap: 0.5rem;">
+            <app-esqueleto ancho="60%" alto="1.75rem"></app-esqueleto>
+            <app-esqueleto ancho="85%" alto="0.875rem"></app-esqueleto>
+          </div>
+        </div>
+      }
+    </section>
+  } @else {
   @let m = metricasGlobales();
-  <section class="kpi-grid" aria-label="Métricas Globales de SLA">
+  <section class="kpi-grid" aria-label="Métricas Globales de Compromisos">
     <div class="kpi-card kpi-card--destacado">
       <div class="kpi-card__icono kpi-card__icono--cumplimiento">
         <app-icono nombre="verified" tamano="sm"></app-icono>
@@ -77,6 +91,7 @@
       </div>
     </div>
   </section>
+  }
 
   <!-- PANEL DE DOS COLUMNAS: CUMPLIMIENTO POR ÁREAS Y TIEMPOS PROMEDIO -->
   <div class="grid-rendimiento-areas">
@@ -85,7 +100,7 @@
       <div class="tarjeta-bloque__header">
         <h3 class="tarjeta-bloque__titulo">
           <app-icono nombre="local_hospital" tamano="xs"></app-icono>
-          Cumplimiento de SLA por Servicio Clínico
+          Cumplimiento por Servicio Clínico
         </h3>
         <span class="badge-indicador">Meta: ≥ 90%</span>
       </div>
@@ -125,7 +140,7 @@
     </section>
 
     <!-- COMPROMISOS PACTADOS EN EL HOSPITAL -->
-    <section class="tarjeta-bloque" aria-label="Compromisos Oficiales de SLA">
+    <section class="tarjeta-bloque" aria-label="Compromisos Oficiales de Atención">
       <div class="tarjeta-bloque__header">
         <h3 class="tarjeta-bloque__titulo">
           <app-icono nombre="gavel" tamano="xs"></app-icono>
@@ -146,7 +161,7 @@
               </span>
               <strong class="regla-card__nombre">{{ regla.nombre }}</strong>
               <span class="regla-card__cobertura">
-                {{ regla.aplicaHorarioLaboral ? 'Horario Laboral' : '24/7 STAT' }}
+                {{ regla.aplicaHorarioLaboral ? 'Horario Laboral' : '24/7' }}
               </span>
             </div>
 
@@ -241,7 +256,7 @@
               @if (ticket.minutosRestantes > 0) {
                 <span>Ventana Restante: <strong>{{ ticket.minutosRestantes }} min</strong></span>
               } @else {
-                <span class="text--incumplido"><strong>Excedido por {{ ticket.minutosConsumidos - ticket.tiempoTotalMinutos }} min</strong></span>
+                <span class="text--incumplido"><strong>Vencido</strong></span>
               }
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { TipoActivo } from '../../funcionalidades/cmdb/modelos/tipo-activo.enum';
+import { TipoActivo } from './tipo-activo.enum';
 
 export type TipoCI = TipoActivo;
 

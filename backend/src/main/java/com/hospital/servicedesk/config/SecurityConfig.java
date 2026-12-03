@@ -42,14 +42,30 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
-                // Único endpoint público sin autenticación: Login
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/login").permitAll()
+                // Endpoints públicos sin autenticación previa: Login, Refresh y Portal Público de Ayuda
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/login", "/api/auth/refresh").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/publico/**").permitAll()
 
                 // Endpoints administrativos restringidos exclusivamente al rol ADMINISTRADOR
                 .requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
 
                 // Todo lo demás requiere sesión activa autenticada
                 .anyRequest().authenticated()
+            )
+
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((request, response, authException) -> {
+                    response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json");
+                    response.setCharacterEncoding("UTF-8");
+                    response.getWriter().write("{\"status\":401,\"codigo\":\"NO_AUTENTICADO\",\"mensaje\":\"Debe iniciar sesión para acceder a este recurso.\"}");
+                })
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json");
+                    response.setCharacterEncoding("UTF-8");
+                    response.getWriter().write("{\"status\":403,\"codigo\":\"ROL_NO_PERMITIDO\",\"mensaje\":\"No tiene permisos para realizar esta acción.\"}");
+                })
             )
 
             .authenticationProvider(authenticationProvider())

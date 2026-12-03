@@ -59,7 +59,7 @@ export class BarraAccionesTicketComponent {
       case 'RESOLVER':
         return 'Resolver ticket';
       case 'ESCALAR':
-        return 'Escalar a Nivel 2';
+        return 'Escalar a Administrador';
       default:
         return 'Continuar';
     }

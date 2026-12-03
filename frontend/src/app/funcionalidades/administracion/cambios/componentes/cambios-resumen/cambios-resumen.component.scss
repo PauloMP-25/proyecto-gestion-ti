@@ -1,0 +1,27 @@
+:host {
+  display: block;
+}
+
+.resumen {
+  display: flex;
+  gap: var(--espacio-2);
+  margin-block-end: var(--espacio-4);
+  padding-block-end: var(--espacio-1);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+
+  app-chip-filtro {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+
+    ::ng-deep .chip {
+      min-block-size: var(--touch-min);
+    }
+  }
+
+  @media (min-width: 768px) {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}

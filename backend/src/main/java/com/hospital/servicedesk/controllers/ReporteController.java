@@ -1,6 +1,7 @@
 package com.hospital.servicedesk.controllers;
 
 import com.hospital.servicedesk.entities.Usuario;
+import com.hospital.servicedesk.exceptions.ReglaNegocioException;
 import com.hospital.servicedesk.repositories.UsuarioRepository;
 import com.hospital.servicedesk.services.ReporteEjecutivoPdfService;
 import lombok.RequiredArgsConstructor;
@@ -30,30 +31,21 @@ public class ReporteController {
     public ResponseEntity<byte[]> descargarReporteEjecutivoPdf(
             @RequestParam(required = false) String desde,
             @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String fechaInicio,
+            @RequestParam(required = false) String fechaFin,
             Authentication auth
     ) {
-        LocalDateTime fInicio = null;
-        LocalDateTime fFin = null;
-
-        if (desde != null && !desde.isBlank()) {
-            try {
-                fInicio = LocalDateTime.parse(desde);
-            } catch (Exception e) {
-                log.warn("Formato inválido para parámetro 'desde': {}", desde);
-            }
-        }
-
-        if (hasta != null && !hasta.isBlank()) {
-            try {
-                fFin = LocalDateTime.parse(hasta);
-            } catch (Exception e) {
-                log.warn("Formato inválido para parámetro 'hasta': {}", hasta);
-            }
+        String desdeEfectivo = (desde != null && !desde.isBlank()) ? desde : fechaInicio;
+        String hastaEfectivo = (hasta != null && !hasta.isBlank()) ? hasta : fechaFin;
+        LocalDateTime fInicio = parsearFecha(desdeEfectivo, "desde", false);
+        LocalDateTime fFin = parsearFecha(hastaEfectivo, "hasta", true);
+        if (fInicio != null && fFin != null && fInicio.isAfter(fFin)) {
+            throw new ReglaNegocioException("desde", "La fecha de inicio no puede ser posterior a la fecha de fin.");
         }
 
         String username = auth != null ? auth.getName() : "admin";
         log.info("Generando informe ejecutivo PDF solicitado por: {} | Filtros: desde='{}', hasta='{}'",
-                username, desde != null ? desde : "TODOS", hasta != null ? hasta : "TODOS");
+                username, desdeEfectivo != null ? desdeEfectivo : "TODOS", hastaEfectivo != null ? hastaEfectivo : "TODOS");
 
         byte[] pdfBytes = reporteService.generarReporteEjecutivoPdf(fInicio, fFin, username);
 
@@ -74,25 +66,16 @@ public class ReporteController {
     public ResponseEntity<Map<String, Object>> enviarReporteEjecutivoCorreo(
             @RequestParam(required = false) String desde,
             @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String fechaInicio,
+            @RequestParam(required = false) String fechaFin,
             Authentication auth
     ) {
-        LocalDateTime fInicio = null;
-        LocalDateTime fFin = null;
-
-        if (desde != null && !desde.isBlank()) {
-            try {
-                fInicio = LocalDateTime.parse(desde);
-            } catch (Exception e) {
-                log.warn("Formato inválido para parámetro 'desde': {}", desde);
-            }
-        }
-
-        if (hasta != null && !hasta.isBlank()) {
-            try {
-                fFin = LocalDateTime.parse(hasta);
-            } catch (Exception e) {
-                log.warn("Formato inválido para parámetro 'hasta': {}", hasta);
-            }
+        String desdeEfectivo = (desde != null && !desde.isBlank()) ? desde : fechaInicio;
+        String hastaEfectivo = (hasta != null && !hasta.isBlank()) ? hasta : fechaFin;
+        LocalDateTime fInicio = parsearFecha(desdeEfectivo, "desde", false);
+        LocalDateTime fFin = parsearFecha(hastaEfectivo, "hasta", true);
+        if (fInicio != null && fFin != null && fInicio.isAfter(fFin)) {
+            throw new ReglaNegocioException("desde", "La fecha de inicio no puede ser posterior a la fecha de fin.");
         }
 
         String username = auth != null ? auth.getName() : "admin";
@@ -116,5 +99,20 @@ public class ReporteController {
                 "destinatario", destinatario,
                 "tamanoBytes", pdfBytes.length
         ));
+    }
+
+    private LocalDateTime parsearFecha(String valor, String campo, boolean finDeDia) {
+        if (valor == null || valor.isBlank()) return null;
+        String limpio = valor.trim();
+        try {
+            return LocalDateTime.parse(limpio);
+        } catch (Exception ignored) {
+            try {
+                java.time.LocalDate soloFecha = java.time.LocalDate.parse(limpio);
+                return finDeDia ? soloFecha.atTime(23, 59, 59) : soloFecha.atStartOfDay();
+            } catch (Exception e) {
+                throw new ReglaNegocioException(campo, "Formato de fecha inválido para '" + campo + "'. Use AAAA-MM-DD o ISO-8601.");
+            }
+        }
     }
 }

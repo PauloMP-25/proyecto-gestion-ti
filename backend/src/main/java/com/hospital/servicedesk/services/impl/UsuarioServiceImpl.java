@@ -204,10 +204,26 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public RestablecerContrasenaRespuesta restablecerContrasena(Integer id) {
+        return restablecerContrasena(id, null);
+    }
+
+    @Override
+    @Transactional
+    public RestablecerContrasenaRespuesta restablecerContrasena(Integer id, String nuevaContrasenaManual) {
         Usuario usuario = usuarioRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", id));
 
-        String nuevaClaveTemporal = generarContrasenaSegura();
+        String nuevaClaveTemporal;
+        if (nuevaContrasenaManual != null && !nuevaContrasenaManual.isBlank()) {
+            String candidata = nuevaContrasenaManual.trim();
+            if (!candidata.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$")) {
+                throw new IllegalArgumentException(
+                        "La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.");
+            }
+            nuevaClaveTemporal = candidata;
+        } else {
+            nuevaClaveTemporal = generarContrasenaSegura();
+        }
         byte[] hash = passwordEncoder.encode(nuevaClaveTemporal).getBytes(StandardCharsets.UTF_8);
 
         usuario.setContrasenaHash(hash);

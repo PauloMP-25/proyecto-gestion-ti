@@ -7,6 +7,7 @@ import {
   FiltroPrestamos,
   MetricasPrestamo,
   PrestamoItem,
+  ProgramarRecojoForm,
 } from '../modelos/prestamos.model';
 import { PrestamosApi } from '../servicios/prestamos.api';
 
@@ -27,12 +28,14 @@ export class PrestamosStore {
 
   readonly metricas = computed<MetricasPrestamo>(() => {
     const lista = this._prestamos();
-    const vigentes = lista.filter((p) => p.estado === 'VIGENTE').length;
     const vencidos = lista.filter((p) => p.estado === 'VENCIDO').length;
     const devueltos = lista.filter((p) => p.estado === 'DEVUELTO').length;
+    const activos = lista.filter(
+      (p) => p.estado === 'VIGENTE' || p.estado === 'VENCIDO' || p.estado === 'POR_RECOGER'
+    ).length;
     return {
       total: lista.length,
-      vigentes,
+      vigentes: activos,
       vencidos,
       devueltos,
     };
@@ -71,12 +74,15 @@ export class PrestamosStore {
     this._cargando.set(true);
 
     this.api
-      .listar(this._filtro())
+      .listar()
       .pipe(finalize(() => this._cargando.set(false)))
       .subscribe({
         next: (items) => this._prestamos.set(items),
         error: (err) => {
-          const mensaje = err?.error?.mensaje || 'Error al cargar el registro de préstamos de equipos.';
+          const mensaje =
+            err?.error?.message ||
+            err?.error?.mensaje ||
+            'Error al cargar el registro de préstamos de equipos.';
           this.notificacion.error(mensaje);
         },
       });
@@ -94,7 +100,33 @@ export class PrestamosStore {
           callbackExito?.();
         },
         error: (err) => {
-          const mensaje = err?.error?.mensaje || 'No fue posible registrar la entrega del equipo.';
+          const mensaje =
+            err?.error?.message ||
+            err?.error?.mensaje ||
+            'No fue posible registrar la entrega del equipo.';
+          this.notificacion.error(mensaje);
+        },
+      });
+  }
+
+  programarRecojoEquipo(id: number, formulario: ProgramarRecojoForm, callbackExito?: () => void): void {
+    this._guardando.set(true);
+    this.api
+      .programarRecojo(id, formulario)
+      .pipe(finalize(() => this._guardando.set(false)))
+      .subscribe({
+        next: () => {
+          this.notificacion.exito(
+            `Aviso de recojo enviado al área. Pasará a recoger: ${formulario.personaRecoge}.`
+          );
+          this.cargar();
+          callbackExito?.();
+        },
+        error: (err) => {
+          const mensaje =
+            err?.error?.message ||
+            err?.error?.mensaje ||
+            'No fue posible registrar el aviso de recojo del equipo.';
           this.notificacion.error(mensaje);
         },
       });
@@ -107,12 +139,15 @@ export class PrestamosStore {
       .pipe(finalize(() => this._guardando.set(false)))
       .subscribe({
         next: () => {
-          this.notificacion.exito('Devolución de equipo registrada y actualizada en inventario.');
+          this.notificacion.exito('Recojo del equipo confirmado y reingresado al inventario.');
           this.cargar();
           callbackExito?.();
         },
         error: (err) => {
-          const mensaje = err?.error?.mensaje || 'No fue posible registrar la devolución del equipo.';
+          const mensaje =
+            err?.error?.message ||
+            err?.error?.mensaje ||
+            'No fue posible confirmar el recojo del equipo.';
           this.notificacion.error(mensaje);
         },
       });

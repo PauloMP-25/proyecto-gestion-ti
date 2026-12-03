@@ -4,29 +4,23 @@
 
 .barra-acciones {
   display: flex;
-  align-items: center;
-  gap: var(--espacio-sm);
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: var(--espacio-3, 0.75rem);
   width: 100%;
   box-sizing: border-box;
-
-  @include r.hasta(sm) {
-    flex-direction: column-reverse;
-  }
 }
 
 .btn-accion {
   @include b.boton-base;
 
+  width: 100%;
   min-height: 48px;
   padding: var(--espacio-xs) var(--espacio-md);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-weight: 700;
   white-space: nowrap;
-
-  @include r.hasta(sm) {
-    width: 100%;
-  }
 
   &--primaria {
     flex: 2;

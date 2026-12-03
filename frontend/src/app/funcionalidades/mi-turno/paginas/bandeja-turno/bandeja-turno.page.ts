@@ -25,6 +25,7 @@ import { EstadoTicket } from '../../../../compartido/modelos/estado-ticket.enum'
 import { RolUsuario } from '../../../../nucleo/modelos/rol.enum';
 import { RelojService } from '../../../../nucleo/servicios/reloj.service';
 import { SondeoService } from '../../../../nucleo/servicios/sondeo.service';
+import { AlertaSonoraService } from '../../../../nucleo/servicios/alerta-sonora.service';
 import { calcularSla } from '../../../../compartido/utilidades/calculo-sla';
 import { SlaCalculado } from '../../../../compartido/modelos/sla-vista.model';
 import { EstadoSla } from '../../../../compartido/modelos/estado-sla.enum';
@@ -58,6 +59,9 @@ export class BandejaTurnoPage implements OnInit {
   private readonly reloj = inject(RelojService);
   private readonly sondeo = inject(SondeoService);
   private readonly alertas = inject(AlertasTurnoService);
+  private readonly alertaSonora = inject(AlertaSonoraService, { optional: true });
+  private cargaInicialCompletada = false;
+  private readonly idsTicketsConocidos = new Set<number>();
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -66,7 +70,7 @@ export class BandejaTurnoPage implements OnInit {
   readonly ultimoAnuncio = this.alertas.ultimoAnuncio;
 
   // Estados reactivos principales
-  readonly vistaActual = signal<VistaTurno>('EN_ATENCION');
+  readonly vistaActual = signal<VistaTurno>('POR_TOMAR');
   readonly terminoBusqueda = signal<string>('');
   readonly soloUrgentes = signal<boolean>(false);
   readonly cargando = signal<boolean>(true);
@@ -181,6 +185,23 @@ export class BandejaTurnoPage implements OnInit {
           this.resumen.set(resumen);
           this.tickets.set(pagina.contenido);
           this.alertas.inspeccionarTransicionesSla(pagina.contenido, this.reloj.ahora());
+          if (!this.cargaInicialCompletada) {
+            for (const t of pagina.contenido) {
+              this.idsTicketsConocidos.add(t.id);
+            }
+            this.cargaInicialCompletada = true;
+          } else {
+            let hayNuevoTicket = false;
+            for (const t of pagina.contenido) {
+              if (!this.idsTicketsConocidos.has(t.id)) {
+                this.idsTicketsConocidos.add(t.id);
+                hayNuevoTicket = true;
+              }
+            }
+            if (hayNuevoTicket) {
+              this.alertaSonora?.reproducirNotificacion();
+            }
+          }
           this.cargando.set(false);
           this.actualizando.set(false);
           const ahora = new Date();
@@ -256,15 +277,14 @@ export class BandejaTurnoPage implements OnInit {
   etiquetaAccion(accion: AccionTurno): string {
     switch (accion) {
       case 'TOMAR':
-        return 'Tomar ticket';
       case 'TOMAR_Y_COMENZAR':
-        return 'Tomar y comenzar';
+        return 'Tomar ticket';
       case 'INICIAR':
         return 'Iniciar atención';
       case 'RESOLVER':
         return 'Resolver';
       case 'ESCALAR':
-        return 'Escalar a N2';
+        return 'Escalar a Administrador';
       default:
         return 'Atender';
     }
@@ -273,10 +293,8 @@ export class BandejaTurnoPage implements OnInit {
   ejecutarAccion(ticket: TicketTurno, accion: AccionTurno, evento: Event): void {
     evento.stopPropagation();
 
-    if (accion === 'TOMAR') {
+    if (accion === 'TOMAR' || accion === 'TOMAR_Y_COMENZAR') {
       this.tomarTicket(ticket.id, false);
-    } else if (accion === 'TOMAR_Y_COMENZAR') {
-      this.tomarTicket(ticket.id, true);
     } else if (accion === 'INICIAR') {
       this.iniciarAtencion(ticket.id);
     } else if (accion === 'RESOLVER') {

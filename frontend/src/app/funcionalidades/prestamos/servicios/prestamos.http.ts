@@ -7,6 +7,7 @@ import {
   EntregarPrestamoForm,
   FiltroPrestamos,
   PrestamoItem,
+  ProgramarRecojoForm,
 } from '../modelos/prestamos.model';
 import { PrestamosApi } from './prestamos.api';
 
@@ -41,6 +42,10 @@ export class PrestamosHttpService extends PrestamosApi {
 
   crear(formulario: EntregarPrestamoForm): Observable<PrestamoItem> {
     return this.http.post<PrestamoItem>(API_ENDPOINTS.prestamos, formulario);
+  }
+
+  programarRecojo(id: number, formulario: ProgramarRecojoForm): Observable<PrestamoItem> {
+    return this.http.post<PrestamoItem>(`${API_ENDPOINTS.prestamos}/${id}/programar-recojo`, formulario);
   }
 
   devolver(id: number, formulario: DevolverPrestamoForm): Observable<PrestamoItem> {

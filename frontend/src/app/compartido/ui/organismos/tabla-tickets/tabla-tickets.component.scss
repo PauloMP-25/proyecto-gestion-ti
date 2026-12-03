@@ -31,16 +31,25 @@
 
   thead {
     background-color: var(--color-surface-sunken);
-    border-bottom: 1px solid var(--color-border-subtle);
+    border-bottom: 2px solid var(--color-border-subtle);
 
     th {
-      padding: var(--espacio-3, 12px) var(--espacio-4, 16px);
-      font-size: var(--fuente-xs, 0.75rem);
+      padding: 0.95rem 1rem;
+      font-size: var(--text-body-sm-size, 0.875rem);
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: var(--color-text-muted);
+      color: var(--color-text-secondary, #334155);
       white-space: nowrap;
+      text-align: center;
+
+      &:first-child {
+        padding-left: 1.5rem;
+      }
+
+      &:last-child {
+        padding-right: 1.5rem;
+      }
     }
 
     .th-acciones {
@@ -65,9 +74,18 @@
     }
 
     td {
-      padding: var(--espacio-3, 12px) var(--espacio-4, 16px);
+      padding: 0.95rem 1rem;
       vertical-align: middle;
-      color: var(--color-text-main);
+      color: var(--color-text-main, #0f172a);
+      font-size: var(--text-body-size, 1rem);
+
+      &:first-child {
+        padding-left: 1.5rem;
+      }
+
+      &:last-child {
+        padding-right: 1.5rem;
+      }
     }
   }
 }
@@ -138,9 +156,28 @@
   color: var(--color-text-muted);
 }
 
-.td-sla {
+.td-hora-registro {
   white-space: nowrap;
-  min-width: 140px;
+}
+
+.hora-registro {
+  display: block;
+  font-weight: 600;
+  font-size: var(--text-body-size, 1rem);
+  color: var(--color-text-main, #0f172a);
+  font-variant-numeric: tabular-nums;
+}
+
+.fecha-registro {
+  display: block;
+  font-size: var(--text-body-sm-size, 0.875rem);
+  color: var(--color-text-secondary, #64748b);
+}
+
+.hora-registro-movil {
+  font-weight: 600;
+  font-size: var(--text-body-sm-size, 0.875rem);
+  color: var(--color-text-main, #0f172a);
 }
 
 .td-responsable {
@@ -154,8 +191,9 @@
 }
 
 .responsable-nombre {
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: var(--text-body-size, 1rem);
+  font-weight: 600;
+  color: var(--color-text-main, #0f172a);
 }
 
 .td-acciones {

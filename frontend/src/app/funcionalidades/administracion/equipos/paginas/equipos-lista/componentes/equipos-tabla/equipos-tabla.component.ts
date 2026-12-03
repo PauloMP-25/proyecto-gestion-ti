@@ -14,8 +14,15 @@ import { obtenerEtiquetaEstadoEquipo, obtenerEtiquetaTipoEquipo } from '../../..
 })
 export class EquiposTablaComponent {
   readonly equipos = input.required<readonly EquipoItem[] | EquipoItem[]>();
+  readonly idsEnPrestamo = input<Set<number>>(new Set());
   readonly cargando = input<boolean>(false);
   readonly vacio = input<boolean>(false);
+
+  // Paginación (máximo 15 datos)
+  readonly pagina = input<number>(0);
+  readonly totalElementos = input<number>(0);
+  readonly totalPaginas = input<number>(1);
+  readonly alCambiarPagina = output<number>();
 
   readonly busqueda = model<string>('');
 
@@ -28,8 +35,7 @@ export class EquiposTablaComponent {
     { campo: 'tipo', titulo: 'Tipo' },
     { campo: 'nombreArea', titulo: 'Área / Ubicación' },
     { campo: 'ipVigente', titulo: 'IP estática' },
-    { campo: 'estado', titulo: 'Estado' },
-    { campo: 'acciones', titulo: 'Acciones' },
+    { campo: 'estado', titulo: 'Estado', ancho: '130px', alineacion: 'centro' },
   ];
 
   etiquetaTipo(tipo: string): string {

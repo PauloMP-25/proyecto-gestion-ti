@@ -1,14 +1,101 @@
 import { TestBed } from '@angular/core/testing';
-
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { of } from 'rxjs';
 import { IncidentesService } from './incidentes.service';
 import { PrioridadTicket } from '../../../compartido/modelos/prioridad.enum';
 import { EstadoTicket } from '../../../compartido/modelos/estado-ticket.enum';
+import { EstadoSLA } from '../../../compartido/modelos/estado-sla.enum';
+import { TicketsService } from '../../../compartido/servicios/tickets/tickets.service';
+
+const TICKETS_PRUEBA = [
+  {
+    id: 1,
+    codigo: 'TK-1082',
+    tipo: 'INCIDENTE',
+    titulo: 'Falla de red en Emergencia',
+    area: { nombre: 'Emergencia Admisión' },
+    prioridad: PrioridadTicket.P1,
+    estado: EstadoTicket.EN_PROCESO,
+    nivelSoporte: 'N1',
+    fechaCreacion: '2026-11-24T08:00:00.000Z',
+    fechaLimiteResolucion: '2026-11-24T09:00:00.000Z',
+    ipOrigen: '192.168.12.1',
+    elementoConfiguracion: { nombre: 'PC Admisión', ip: '192.168.12.1' },
+    estadoSla: EstadoSLA.A_TIEMPO,
+    asignadoA: { id: 1, nombre: 'Téc. Soporte' },
+  },
+  {
+    id: 2,
+    codigo: 'TK-1060',
+    tipo: 'INCIDENTE',
+    titulo: 'Impresora térmica bloqueada',
+    area: { nombre: 'Farmacia' },
+    prioridad: PrioridadTicket.P1,
+    estado: EstadoTicket.ESCALADO,
+    nivelSoporte: 'N2',
+    fechaCreacion: '2026-11-24T06:00:00.000Z',
+    fechaLimiteResolucion: '2026-11-24T07:00:00.000Z',
+    ipOrigen: '192.168.10.15',
+    elementoConfiguracion: { nombre: 'Impresora Farmacia', ip: '192.168.10.15' },
+    estadoSla: EstadoSLA.INCUMPLIDO,
+    asignadoA: { id: 2, nombre: 'Téc. N2' },
+  },
+  {
+    id: 3,
+    codigo: 'TK-1040',
+    tipo: 'INCIDENTE',
+    titulo: 'Problema en consultorio',
+    area: { nombre: 'Consultorio 1' },
+    prioridad: PrioridadTicket.P2,
+    estado: EstadoTicket.EN_PROCESO,
+    nivelSoporte: 'N2',
+    fechaCreacion: '2026-11-24T08:00:00.000Z',
+    fechaLimiteResolucion: '2026-11-24T12:00:00.000Z',
+    ipOrigen: '192.168.20.10',
+    elementoConfiguracion: { nombre: 'PC Consultorio', ip: '192.168.20.10' },
+    estadoSla: EstadoSLA.A_TIEMPO,
+    asignadoA: { id: 1, nombre: 'Téc. Soporte' },
+  },
+  {
+    id: 4,
+    codigo: 'TK-1090',
+    tipo: 'SOLICITUD',
+    titulo: 'Creación de cuenta usuario',
+    area: { nombre: 'Estadística' },
+    prioridad: PrioridadTicket.P3,
+    estado: EstadoTicket.NUEVO,
+    nivelSoporte: 'N1',
+  },
+  {
+    id: 5,
+    codigo: 'TK-1030',
+    tipo: 'INCIDENTE',
+    titulo: 'Incidente solucionado',
+    area: { nombre: 'Triaje' },
+    prioridad: PrioridadTicket.P1,
+    estado: EstadoTicket.RESUELTO,
+    nivelSoporte: 'N1',
+  },
+];
 
 describe('IncidentesService', () => {
   let service: IncidentesService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: TicketsService,
+          useValue: {
+            listarPanelControl: () => of(TICKETS_PRUEBA),
+            listar: () => of({ contenido: TICKETS_PRUEBA, totalElementos: TICKETS_PRUEBA.length }),
+          },
+        },
+      ],
+    });
     service = TestBed.inject(IncidentesService);
   });
 

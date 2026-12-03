@@ -36,11 +36,21 @@
 
         <button
           type="button"
+          class="dropdown-item"
+          (click)="cambiarContrasenaAccion()"
+          role="menuitem"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+          <span>Cambiar contraseña</span>
+        </button>
+
+        <button
+          type="button"
           class="dropdown-item item-logout"
           (click)="cerrarSesionAccion()"
           role="menuitem"
         >
-          <span class="material-symbols-outlined">logout</span>
+          <span class="material-symbols-outlined" aria-hidden="true">logout</span>
           <span>Cerrar Sesión</span>
         </button>
       </div>

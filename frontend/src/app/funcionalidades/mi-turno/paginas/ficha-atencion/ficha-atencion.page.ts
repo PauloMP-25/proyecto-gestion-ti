@@ -10,6 +10,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, interval } from 'rxjs';
 import { TurnoApi } from '../../servicios/turno.api';
 import { TicketTurno } from '../../modelos/ticket-turno.model';
 import { RelojService } from '../../../../nucleo/servicios/reloj.service';
@@ -21,7 +22,7 @@ import { SlaCalculado } from '../../../../compartido/modelos/sla-vista.model';
 import { IconoComponent } from '../../../../compartido/ui/atomos/icono/icono.component';
 import { CronometroAtencionComponent } from '../../../../compartido/ui/moleculas/cronometro-atencion/cronometro-atencion.component';
 import { LineaTiempoAuditoriaComponent } from '../../../../compartido/ui/moleculas/linea-tiempo-auditoria/linea-tiempo-auditoria.component';
-import { ItemAuditoria } from '../../../../compartido/modelos/auditoria.model';
+import { ItemAuditoria, mapearHistorialEntradaAItemAuditoria } from '../../../../compartido/modelos/auditoria.model';
 import { BarraAccionesTicketComponent } from '../../componentes/barra-acciones-ticket/barra-acciones-ticket.component';
 import { DialogoResolverTicketComponent } from '../../../../compartido/ui/organismos/dialogo-resolver-ticket/dialogo-resolver-ticket.component';
 import { DialogoEscalarTicketComponent } from '../../../../compartido/ui/organismos/dialogo-escalar-ticket/dialogo-escalar-ticket.component';
@@ -95,6 +96,10 @@ export class FichaAtencionPage implements OnInit {
     const t = this.ticket();
     if (!t) return [];
 
+    if (t.historial && t.historial.length > 0) {
+      return t.historial.map((h, i) => mapearHistorialEntradaAItemAuditoria(h, i));
+    }
+
     const eventos: ItemAuditoria[] = [
       {
         id: `aud-reg-${t.id}`,
@@ -113,7 +118,7 @@ export class FichaAtencionPage implements OnInit {
         fechaIso: t.sla.inicioIso || t.fechaCreacionIso,
         usuarioNombre: t.asignadoA.nombre,
         visibilidad: 'PUBLICA',
-        comentario: `Asignado al personal de soporte técnico: ${t.asignadoA.nombre}`,
+        comentario: `Asignado a: ${t.asignadoA.nombre}`,
       });
     }
 
@@ -133,9 +138,9 @@ export class FichaAtencionPage implements OnInit {
         id: `aud-esc-${t.id}`,
         tipoEvento: 'ESCALAMIENTO',
         fechaIso: new Date().toISOString(),
-        usuarioNombre: t.asignadoA?.nombre || 'Técnico Nivel 1',
+        usuarioNombre: t.asignadoA?.nombre || 'Practicante',
         visibilidad: 'INTERNA',
-        comentario: 'Derivado a Soporte Especializado Nivel 2',
+        comentario: 'Escalado al Administrador',
       });
     } else if (t.estado === EstadoTicket.RESUELTO || t.estado === EstadoTicket.CERRADO) {
       eventos.push({
@@ -190,7 +195,7 @@ export class FichaAtencionPage implements OnInit {
     } else if (t.estado === EstadoTicket.ESCALADO) {
       hitos.push({
         id: 4,
-        etiqueta: 'Derivado a Soporte Nivel 2',
+        etiqueta: 'Escalado a Administrador',
         detalle: 'Escalado por requerir intervención de infraestructura especializada',
         fechaIso: new Date().toISOString(),
         icono: 'arrow_upward',
@@ -217,6 +222,33 @@ export class FichaAtencionPage implements OnInit {
     }
 
     this.cargarDetalle();
+
+    fromEvent(document, 'visibilitychange')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso();
+        }
+      });
+
+    interval(15000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (document.visibilityState === 'visible') {
+          this.refrescarSilencioso();
+        }
+      });
+  }
+
+  private refrescarSilencioso(): void {
+    const id = this.ticketId();
+    if (!id) return;
+    this.turnoApi.obtener(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (t) => this.ticket.set(t),
+        error: () => {},
+      });
   }
 
   cargarDetalle(): void {
@@ -272,7 +304,9 @@ export class FichaAtencionPage implements OnInit {
         error: (err: unknown) => {
           this.procesandoAccion.set(false);
           if (err instanceof HttpErrorResponse && err.status === 409) {
-            this.mensajeAlerta.set('Otro técnico ya tomó este ticket.');
+            const msg = err.error?.message || err.error?.mensaje || 'Otro integrante del equipo ya tomó este ticket.';
+            this.mensajeAlerta.set(msg);
+            this.cargarDetalle();
           } else {
             this.mensajeAlerta.set('No se pudo tomar el ticket. Intente nuevamente.');
           }
@@ -341,7 +375,7 @@ export class FichaAtencionPage implements OnInit {
           this.procesandoAccion.set(false);
           this.modalEscalarAbierto.set(false);
           this.ticket.set(actualizado);
-          this.mensajeExito.set('Ticket derivado a Soporte de Nivel 2.');
+          this.mensajeExito.set('Ticket escalado al Administrador.');
         },
         error: () => {
           this.procesandoAccion.set(false);

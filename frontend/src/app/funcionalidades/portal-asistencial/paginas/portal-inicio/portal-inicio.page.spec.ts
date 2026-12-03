@@ -61,6 +61,17 @@ describe('PortalInicioPage (A2)', () => {
               totalElementos: 1,
               totalPaginas: 1,
             }),
+            obtenerAvisosRecojo: () => of([
+              {
+                idPrestamo: 10,
+                codigoInventario: 'EQ-CONT-001',
+                nombreEquipo: 'PC Contingencia',
+                nombreAreaDestino: 'Triaje de Emergencia',
+                personaRecoge: 'Ing. Paulo Mendoza',
+                fechaAvisoRecojo: '2026-12-03T10:00:00',
+                estado: 'POR_RECOGER',
+              },
+            ]),
           },
         },
         {
@@ -107,6 +118,13 @@ describe('PortalInicioPage (A2)', () => {
     const tarjetas = fixture.nativeElement.querySelectorAll('app-tarjeta-solicitud');
     expect(tarjetas.length).toBe(1);
     expect(fixture.nativeElement.textContent).toContain('INC-2026-00001');
+  });
+
+  it('debe mostrar la notificación de recojo de equipo con el nombre de quien lo recogerá', () => {
+    const textoCompleto = fixture.nativeElement.textContent;
+    expect(textoCompleto).toContain('Notificaciones');
+    expect(textoCompleto).toContain('PC Contingencia (EQ-CONT-001)');
+    expect(textoCompleto).toContain('Ing. Paulo Mendoza');
   });
 
   it('no debe contener terminos tecnicos ni referencias a ITIL en pantalla', () => {

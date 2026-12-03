@@ -80,21 +80,38 @@
   font-size: var(--font-size-sm);
 
   th {
-    padding: var(--espacio-3);
+    padding: 0.95rem 1rem;
     text-align: start;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-muted);
+    font-size: var(--text-body-sm-size, 0.875rem);
+    font-weight: 700;
+    color: var(--color-text-secondary, #334155);
     background-color: var(--color-bg-app);
-    border-block-end: 1px solid var(--color-border-subtle);
+    border-block-end: 2px solid var(--color-border-subtle);
     white-space: nowrap;
+
+    &:first-child {
+      padding-inline-start: 1.5rem;
+    }
+
+    &:last-child {
+      padding-inline-end: 1.5rem;
+    }
   }
 
   td {
-    padding: var(--espacio-3);
+    padding: 0.95rem 1rem;
     border-block-end: 1px solid var(--color-border-subtle);
-    color: var(--color-text-main);
+    color: var(--color-text-main, #0f172a);
+    font-size: var(--text-body-size, 1rem);
     vertical-align: middle;
+
+    &:first-child {
+      padding-inline-start: 1.5rem;
+    }
+
+    &:last-child {
+      padding-inline-end: 1.5rem;
+    }
   }
 
   tbody tr {
@@ -137,6 +154,57 @@
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-regular);
     color: var(--color-text-muted);
+  }
+
+  .th-acciones {
+    text-align: right;
+  }
+
+  .td-acciones {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .td-hora-registro {
+    white-space: nowrap;
+
+    .hora-registro {
+      display: block;
+      font-weight: 600;
+      font-size: var(--text-body-size, 1rem);
+      color: var(--color-text-main, #0f172a);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fecha-registro {
+      display: block;
+      font-size: var(--text-body-sm-size, 0.875rem);
+      color: var(--color-text-secondary, #64748b);
+    }
+  }
+
+  .btn-ver-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm, 6px);
+    border: 1px solid var(--color-border-subtle, #cbd5e1);
+    background-color: var(--color-surface-card, #ffffff);
+    color: var(--color-primary-base, #701c1c);
+    text-decoration: none;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background-color: var(--color-surface-hover, #f1f5f9);
+      border-color: var(--color-primary-base, #701c1c);
+      color: var(--color-primary-base, #701c1c);
+    }
+
+    .icono-ojo {
+      font-size: 20px;
+    }
   }
 }
 

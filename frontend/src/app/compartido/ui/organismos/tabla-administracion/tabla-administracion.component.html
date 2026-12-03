@@ -71,4 +71,45 @@
       </tbody>
     </table>
   </div>
+
+  @if (mostrarPaginacion() && totalElementos() > 0) {
+    <footer class="tabla-admin__paginacion" role="navigation" aria-label="Paginación de la tabla">
+      <div class="tabla-admin__paginacion-resumen">
+        <span>
+          Mostrando <strong>{{ primerElemento() }}</strong> a <strong>{{ ultimoElemento() }}</strong> de <strong>{{ totalElementos() }}</strong> registros
+          <span class="tabla-admin__tamano-etiqueta">(máximo {{ tamano() }} por página)</span>
+        </span>
+      </div>
+
+      @if (totalPaginas() > 1) {
+        <div class="tabla-admin__paginacion-controles">
+          <button
+            type="button"
+            class="tabla-admin__btn-pag"
+            [disabled]="pagina() === 0"
+            (click)="irAPagina(pagina() - 1)"
+            aria-label="Página anterior"
+          >
+            <span class="material-symbols-outlined icono-pag" aria-hidden="true">chevron_left</span>
+            <span>Anterior</span>
+          </button>
+
+          <span class="tabla-admin__pag-indicador">
+            Página <strong>{{ pagina() + 1 }}</strong> de <strong>{{ totalPaginas() }}</strong>
+          </span>
+
+          <button
+            type="button"
+            class="tabla-admin__btn-pag"
+            [disabled]="pagina() >= totalPaginas() - 1"
+            (click)="irAPagina(pagina() + 1)"
+            aria-label="Página siguiente"
+          >
+            <span>Siguiente</span>
+            <span class="material-symbols-outlined icono-pag" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      }
+    </footer>
+  }
 </div>

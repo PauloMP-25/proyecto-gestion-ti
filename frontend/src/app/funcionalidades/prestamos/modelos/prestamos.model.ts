@@ -1,4 +1,4 @@
-export type EstadoPrestamo = 'TODOS' | 'VIGENTE' | 'VENCIDO' | 'DEVUELTO';
+export type EstadoPrestamo = 'TODOS' | 'VIGENTE' | 'POR_RECOGER' | 'VENCIDO' | 'DEVUELTO';
 
 export type EstadoDevolucion = 'OPERATIVO' | 'CON_DANOS' | 'INCOMPLETO';
 
@@ -18,9 +18,11 @@ export interface PrestamoItem {
   readonly fechaPrestamo: string;
   readonly fechaDevolucionPactada: string;
   readonly fechaDevolucionReal?: string | null;
-  readonly estado: 'VIGENTE' | 'VENCIDO' | 'DEVUELTO';
+  readonly estado: 'VIGENTE' | 'POR_RECOGER' | 'VENCIDO' | 'DEVUELTO';
   readonly estadoDevolucion?: string | null;
   readonly observaciones?: string | null;
+  readonly personaRecoge?: string | null;
+  readonly fechaAvisoRecojo?: string | null;
 }
 
 export interface EntregarPrestamoForm {
@@ -32,9 +34,25 @@ export interface EntregarPrestamoForm {
   observaciones?: string | null;
 }
 
+export interface ProgramarRecojoForm {
+  personaRecoge: string;
+  observaciones?: string | null;
+}
+
 export interface DevolverPrestamoForm {
   estadoDevolucion: EstadoDevolucion | string;
   observaciones?: string | null;
+}
+
+export interface AvisoRecojoUsuario {
+  readonly idPrestamo: number;
+  readonly codigoInventario: string;
+  readonly nombreEquipo: string;
+  readonly nombreAreaDestino: string;
+  readonly personaRecoge: string;
+  readonly fechaAvisoRecojo: string;
+  readonly estado: string;
+  readonly observaciones?: string | null;
 }
 
 export interface FiltroPrestamos {

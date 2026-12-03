@@ -22,6 +22,12 @@
   &:disabled, &[aria-disabled='true'] {
     opacity: 0.55;
     cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  &[aria-busy='true'], &.btn--cargando {
+    cursor: wait;
+    opacity: 0.85;
   }
 }
 
@@ -33,6 +39,12 @@
 
   &:hover:not(:disabled) {
     background: var(--color-primary-hover);
+    box-shadow: 0 2px 6px var(--prim-alfa-guinda-25);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary-base);
+    outline-offset: 2px;
   }
 
   &:active:not(:disabled) {
@@ -85,6 +97,33 @@
   color: var(--color-text-main);
 
   &:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary-base);
+    outline-offset: 2px;
+  }
+}
+
+@mixin boton-terciario {
+  @include boton-base;
+
+  background: transparent;
+  color: var(--color-primary-base);
+  border-color: transparent;
+
+  &:hover:not(:disabled) {
+    background: var(--prim-guinda-50);
+    color: var(--color-primary-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary-base);
+    outline-offset: 2px;
+  }
+
+  &:active:not(:disabled) {
     background: var(--color-surface-hover);
   }
 }

@@ -68,14 +68,15 @@ export class CronometroAtencionComponent {
       estado = EstadoSla.INCUMPLIDO;
     }
 
-    // Formatear texto restante
+    // Formatear texto restante (detenido en el plazo máximo al vencer)
     const diffMs = vencimiento - ahora;
     let texto = '';
     if (diffMs <= 0) {
-      const minVencidos = Math.abs(Math.floor(diffMs / 60000));
-      texto = minVencidos > 60
-        ? `Vencido hace ${Math.floor(minVencidos / 60)} h`
-        : `Vencido hace ${minVencidos} min`;
+      const totalMin = Math.max(1, Math.round(duracionTotal / 60000));
+      const plazoStr = totalMin >= 60
+        ? `${Math.floor(totalMin / 60)} h${totalMin % 60 > 0 ? ` ${totalMin % 60} min` : ''}`
+        : `${totalMin} min`;
+      texto = `Vencido (plazo ${plazoStr})`;
     } else {
       const minRestantes = Math.floor(diffMs / 60000);
       if (minRestantes > 60) {

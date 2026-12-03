@@ -31,8 +31,8 @@ export class SolicitudCrearComponent {
 
   readonly subtituloPagina = computed(() =>
     this.esUsuarioFinal()
-      ? 'Mesa de Ayuda · Hospital Santa María del Socorro'
-      : 'Registro técnico por Mesa de Ayuda en nombre de personal hospitalario'
+      ? 'Complete los pasos guiados para atender su requerimiento en el menor tiempo posible.'
+      : 'Registro técnico para atención telefónica o presencial de personal hospitalario'
   );
 
   readonly rutaMisSolicitudes = computed(() =>
@@ -45,7 +45,14 @@ export class SolicitudCrearComponent {
 
   alRegistrar(ticket: Ticket): void {
     this.ticketCreado.set(ticket);
-    window.scrollTo({ top: 0 });
+  }
+
+  irAlDetalleTicket(ticket: Ticket): void {
+    if (this.esUsuarioFinal()) {
+      this.router.navigate(['/portal/mis-solicitudes', ticket.id]);
+    } else {
+      this.router.navigate(['/incidentes', ticket.id]);
+    }
   }
 
   registrarOtro(): void {
