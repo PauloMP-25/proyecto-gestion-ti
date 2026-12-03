@@ -982,7 +982,7 @@ public class TicketServiceImpl implements TicketService {
                     .collect(Collectors.toList());
             resp.setHistorial(histList);
             if (solucionRepo != null) {
-                solucionRepo.findByTicket_IdTicket(t.getIdTicket())
+                solucionRepo.findFirstByTicket_IdTicketOrderByFechaSolucionDesc(t.getIdTicket())
                         .map(SolucionTicket::getDescripcion)
                         .ifPresent(resp::setSolucionAplicada);
             }

@@ -9,4 +9,5 @@ import java.util.Optional;
 @Repository
 public interface SolucionTicketRepository extends JpaRepository<SolucionTicket, Integer> {
     Optional<SolucionTicket> findByTicket_IdTicket(Integer idTicket);
+    Optional<SolucionTicket> findFirstByTicket_IdTicketOrderByFechaSolucionDesc(Integer idTicket);
 }
