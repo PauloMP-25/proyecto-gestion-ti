@@ -111,7 +111,9 @@ else
         source "$BASE_DIR/.env"
         set +a
     fi
-    if [ -n "$DB_URL" ] && [[ "$DB_URL" != *"trustServerCertificate=true"* ]]; then
+    if [ -z "$DB_URL" ] || [[ "$DB_URL" != *"databaseName="* ]]; then
+        export DB_URL="jdbc:sqlserver://localhost:1433;databaseName=db_servicedesk;encrypt=true;trustServerCertificate=true"
+    elif [[ "$DB_URL" != *"trustServerCertificate=true"* ]]; then
         export DB_URL="${DB_URL};trustServerCertificate=true"
     fi
     exec ./mvnw spring-boot:run
