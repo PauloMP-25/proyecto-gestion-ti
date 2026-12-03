@@ -99,10 +99,19 @@ export class IncidenteDetalleComponent implements OnInit {
     const esAdmin = rol === RolUsuario.ADMINISTRADOR;
     switch (t.estado) {
       case EstadoTicket.NUEVO:
+        return esAdmin
+          ? [
+              { tipo: 'tomar', etiqueta: 'Tomar ticket', icono: 'pan_tool', destacada: true },
+              { tipo: 'asignar', etiqueta: 'Asignar técnico', icono: 'person_add' },
+            ]
+          : [{ tipo: 'tomar', etiqueta: 'Tomar ticket', icono: 'pan_tool', destacada: true }];
       case EstadoTicket.REABIERTO:
         return esAdmin
-          ? [{ tipo: 'asignar', etiqueta: 'Asignar técnico', icono: 'person_add', destacada: true }]
-          : [{ tipo: 'tomar', etiqueta: 'Tomar ticket', icono: 'pan_tool', destacada: true }];
+          ? [
+              { tipo: 'tomar', etiqueta: 'Tomar nuevamente el ticket', icono: 'replay', destacada: true },
+              { tipo: 'asignar', etiqueta: 'Asignar técnico', icono: 'person_add' },
+            ]
+          : [{ tipo: 'tomar', etiqueta: 'Tomar nuevamente el ticket', icono: 'replay', destacada: true }];
       case EstadoTicket.ASIGNADO:
         return esAdmin
           ? [
